@@ -1,0 +1,57 @@
+# Tests Lodestar and builds its setup file from the code in this repository.
+# The setup file is attached to the run as "Lodestar-Setup". Nothing is published by itself.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: The tag matches the version in package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but package.json says $version."
+            exit 1
+          fi
+
+      - run: npm ci
+
+      # The tests that open windows (ui and real) are run on a PC before a release.
+      - name: Test the app
+        run: node tests/run-all.js app
+      - name: Test the Steam games adder
+        run: node tests/run-all.js adder
+      - name: Test the community server
+        run: node tests/run-all.js server
+
+      - name: Build the setup file
+        run: npm run setup
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Lodestar-Setup
+          path: dist/Lodestar-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0

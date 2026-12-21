@@ -45,6 +45,8 @@ To remove it, use Windows' installed apps. Your data stays in `%APPDATA%\Lodesta
 - **What goes online:** game names and IDs, to look up artwork and achievements. If you connect a platform, Lodestar asks that platform about your account. It also asks GitHub whether there's a new version.
 - **What stays offline:** your folders, your files and the progress of the games on your PC.
 
+The [privacy policy](PRIVACY.md) lists every service Lodestar contacts and what it sends.
+
 ## Good to know before you connect
 Xbox, PlayStation and Epic have no official way for apps like this to read your achievements. Lodestar's connections to them are **unofficial**. They're off until you turn them on, and they can stop working at any time.
 
@@ -60,6 +62,13 @@ Open Settings, then **Your data**, and press **Show report**. Look it over, then
 ## More
 - [The guide](GUIDE.md) explains every feature.
 - **Run it from the code:** install [Node.js](https://nodejs.org), then double-click `start.bat`. `npm run setup` builds the setup file, and `npm test` runs the tests.
+
+## Code signing policy
+Lodestar's files aren't signed yet.
+
+- **Where releases come from:** the setup file is built from the code in this repository, by [GitHub Actions](https://github.com/Bigrigster10/lodestar/actions).
+- **Who changes, reviews and approves:** [Bigrigster10](https://github.com/Bigrigster10). Changes suggested by anyone else are reviewed before they go in, and every release is approved by hand.
+- **Privacy:** see the [privacy policy](PRIVACY.md).
 
 ## License
 Lodestar's code is under the [MIT License](LICENSE). The fonts it includes are under the [SIL Open Font License](fonts/OFL.txt).

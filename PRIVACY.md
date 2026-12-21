@@ -1,0 +1,59 @@
+# Privacy policy
+
+*Last changed: December 21, 2026*
+
+Lodestar is a free Windows app. It has no account, no ads and no usage tracking, and its developer doesn't receive any data from it. Your library, history and settings are kept on your PC.
+
+To find artwork and achievements, Lodestar does contact other services. This page lists them.
+
+## What Lodestar contacts without being connected to anything
+
+| Service | What is sent | Why |
+|---|---|---|
+| GitHub | Lodestar's version number | To see whether there's a new version, shortly after it starts and about twice a day |
+| Steam | Names of games found on your PC, and Steam game numbers | To match a game to its Steam page, and to get game details and how rare achievements are |
+| Steam's image servers | Steam game numbers | Pictures of games |
+| GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
+
+Like every website you visit, these services also see your internet address. There is no switch for these requests yet. To stop them, block Lodestar in your firewall. It still opens, but with less artwork and fewer details.
+
+## What Lodestar contacts when you connect it
+
+Each of these is off until you connect it in Lodestar.
+
+| Service | What is sent |
+|---|---|
+| SteamGridDB | Your key, and the names and Steam numbers of your games |
+| Steam | Your key, your Steam ID, and the Steam IDs of the people in your Steam family, to list the games you share |
+| RetroAchievements | Your user name and key |
+| GOG | Your GOG user name, to read your public profile |
+| Xbox | Your OpenXBL key. This goes through [OpenXBL](https://xbl.io), an independent service, so your Xbox data passes through its servers |
+| PlayStation | Your sign-in code, once, and after that the sign-in Sony gives back for it |
+| Epic Games | Your Epic account ID, to read your public profile. Lodestar opens Epic's store page in a hidden window for this, so Epic can store cookies there, like in a browser |
+
+Each service handles what it receives under its own privacy policy.
+
+A link you click opens in your browser. The guide button on an achievement opens a Google search with the names of the game and the achievement.
+
+## What stays on your PC
+
+- Your files, and the folders they're in.
+- The achievements and progress of the games and emulators on your PC.
+- Your history, settings and exports.
+- Reports made with **Show report**. They only go somewhere if you post them yourself.
+
+Keys and sign-ins are saved on your PC, encrypted by Windows when that's available. They're only sent to the service they belong to.
+
+## Deleting your data
+
+- Disconnecting a platform in Lodestar deletes its saved key or sign-in.
+- Uninstalling leaves your data in `%APPDATA%\Lodestar`, in case you come back. Delete that folder to remove everything, including the cookies from Epic's page.
+- The developer has no copy of your data, so there is nothing to ask for or delete there.
+
+## Community features
+
+Lodestar's code includes optional community features (leaderboards and public profiles) and a Discord status. There is no public community server, and both are off in the version published here. If that changes, this page will change first. If you connect Lodestar to a server that someone else runs, that person is responsible for the data it receives, and the server has its own privacy page.
+
+## Changes and questions
+
+Changes to this page can be seen in [its history](https://github.com/Bigrigster10/lodestar/commits/main/PRIVACY.md). For questions, open an [issue](https://github.com/Bigrigster10/lodestar/issues). Issues are public, so leave out anything private.
