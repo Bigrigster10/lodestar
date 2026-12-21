@@ -1,0 +1,25 @@
+# Lodestar community server. See SETUP.md for the step-by-step (all free).
+name = "lodestar-community"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lodestar"
+database_id = "PASTE-YOUR-DATABASE-ID-HERE"
+
+# 1) daily tidy-up of old feed items and sign-ins   2) weekly highlights, Fridays 16:41 UTC
+[triggers]
+crons = ["17 4 * * *", "41 16 * * 5"]
+
+[vars]
+# Your server's address, e.g. "https://lodestar-community.yourname.workers.dev" (used in weekly highlights).
+PUBLIC_URL = ""
+# Where people download Lodestar, e.g. your GitHub Releases or itch.io page. Shown on every public page.
+DOWNLOAD_URL = ""
+# Optional: an invite link to your Discord server.
+DISCORD_INVITE = ""
+# Optional: your Bluesky handle for weekly highlights, e.g. "lodestarapp.bsky.social" (plus the BSKY_APP_PASSWORD secret).
+BSKY_HANDLE = ""
+# Shown on the privacy page so players can reach you (an email or Discord link).
+OWNER_CONTACT = ""

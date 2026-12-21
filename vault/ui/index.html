@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: https: data:; style-src 'self' 'unsafe-inline'">
+  <title>Series</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="hub">
+  <header class="topbar">
+    <button class="btn btn-ghost back" data-act="home" hidden><span aria-hidden="true">&lsaquo;</span> All series</button>
+    <div class="crumb" id="crumb"></div>
+    <div class="topbar-right">
+      <span class="count" id="count"></span>
+      <button class="btn btn-ghost" data-act="setup" id="setupBtn">Setup</button>
+      <button class="btn btn-ghost" id="scanBtn">Scan for games</button>
+    </div>
+  </header>
+
+  <main id="main" class="view"></main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" tabindex="-1"></aside>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

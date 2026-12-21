@@ -1,0 +1,16 @@
+node_modules/
+dist/
+server/node_modules/
+server/.wrangler/
+server/.dev.vars
+tests/ui/site/
+tests/ui/out/
+tests/real/out/
+
+# working notes, not for the public project
+HANDOFF.md
+RELEASE-TODO.md
+PUBLISHING.md
+For testers.txt
+library-tab-preview.png
+steam-theme-preview.png

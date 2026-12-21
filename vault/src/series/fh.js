@@ -1,0 +1,43 @@
+'use strict';
+module.exports = {
+  id: 'fh', name: 'Forza Horizon', tagline: 'Welcome to the Horizon Festival.', hero: 1551360,
+  eras: [
+    { id: '360', name: 'Xbox 360 Festivals', range: '2012 to 2015' },
+    { id: 'modern', name: 'Open-World Festivals', range: '2016 onward' },
+  ],
+  gate: /forza horizon/,
+  rules: [
+    [/fast (and )?furious/, 'fh2ff'],
+    [/horizon ?6 /, 'fh6'],
+    [/horizon ?5 /, 'fh5'],
+    [/horizon ?4 /, 'fh4'],
+    [/horizon ?3 /, 'fh3'],
+    [/horizon ?2 /, 'fh2'],
+    [/horizon/, 'fh1'],
+  ],
+  // Microsoft Store / Xbox app package names.
+  store: { 'Microsoft.SunriseBaseGame': 'fh4', 'Microsoft.624F8B84B80': 'fh5' },
+  games: [
+    { id: 'fh1', title: 'Forza Horizon', year: 2012, era: '360',
+      blurb: 'The first festival, in Colorado. Open roads, street races and Forza\'s physics let loose.',
+      platforms: ['x360'] },
+    { id: 'fh2', title: 'Forza Horizon 2', year: 2014, era: '360',
+      blurb: 'Southern France and northern Italy, with dynamic weather and road trips between festival sites.',
+      platforms: ['x360', 'xone'] },
+    { id: 'fh2ff', title: 'Forza Horizon 2 Presents Fast & Furious', year: 2015, era: '360',
+      blurb: 'A standalone Fast & Furious 7 tie-in set in the Horizon 2 world.',
+      platforms: ['x360', 'xone'] },
+    { id: 'fh3', title: 'Forza Horizon 3', year: 2016, era: 'modern',
+      blurb: 'Australia, and you run the festival. Delisted in 2020, but it still installs if you own it.',
+      platforms: ['pc', 'xone'] },
+    { id: 'fh4', title: 'Forza Horizon 4', year: 2018, era: 'modern', steam: [1293830],
+      blurb: 'Britain through all four seasons in a shared online world.',
+      platforms: ['pc', 'xone'] },
+    { id: 'fh5', title: 'Forza Horizon 5', year: 2021, era: 'modern', steam: [1551360],
+      blurb: 'Mexico\'s volcanoes, jungles and deserts, the biggest Horizon map until Japan.',
+      platforms: ['pc', 'xone', 'xsx', 'ps5'] },
+    { id: 'fh6', title: 'Forza Horizon 6', year: 2026, era: 'modern',
+      blurb: 'The festival finally comes to Japan, from Tokyo\'s streets to mountain touge roads.',
+      platforms: ['pc', 'xsx', 'ps5'] },
+  ],
+};

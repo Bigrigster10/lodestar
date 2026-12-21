@@ -1,0 +1,77 @@
+const { launch, site } = require('./pw');
+const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await launch();
+  const p = await b.newPage({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 1 });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(site('index3.html')); await p.waitForTimeout(1200);
+  ok(await p.locator('#tabs button[data-m="social"]').isVisible(), 'Social tab is in the tab bar');
+  ok(await p.evaluate(() => document.title) === 'Lodestar' && /Lodestar/.test(await p.textContent('#ab-home')), 'app is called Lodestar, with its name in the top bar');
+  await p.click('#tabs button[data-m="social"]'); await p.waitForTimeout(500);
+  ok(await p.isVisible('#csign') && /Never shared/.test(await p.textContent('#main')), 'signed out: explains what is shared, with Sign in with Steam');
+  await p.screenshot({ path: 's9_welcome.png' });
+  await p.click('#csign'); await p.waitForTimeout(200);
+  ok(/Finish signing in/.test(await p.textContent('#main')), 'waiting for the browser sign-in');
+  await p.evaluate(() => window.__comm.signinResolve()); await p.waitForTimeout(700);
+  ok(await p.locator('.snav').count() === 4 && await p.locator('.clist li').count() === 8, 'signed in: sidebar sections and the leaderboard');
+  ok(await p.locator('.clist li.me').count() === 1 && /Rank #42/.test(await p.textContent('.chead')), 'your row is highlighted and your rank shown');
+  await p.screenshot({ path: 's9_boards.png' });
+  await p.click('#cboard button[data-b="perfect"]'); await p.waitForTimeout(300);
+  await p.click('#cscope button[data-s="following"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => window.__comm.calls.includes('board:perfect:following')) && /Follow people/.test(await p.textContent('#main')), 'board + scope switches; empty Following board explains what to do');
+  await p.click('.snav[data-v="feed"]'); await p.waitForTimeout(400);
+  ok(await p.locator('.cfeed li').count() === 2 && /every achievement/.test(await p.textContent('.cfeed')) && !(await p.innerHTML('.cfeed')).includes('<b>2</b>'), 'activity feed (names escaped)');
+  await p.screenshot({ path: 's9_feed.png' });
+  await p.click('.snav[data-v="friends"]'); await p.waitForTimeout(400);
+  await p.fill('#cfollow', 'nope'); await p.click('#cfollowgo'); await p.waitForTimeout(200);
+  ok(/No public Lodestar profile/.test(await p.textContent('#cfmsg')), 'bad follow code explained');
+  await p.fill('#cfollow', 'zz99zz99'); await p.click('#cfollowgo'); await p.waitForTimeout(400);
+  ok(await p.locator('.cflist li').count() === 1 && /Now following Zed/.test(await p.textContent('#cfmsg')), 'follow by code');
+  await p.click('#csteamf'); await p.waitForTimeout(300);
+  ok(/Following 2 of your 30/.test(await p.textContent('#cfmsg')), 'follow Steam friends');
+  await p.click('[data-unf="zz99zz99"]'); await p.waitForTimeout(300);
+  ok(await p.locator('.cflist li').count() === 0, 'unfollow');
+  await p.click('.snav[data-v="account"]'); await p.waitForTimeout(300);
+  await p.click('#cpublic'); await p.waitForTimeout(300);
+  ok((await p.getAttribute('#cpublic', 'aria-checked')) === 'false' && /private/.test(await p.textContent('.chead')), 'public profile switch');
+  await p.fill('#crauser', 'RetroFan'); await p.click('#cralink'); await p.waitForTimeout(300);
+  ok(/lodestar-ab12cd/.test(await p.textContent('#main')), 'RA link shows the motto code');
+  await p.click('#craver'); await p.waitForTimeout(300);
+  ok(/Linked as RetroFan/.test(await p.textContent('#main')), 'RA verified');
+  await p.screenshot({ path: 's9_account.png' });
+  await p.click('#cdel'); await p.waitForTimeout(150);
+  ok(/Press again/.test(await p.textContent('#cdel')) && !(await p.evaluate(() => window.__comm.calls.includes('delete'))), 'delete asks for a second press');
+  await p.click('#cdel'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => window.__comm.calls.includes('delete')) && await p.isVisible('#csign'), 'account deleted, back to sign-in');
+  // per-game board from a Steam game page
+  await p.evaluate(() => { window.__comm.signedIn = true; window.__comm.public = true; });
+  await p.evaluate(() => { CM.status = null; return commLoad(true); });
+  await p.evaluate(() => openGame('steam', '1145360')); await p.waitForTimeout(1500);
+  ok(await p.isVisible('#gboard'), 'Steam game page has a Leaderboard button');
+  await p.click('#gboard'); await p.waitForTimeout(500);
+  ok(await p.locator('#cgmodal .clist li').count() === 6 && /You're #7/.test(await p.textContent('#cgmodal')), 'per-game leaderboard opens');
+  await p.screenshot({ path: 's9_game.png' });
+  await p.click('#cgchal'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => window.__comm.copied) === 'https://lodestar.test/c/k7q2mz8p/steam/1145360', 'Challenge a friend copies a game challenge link');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  ok(!(await p.isVisible('#cgmodal')), 'Esc closes it');
+  // share image is branded
+  const data = await p.evaluate(async () => shareImage({ name: 'Hollow Depths', achievements: [{ name: 'A', earned: true, rarity: 3, time: 1 }, { name: 'B', earned: false }] }, 50));
+  const sp = await b.newPage({ viewport: { width: 1200, height: 630 } }); await sp.setContent(`<img src="${data}" style="display:block">`); await sp.screenshot({ path: 's9_share.png' }); await sp.close();
+  ok(data.length > 10000, 'share image made (see s9_share.png)');
+  // Discord switch in Settings
+  await p.click('#gear'); await p.waitForTimeout(300);
+  ok(await p.isVisible('[data-sw="discordStatus"]') && (await p.getAttribute('[data-sw="discordStatus"]', 'aria-checked')) === 'true', 'Settings has "Show what you\'re playing on Discord", on by default');
+  await p.click('#gear'); await p.waitForTimeout(200);
+  // not set up
+  await p.evaluate(() => { window.__comm.configured = false; window.__comm.signedIn = false; CM.status = null; }); await p.evaluate(() => setMode('social')); await p.waitForTimeout(400);
+  await p.click('.cserver summary'); ok(await p.isVisible('#curl'), 'without a server, shows where to enter one');
+  // narrow window
+  await p.evaluate(() => { window.__comm.configured = true; window.__comm.signedIn = true; CM.status = null; }); await p.evaluate(() => setMode('social')); await p.waitForTimeout(500);
+  await p.setViewportSize({ width: 900, height: 700 }); await p.waitForTimeout(300);
+  const over = await p.evaluate(() => document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth);
+  ok(over <= 1, 'no sideways scrolling in a small window (' + over + ')');
+  await p.screenshot({ path: 's9_narrow.png' });
+  ok(!errs.length, 'no page errors ' + errs.join(' | '));
+  await b.close();
+})();

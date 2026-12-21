@@ -1,0 +1,76 @@
+{
+  "name": "lodestar",
+  "version": "3.0.0",
+  "description": "Lodestar: add any game to Steam with real artwork, and track every achievement on every platform",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/run-all.js",
+    "dist": "electron-builder --win dir",
+    "portable": "electron-builder --win portable",
+    "setup": "node setup.js"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.4.1",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "playwright": "^1.66.0",
+    "resedit": "^1.7.2"
+  },
+  "build": {
+    "appId": "app.lodestar.desktop",
+    "productName": "Lodestar",
+    "files": [
+      "main.js",
+      "package.json",
+      "preload.js",
+      "adder/**",
+      "disk/**",
+      "index.html",
+      "galaxy.js",
+      "adder.css",
+      "adder.js",
+      "icon.png",
+      "icon.ico",
+      "fonts/**",
+      "overlay.html",
+      "overlay-preload.js",
+      "chime.wav",
+      "vault/**"
+    ],
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false,
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "artifactName": "Lodestar-Setup-${version}.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "packElevateHelper": false,
+      "differentialPackage": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "uninstallDisplayName": "${productName}",
+      "include": "installer.nsh"
+    },
+    "portable": {
+      "artifactName": "Lodestar-portable.exe"
+    },
+    "extraFiles": [
+      {
+        "from": "fonts/OFL.txt",
+        "to": "LICENSES.fonts.txt"
+      }
+    ],
+    "afterPack": "./set-icon.js"
+  },
+  "dependencies": {
+    "psn-api": "2.18.1"
+  },
+  "lodestarUpdates": "Bigrigster10/lodestar"
+}

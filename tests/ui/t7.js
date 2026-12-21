@@ -1,0 +1,43 @@
+const { launch, site } = require('./pw');
+const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
+(async () => {
+  const b = await launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(site('index.html')); await p.waitForTimeout(1500);
+  ok(await p.locator('#yourgames .gtile').count() === 5, 'Home shows a cover grid of all games');
+  await p.selectOption('#f_sort', 'completion'); await p.waitForTimeout(150);
+  ok(/Stardew/.test(await p.locator('#yourgames .gtile').first().textContent()) && await p.evaluate(() => window.__prefs.homeSort) === 'completion', 'sort by most complete');
+  await p.selectOption('#f_plat', 'steam'); await p.waitForTimeout(150);
+  const want = await p.evaluate(() => S.lib.games.filter((g) => g.source === 'steam').map((g) => g.name.replace(/[^a-z0-9]/gi, '')).sort().join()), got = (q) => p.evaluate((q) => [...document.querySelectorAll(q)].map((x) => x.textContent.replace(/[^a-z0-9]/gi, '')).sort().join(), q);
+  const grid = await got('#yourgames .gtile b'), left = await got('#games .game b');
+  ok(want && grid === want && left === want, 'platform filter applies to grid AND sidebar, with the games you have on Steam and on this PC: ' + [want, grid, left].join(' | '));
+  await p.selectOption('#hplat', 'all'); await p.selectOption('#hstat', 'perfect'); await p.waitForTimeout(150);
+  ok(await p.locator('#yourgames .gtile').count() === 1 && /100%/.test(await p.textContent('#yourgames')), 'sidebar filters drive the grid too (100% done)');
+  await p.selectOption('#hstat', 'all'); await p.selectOption('#hsort', 'recent'); await p.waitForTimeout(200);
+  await p.screenshot({ path: 'r1_home.png' });
+  // art manager
+  await p.click('#gear'); await p.waitForTimeout(300); await p.click('#s_art'); await p.waitForTimeout(400);
+  ok(await p.locator('.acard').count() === 4 && /No match found/.test(await p.textContent('.agrid')) && /Exact \(App ID\)/.test(await p.textContent('.agrid')), 'Art manager lists games with match status');
+  await p.click('#a_missing'); ok(await p.evaluate(() => window.__calls.some((c) => c[0] === 'artFetch' && c[1].force === false)), 'Get missing art');
+  await p.click('#a_all'); ok(await p.evaluate(() => window.__calls.some((c) => c[0] === 'artFetch' && c[1].force === true)), 'Refresh all');
+  await p.click('[data-change="ra:7"]'); await p.waitForTimeout(400);
+  await p.screenshot({ path: 'r2_picker.png' });
+  ok(await p.locator('.pickgrid [data-sg]').count() === 2, 'Change opens a picker with choices');
+  await p.click('[data-sg="78"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => window.__calls.some((c) => c[0] === 'artSet' && c[1] === 'ra:7' && c[2] === 78)) && !(await p.locator('#amodal').count()), 'picking a match saves it and closes');
+  await p.evaluate(() => { window.__prog = { done: 2, total: 9 }; window.__fire('meta'); }); await p.waitForTimeout(300);
+  ok(/Getting art: 2 of 9/.test(await p.textContent('#main')), 'progress bar while fetching');
+  await p.screenshot({ path: 'r3_artmgr.png' });
+  // themes
+  await p.click('#gear'); await p.waitForTimeout(300);
+  ok(await p.locator('.tcard').count() === 20 && await p.locator('.tcard').first().getAttribute('data-themepick') === 'galaxy', '20 themes in the gallery, Galaxy first');
+  await p.screenshot({ path: 'r4_gallery.png' });
+  await p.click('[data-themepick=synthwave]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.documentElement.dataset.theme) === 'synthwave' && await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gold2').trim()) === '#ff5fbf', 'theme switch applies its own accent');
+  await p.click('[data-accent=ice]'); await p.waitForTimeout(150);
+  await p.click('[data-themepick=terminal]'); await p.click('[data-themepick=synthwave]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gold2').trim()) === '#5fd0ff', 'each theme remembers its own accent');
+  ok(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
+  await b.close();
+})();

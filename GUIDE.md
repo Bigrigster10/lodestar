@@ -1,0 +1,246 @@
+# Lodestar guide
+
+Every feature in detail. New here? Start with the [README](README.md).
+
+Four tools in one window, with a home menu to pick between them:
+- **Add games to Steam:** choose a folder of PC games. Lodestar finds each game, gets its real artwork
+  from SteamGridDB (cover, wide banner, background, logo and icon) and adds it to your Steam library as a
+  non-Steam game. When it can't tell which game something is, it asks you to pick.
+- **Achievements:** tracks achievements and trophies on every platform: local games, emulators, Steam,
+  RetroAchievements, GOG, Xbox, PlayStation and Epic, with unlock popups, stats and optional leaderboards.
+- **Library:** every game you own on every platform in one place, with covers, Play buttons and your progress.
+- **Series:** 18 big game series, showing which games you have, with a button to play them.
+
+## Run it
+- **Setup file:** double-click `Lodestar-Setup-<version>.exe`. It needs no administrator. Uninstall it from Windows' installed apps; your data stays in `%APPDATA%\Lodestar`.
+- **Installed:** the Lodestar shortcut on your desktop or in the Start menu.
+- **From source:** double-click `start.bat` (needs Node.js LTS; the first run installs what it needs).
+- **Build it yourself:** double-click `build.bat`. The app lands in `dist\win-unpacked\Lodestar.exe`. `npm run setup` makes the setup file `dist\Lodestar-Setup-<version>.exe`.
+  To install that build (and refresh the desktop shortcut), double-click `install.bat`. If Lodestar is
+  running, it waits until you've quit it from its tray icon (right-click, Quit).
+- **Coming from Laurel or Achievement Manager?** Your settings, library and sign-ins are copied over the
+  first time Lodestar starts. The old folder is left as it was. Data lives in `%APPDATA%\Lodestar`.
+- **Coming from the first Lodestar (the Steam games adder on its own)?** Your SteamGridDB key, recent
+  folders and the last add (so Undo still works) are brought over once. One key now serves both tools.
+
+## Home menu
+Opens first. Each card shows where you are: how many PC games are in your Steam library with the newest
+covers, the last add, your average completion and latest unlock. Press **1**, **2**, **3** or **4**, click one, or drop
+a folder or a game's .exe on the first card to start adding right away.
+Settings, then **Start and window**, picks what opens first: the home menu, one of the tools, or wherever you
+were last time.
+
+## Keyboard
+| Keys | Does |
+|---|---|
+| Ctrl+1 | Add to Steam |
+| Ctrl+2 | Achievements |
+| Ctrl+3 | Library |
+| Ctrl+4 | Series |
+| Ctrl+0 or Alt+Home | Home menu |
+| Ctrl+, | Settings (Esc goes back) |
+| 1, 2, 3, 4 | On the home menu: open that tool |
+
+## Add to Steam
+1. **Choose a folder** (or drop one anywhere on the screen). Lodestar looks through it for games: one per
+   folder, with the right .exe picked (installers, launchers for other stores, crash reporters and the
+   like are skipped). A loose .exe can be added with **Add one game**.
+2. Each game is matched on SteamGridDB. Sure matches are ticked and ready. **Not matched** games ask you
+   to choose from a short list, or search by name. You can rename a game, pick a different .exe, and
+   swap any artwork for another option.
+3. **Add to Steam** writes the games into your Steam library with their artwork. Steam only notices new
+   games when it starts, so if it's open Lodestar asks first, closes it, adds the games and starts it again.
+   If something is open in Steam, Lodestar names it, because it closes along with Steam.
+
+Good to know:
+- Games already in Steam are recognized and start unticked. Adding one again updates its artwork
+  instead of making a copy.
+- Before each change, Lodestar saves a backup of Steam's game list (the last 15 are kept). **Undo**
+  (on the finished screen, or Settings, then Add to Steam) takes the last add back out of Steam.
+- More than one Steam account on this PC? The account picker is in the top bar on the Add to Steam
+  screen, and in Settings.
+- When artwork can't be fetched (no internet, SteamGridDB down, key not accepted), Lodestar says so on
+  the game and in the summary. Nothing is guessed silently.
+- While an add runs, the taskbar button shows its progress, and a Windows notice says when it's done if
+  Lodestar isn't in front.
+
+## Achievements
+**All** shows every platform at once: total unlocks, perfect games, average completion, unlocks per
+month, your rarest unlock, recent unlocks across every platform, the achievements you're chasing, and
+games closest to 100%. **Local** shows the games installed on this PC, which Lodestar finds by itself. **Steam**,
+**RA** (RetroAchievements), **GOG** and the others show one source each.
+
+## Social (leaderboards and friends)
+**Not running yet:** this part needs a community server, and there is no public one so far. The same goes for the Discord status below.
+
+Optional and off until you press **Sign in with Steam** in the Social tab. You sign in on Steam's own
+website in your normal browser; Lodestar never sees your password.
+- **Leaderboards:** most achievements, most perfect games, best average completion. Everyone, or just
+  the people you follow.
+- **Per-game boards:** the **Leaderboard** button on any Steam or RetroAchievements game.
+- **Following:** add friends by their follow code or profile link, or follow every Steam friend who
+  uses Lodestar in one click.
+- **Activity:** new unlocks and 100%s from you and the people you follow.
+- **Profile page:** a public web page with your stats and perfect games, to share anywhere.
+- **Fair numbers:** the server reads your achievements from Steam (and RetroAchievements, once you prove
+  the account is yours with a code in your RA motto). Nothing typed into the app counts, and local and
+  emulator games are never sent.
+- **Privacy:** turn off **Public profile** to vanish from everything, or **Delete my community account**
+  to remove it all. Your Steam "Game details" must be public for the server to read them.
+- **Running the server:** see `server/SETUP.md`. It runs on Cloudflare's free plan.
+- **Challenge links:** "Invite friends" in the Social tab, and "Challenge a friend" on any game's
+  leaderboard, copy a link that shows your score with a big download button. Links look good when
+  pasted in Discord, X, Bluesky and texts.
+- **Share images** say "Made with Lodestar" with your server's address.
+- **Discord status:** while you play, your Discord profile shows the game and your progress, with a "Get
+  Lodestar" button. Turn it off in Settings, then Start and window.
+- **Website:** the community server is also Lodestar's website: landing page, public game leaderboards for
+  search engines, profiles and challenge pages, plus automatic weekly highlights to Discord and Bluesky.
+
+## On an achievement (hover it)
+- **Target:** chase it. It shows on the All tab and under the "Chasing" filter until you unlock it.
+- **Pencil:** your own notes.
+- **Magnifier:** searches the web for a guide.
+- Each card shows how rare it is (share of players who have it), from Steam, RetroAchievements or GOG.
+  Local games with a Steam App ID get Steam's public rarity, no login needed.
+
+## Sidebar
+Star a game to pin it on top, the eye hides it ("Show hidden" brings it back), and sort by name,
+recently played or completion. A green "Playing" badge shows on local games that are running.
+
+## Unlock alerts
+While the app runs (it keeps running in the tray when you close the window) new unlocks pop up in a
+corner over your game with a chime. In Settings, then Achievement alerts, you can pick Windows notifications instead (or both),
+the corner, your own sound file, and the volume, and try it with **Test popup**. The popup shows over
+windowed and borderless games; exclusive fullscreen games can hide it.
+Local games launched or running are checked every few seconds, so popups come right away.
+
+## Playtime
+Local games, also the ones Lodestar found by itself: the app notices when a game's .exe is running (checked every 15 s) and
+adds up the time.
+
+## Steam
+- The Steam tab lists your own games and the ones your **Steam family** shares with you. Those are marked
+  **Family**, and the **Family** button next to the sorting shows only them. There's nothing to set up: who is
+  in your family comes from Steam's files on this PC.
+- If someone in the family keeps their game list private, you only see their games that are installed here or
+  that you've played. To see them all, that person sets Game details to Public in Steam (Profile, Edit
+  Profile, Privacy Settings).
+- Games you played without owning them, such as on a free weekend, keep their achievements here too.
+- Games you marked as private in Steam don't show up in Lodestar, and neither do copies of them that it finds on this PC.
+- Connecting Steam also syncs your games in the background (about twice a day), so the All tab and history
+  include them. "Sync now" is in Settings.
+- If a local game has the same App ID as one on your Steam account, achievements earned in either
+  place count. Turn this off in Settings.
+
+## Share and export
+- **Share** on a game page saves a 1200x630 picture of your progress and copies it to the clipboard.
+- **Settings, then Your data: Export CSV / JSON** saves every game and achievement the app knows about.
+
+## Look
+Settings, then Appearance: 20 themes that each change the background, fonts, shapes and textures.
+**Galaxy** is the default (the Milky Way, nebulae and shooting stars), then Steam (dark blue-grey, like the Steam app), Constellation, Synthwave, Terminal, Arcade, CRT Monitor, Deep Ocean, Forge, Sakura Night, Winter, Noir,
+Forest, Cyberpunk, Blueprint, Sci-fi HUD, Aurora, Minimal, Paper (light) and Frost (light).
+Each theme remembers its own accent color (11 to choose from). The theme covers both tools. Also: compact
+achievement lists, and animations: **System** (the way Windows has them), **On** or **Reduced**. If Windows' own animation
+effects are off, the home menu offers to turn the shooting stars on anyway.
+
+## Game art for everything
+Connect a free SteamGridDB key (Settings, then SteamGridDB) and every game on every platform gets a cover,
+banner and release year automatically. **Art manager** shows every game's match: *Get missing art*,
+*Refresh all*, and *Change* to pick the right game when a name match is wrong.
+Games you added to Steam have the cover and banner here that they have there, with or without a key.
+
+## What the All tab shows
+Every game you have, installed or not, played or not:
+- **Steam:** your own games and your Steam family's.
+- **Epic:** every game the Epic launcher on this PC lists, even if you haven't connected Epic. Connect it to see
+  achievements. You can leave the launcher's games out in Settings, then Your library.
+- **GOG:** every game on your public profile.
+- **PlayStation:** everything with trophies, and the PS4 and PS5 games you bought but never started.
+- **Xbox and RetroAchievements:** every game you've started. They don't tell Lodestar about games you own but never started.
+- **Local:** the games installed on this PC that Lodestar found by itself, the ones in your folders, deleted games with what you
+  unlocked ("Not installed"), and games whose saved progress is still on this PC ("Progress only"). "Remove from list" on the
+  game's page takes one out.
+
+A game that you have on a platform and that Lodestar found on this PC is listed once, as "Local + Epic" for example, and the
+platform filter shows it under both. If you've played both and both have achievements, both are listed, because each counts for itself. (Steam is the
+exception: there, what you unlock in either place counts for one game, see Steam.)
+Games you've never played show how many achievements they have, too. Lodestar asks Steam and GOG about them one by one in the
+background, and Epic if you've connected it, so right after connecting the number takes a few minutes to fill up. Games it couldn't find out
+about are counted as "not known yet" at the top; point at the number to see which platforms they're on.
+A game nobody knows more about says "Not played", and one that Lodestar only knows to be installed says "Installed". Achievements
+from a platform load when you open the game here.
+
+## Filters on the All tab
+The All tab has a cover grid of every game with sort (recent, name, most complete, most unlocked, fewest left,
+least complete), platform and progress filters. The same filters sort the list on the left.
+
+## Local games
+Lodestar finds the games installed on this PC by itself, and lists them in the **Local** tab and the **All** tab:
+- the games you added to Steam yourself,
+- what Epic, GOG, the EA app, Ubisoft Connect, the Xbox app, Amazon Games, Riot and Battle.net installed,
+- the games in folders full of games, such as `D:\Games`, also when no launcher knows about them.
+
+Such lists are often out of date, so it goes and looks: a game is only listed when its folder and its program are really there.
+Launchers, emulators, browsers and other tools are left out, and games from Steam itself are in the Steam tab.
+
+- **When it looks:** after the start, every half hour, when you've added a game to Steam, when a drive is connected again, and
+  when you come back to your games after a while. **Look again** below the list does it right away. The first time takes about
+  a minute with hundreds of games, after that only what's new or has changed is read. While you're playing one of them, it
+  doesn't read through any folders.
+- **Achievements:** a game with the files of an emulator next to it (`steam_settings`, `steam_appid.txt` and common emulator
+  inis) has achievements, and its progress is found in the usual save folders, AppData, ProgramData and Documents. The others
+  are simply listed as installed. If you have the same game on a platform where it has achievements, its page takes you there.
+- **Which ones to show:** next to the sorting you can pick the ones with or without achievements, or those of one launcher.
+- **Not a game, or not one you want to see?** "Remove from list" on its page takes it out, and it stays out. Settings, then
+  Your library, has all of those with a "Bring back" button. Nothing on your PC is deleted.
+- **Switch it off:** "Find installed games" in Settings, then Your library.
+- **What goes online:** names and App IDs, to look up covers (on SteamGridDB, if you've connected it) and achievements (on
+  Steam). Your folders, files and progress don't. Only Discord status, when it's on, shows your progress in the game you're
+  playing.
+
+**Add folder** (Ctrl/Shift-click to add several) is for games with achievements that Lodestar doesn't find by itself.
+**Scan report** shows what was found, why a game might be missing, and what went wrong since Lodestar started (also in Settings, then **Your data**, as **Report a problem**).
+A game you've just installed shows up by itself, a moment after you come back to Lodestar.
+Games on an external or network drive stay in your list when the drive isn't connected or stops answering. Lodestar leaves
+such a drive alone, says so, and looks again as soon as the drive is back.
+Optional **Add game art** (SteamGridDB key) adds covers, banners and official titles.
+
+## Emulators (Emu tab)
+Reads trophies and achievements that emulators save on this PC, with the same popups, history and stats:
+- **RPCS3 (PS3):** add the RPCS3 folder (the one with `dev_hdd0`). Reads `TROPUSR.DAT` + `TROPCONF.SFM`.
+- **shadPS4 (PS4):** add the shadPS4 folder (the one with `user`); its usual AppData folder is found
+  automatically. Reads the trophy XML files.
+- **Xenia Canary (Xbox 360):** add the Xenia folder (the one with `content`). Needs a recent build that
+  saves achievements into your profile (`.gpd` files).
+- **Everything else** (RetroArch, DuckStation, PCSX2, Dolphin, PPSSPP, …) uses **RetroAchievements**, a
+  free service that adds achievements to classic games and keeps them online: use the RA tab.
+While an emulator is running, it's checked every 5 seconds so unlocks pop up quickly.
+
+## Other sources
+- **Steam:** free Web API key at https://steamcommunity.com/dev/apikey (domain: `localhost`), your
+  profile link or ID, and Game details set to Public in Steam privacy.
+- **RA:** username + Web API key from your retroachievements.org Settings.
+- **GOG:** profile link or username; profile and game list must be public. Unofficial, may break.
+
+### Unofficial sources (each connect screen shows a warning)
+None of these companies offers a way for apps like this to read your achievements, so these are
+unofficial and could stop working if the company changes something.
+- **Xbox:** through **OpenXBL** (xbl.io), an independent service. Sign in there with Microsoft, copy
+  your API key, paste it in the Xbox tab. Your data passes through their servers. Their free plan is
+  about 150 requests an hour, so Xbox refreshes every 10 minutes (2 games at a time).
+  Xbox 360 games (including ones played on Xbox One/Series) are read from Xbox's 360 service.
+  Xbox only records games you have launched on that account, so owned-but-never-played games
+  can't appear.
+- **PlayStation:** sign in at playstation.com, then open https://ca.account.sony.com/api/v1/ssocookie
+  in the same browser and paste the `npsso` value (it works like your password: never share it).
+  The app swaps it once for a sign-in that lasts about two months, stores that encrypted, and never
+  keeps the token. When it expires, disconnect and connect again.
+- **Epic Games:** no login. Set your Epic profile's privacy to **Public**, then paste your
+  profile link (store.epicgames.com/u/<ID>). The app reads it with the same requests Epic's own
+  profile page makes. Epic's website protection can block this at times.
+- **Not supported:** Ubisoft Connect (would need your email and password) and the EA app (no reachable
+  data).
+
+Keys are saved on this PC (encrypted with the OS keychain when available). Disconnect deletes them.
