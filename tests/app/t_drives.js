@@ -100,7 +100,9 @@ const earned = (g) => g.achievements.filter((a) => a.earned).length;
   let L = await until(async () => { const l = await library(); return l[game] && Object.values(l).some((g) => g.source === 'emu') ? l : null; });
   ok(L && earned(L[game]) === 1, 'both folders are in the library');
   const icon = list.find((g) => g.name === 'Alpha Quest').achievements[0].icon;
-  ok(env.filter && env.filter.urls.includes(pathToFileURL(drive).href + '/*') && env.filter.urls.includes('file:///D:/*') && !env.filter.urls.includes('file:///C:/*'), 'pictures from other drives are asked about before they load');
+  // Lodestar's own drives are left out of it. Which letters those are depends on the PC: on GitHub's the project is on D:.
+  const mine = [process.env.SystemDrive, process.env.windir, process.execPath, __dirname, tmp].map((x) => String(x || 'C')[0].toUpperCase()), other = [...'DEFGH'].find((c) => !mine.includes(c));
+  ok(env.filter && env.filter.urls.includes(pathToFileURL(drive).href + '/*') && env.filter.urls.includes(`file:///${other}:/*`) && !env.filter.urls.includes('file:///C:/*'), 'pictures from other drives are asked about before they load');
   ok((await env.request(icon)).cancel === false, 'while the drive answers they load');
 
   // ---- it stops answering
