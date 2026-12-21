@@ -42,8 +42,10 @@ jobs:
       - name: Test the app
         run: node tests/run-all.js app
       - name: Test the Steam games adder
+        if: ${{ !cancelled() }}
         run: node tests/run-all.js adder
       - name: Test the community server
+        if: ${{ !cancelled() }}
         run: node tests/run-all.js server
 
       - name: Build the setup file

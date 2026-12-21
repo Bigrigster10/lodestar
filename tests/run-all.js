@@ -10,6 +10,8 @@ const TEMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-tests-'));
 Object.assign(process.env, { TEMP, TMP: TEMP, TMPDIR: TEMP });
 process.on('exit', () => { try { fs.rmSync(TEMP, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { console.log('Some test files are still in use: ' + TEMP); } });
 const results = [];
+// On GitHub, what failed also shows on the build's public page (the full log needs a sign-in).
+const tellGitHub = (name, text) => { if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name.replace(/[:,]/g, ' ')}::${text.replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A')}`); };
 function run(name, file, args = [], cwd = path.dirname(file)) {
   const r = spawnSync(process.execPath, ['--no-warnings', file, ...args], { cwd, encoding: 'utf8', timeout: 600000 });
   const out = (r.stdout || '') + (r.stderr || '');
@@ -19,6 +21,7 @@ function run(name, file, args = [], cwd = path.dirname(file)) {
   console.log(`${fails.length || crashed ? '✗' : '✓'} ${name}: ${okN} passed${fails.length ? `, ${fails.length} failed` : ''}${crashed ? ' (crashed)' : ''}`);
   for (const f of fails) console.log('    ' + f);
   if (crashed) console.log(out.split('\n').slice(-15).map((l) => '    ' + l).join('\n'));
+  if (fails.length || crashed) tellGitHub(name, (fails.length ? fails : out.split('\n').slice(-15)).join('\n'));
 }
 
 if (!only || only === 'app') {
@@ -34,6 +37,7 @@ if (!only || only === 'app') {
   const pass = +((r.stdout || '').match(/^(?:#|ℹ) pass (\d+)/m) || [])[1] || 0, fail = +((r.stdout || '').match(/^(?:#|ℹ) fail (\d+)/m) || [])[1] || (r.status ? 1 : 0);
   results.push({ name: 'vault', ok: pass, fail });
   console.log(`${fail ? '✗' : '✓'} vault (the Series tab's engine): ${pass} passed${fail ? `, ${fail} failed` : ''}`);
+  if (fail) tellGitHub('vault', (r.stdout || '').split('\n').filter((l) => /^(✖|not ok)|error:/.test(l.trim())).slice(0, 20).join('\n') || 'failed');
   if (fail) console.log((r.stdout || '').split('\n').filter((l) => /^not ok|error:/.test(l.trim())).slice(0, 10).map((l) => '    ' + l.trim()).join('\n'));
 }
 if (!only || only === 'server') {
