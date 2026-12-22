@@ -31,7 +31,8 @@ You need 64-bit Windows 10 or 11.
 
 1. Download `Lodestar-Setup-<version>.exe` from [Releases](https://github.com/Bigrigster10/lodestar/releases/latest) and open it. It doesn't need administrator rights.
 2. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
-3. Lodestar opens to its home menu. Pick where to start.
+3. The setup shows the privacy policy, with a tick box for looking things up online. Click **Install**.
+4. Lodestar opens to its home menu. Pick where to start.
 
 For artwork, Lodestar asks for a free SteamGridDB key and shows you where to get one. Each platform you want to track is connected separately, and all of them are optional.
 
@@ -42,7 +43,7 @@ To remove it, use Windows' installed apps. Your data stays in `%APPDATA%\Lodesta
 ## Your data
 - **On your PC:** your library, history and settings stay on your PC. Lodestar has no account and no ads.
 - **Keys and sign-ins:** these are saved on your PC, encrypted by Windows when that's available. Disconnecting a platform deletes them.
-- **What goes online:** game names and IDs, to look up artwork and achievements. If you connect a platform, Lodestar asks that platform about your account. It also asks GitHub whether there's a new version.
+- **What goes online:** game names and IDs, to look up artwork and achievements. If you connect a platform, Lodestar asks that platform about your account. It also asks GitHub whether there's a new version. **Look things up online** in Settings turns off everything Lodestar asks by itself.
 - **What stays offline:** your folders, your files and the progress of the games on your PC.
 
 The [privacy policy](PRIVACY.md) lists every service Lodestar contacts and what it sends.

@@ -92,7 +92,7 @@ module.exports = (name, timers = {}) => {
   const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
   const electron = (mine) => ({
     app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, quit: noop, isPackaged: false }),
-    ipcMain: { handle: (n, f) => { mine.H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, clipboard: { writeText: noop }, session: {},
+    ipcMain: { handle: (n, f) => { mine.H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, clipboard: { writeText: noop }, session: stage.session || {},
     dialog: { showOpenDialog: async (_w, o) => { mine.dialogs.push(o); return stage.picks ? { filePaths: [stage.picks] } : { canceled: true, filePaths: [] }; }, showSaveDialog: async () => (stage.saveTo ? { filePath: stage.saveTo } : { canceled: true }) },
     shell: { openExternal: async (u) => { mine.opened.push(u); }, openPath: async (p) => { mine.opened.push(p); return ''; }, showItemInFolder: (p) => { mine.shown.push(p); }, writeShortcutLink: (p, how, o) => { mine.links[p] = o || how; fs.writeFileSync(p, 'link'); return true; } },
     safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t },

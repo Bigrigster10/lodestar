@@ -40,6 +40,16 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   await p.evaluate(() => { window.__upd = { ...window.__upd, latest: null, error: 'Could not reach GitHub. Check your internet connection.' }; window.__fire('update', window.__upd); }); await p.waitForTimeout(400);
   ok(/Could not reach GitHub/.test(await about()) && !(await shown('#updpill')), 'offline: Settings says so, and the button goes away');
 
+  // the switch for everything Lodestar looks up by itself
+  await p.evaluate(() => { window.__upd = { ...window.__upd, error: '', checked: 0 }; window.__sw = []; const real = window.api.prefsSet; window.api.prefsSet = (x) => { window.__sw.push(x); return real(x); }; window.__ext = []; window.api.openExternal = (u) => { window.__ext.push(u); return Promise.resolve({ ok: true, data: true }); }; window.__fire('update', window.__upd); go('settings', { section: 'set-data' }); }); await p.waitForTimeout(600);
+  const look = p.locator('#set-data [data-sw="lookups"]');
+  ok(await look.count() === 1 && await look.getAttribute('aria-checked') === 'true' && /Look things up online/.test(await p.locator('#set-data').innerText()), 'Your data has a switch for looking things up online, and it is on');
+  await p.screenshot({ path: 'lookups.png' });
+  await look.click(); await p.waitForTimeout(300);
+  ok(JSON.stringify(await p.evaluate(() => window.__sw)) === '[{"lookups":false}]' && await look.getAttribute('aria-checked') === 'false', 'it can be turned off');
+  ok(/doesn't check by itself/.test(await about()) && await p.locator('#s_updcheck').count() === 1, 'then Updates says it does not check by itself, and Check now is still there: ' + JSON.stringify(await about()));
+  await p.click('#s_priv'); ok(/PRIVACY\.md$/.test((await p.evaluate(() => window.__ext))[0] || ''), 'the privacy policy opens from there');
+
   await p.addInitScript(() => { window.__noRepo = 1; });
   await p.evaluate(() => { S.appInfo.updates = false; renderSettings(); }); await p.waitForTimeout(300);
   ok(/once Lodestar is published/i.test(await about()) && !(await p.locator('#s_updcheck').count()), 'a copy that does not know where to look says so, with no Check now button');

@@ -15,7 +15,9 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Steam's image servers | Steam game numbers | Pictures of games |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
 
-Like every website you visit, these services also see your internet address. There is no switch for these requests yet. To stop them, block Lodestar in your firewall. It still opens, but with less artwork and fewer details.
+Like every website you visit, these services also see your internet address.
+
+You can turn all of this off: untick **Look things up online** while installing Lodestar, or use the switch in Settings, under **Your data**. Lodestar then only contacts the services you connected, and GitHub when you press **Check now**. Your games still show up, but with fewer names, pictures and details.
 
 ## What Lodestar contacts when you connect it
 

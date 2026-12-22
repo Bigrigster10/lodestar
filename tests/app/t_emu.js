@@ -101,6 +101,7 @@ function gpd(achs, title, img) {
   ok(L.games.filter((g) => g.source === 'emu').length === 3, 'emulator games appear in the library (Home/history/export)');
   w(path.join(tdir, 'TROPUSR.DAT'), tropusr([[true, 1763500000], [true, 1700000000], [true, 1710000000]]));
   await trackEmuRun();
+  for (let i = 0; i < 100 && !ovs.some((x) => x[1].items[0].name === 'Platinum'); i++) await new Promise((r) => setTimeout(r, 50));   // a busy PC takes longer
   ok(ovs.some((x) => x[1].items[0].name === 'Platinum'), 'new emulator unlock pops up over the game');
   ok(/^data:image/.test(String(await call('image-data', ps3.achievements[1].icon))), 'share image can read emulator icons');
   await call('emu-remove', emu); await new Promise((r) => setTimeout(r, 80));

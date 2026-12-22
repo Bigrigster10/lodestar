@@ -373,6 +373,21 @@ function niceName(root, base) {
 /* No App ID anywhere? Look the game's name up on the Steam store (public, no login) and remember it. */
 const nameIdFile = () => path.join(app.getPath('userData'), 'appid-by-name.json');
 let nameIds = null, nameBusy = false;
+/* "Look things up online" in Settings: what Lodestar asks by itself, without you having connected anything. New versions, names,
+   how rare achievements are, and pictures. It's off while this file is there. A file, because the setup file can leave one, too (installer.nsh). */
+const offFile = () => path.join(app.getPath('userData'), 'no-lookups.txt');
+let lookupsOff = null;
+const lookups = () => { if (lookupsOff === null) lookupsOff = fs.existsSync(offFile()); return !lookupsOff; };
+function lookupSwitch(on) {
+  if (on) fs.rmSync(offFile(), { force: true });
+  else { fs.mkdirSync(path.dirname(offFile()), { recursive: true }); fs.writeFileSync(offFile(), 'While this file is here, Lodestar looks nothing up online by itself. Settings, Your data has the switch for it.\r\n'); }
+  lookupsOff = !on;
+  if (!on) return;
+  noAnswer.clear(); rarityTried.clear(); leftAsked = 0;   // what had to wait is asked now
+  checkUpdate().catch(() => {}); trackLocal(); tellWindow('meta');
+}
+/** May this picture come from the internet? Steam's also may when you connected Steam: that was your choice. */
+const pictureOk = (url) => lookups() || (/^https:\/\/([a-z0-9-]+\.)*(steamstatic\.com|steampowered\.com|akamaihd\.net)\//i.test(url) ? fs.existsSync(connFile('steam')) : !/^https:\/\/raw\.githubusercontent\.com\//i.test(url));
 const nameQ = [], noAnswer = new Set();   // noAnswer: since the start, the store couldn't be asked about these
 const nid = () => { if (!nameIds) { try { nameIds = JSON.parse(fs.readFileSync(nameIdFile(), 'utf8')); } catch { nameIds = {}; } } return nameIds; };
 const normed = new Map();   // names are compared a lot, and it's always the same ones
@@ -388,6 +403,7 @@ function appIdByName(name) {
   if (k.length < 3) return null;
   const hit = nid()[k];
   if (hit && (hit.id || Date.now() - hit.at < 7 * 864e5)) return hit;
+  if (!lookups()) { noAnswer.add(k); return null; }
   if (!nameQ.includes(name)) { nameQ.push(name); pumpNames(); }
   return null;
 }
@@ -399,6 +415,7 @@ async function pumpNames() {
     while (nameQ.length) {
       const name = nameQ.shift(), k = normName(name);
       try {
+        if (!lookups()) throw new Error('switched off meanwhile');
         const { text } = await http('https://store.steampowered.com/api/storesearch/?l=english&cc=US&term=' + encodeURIComponent(name), 'Steam');
         const items = ((parse(text) || {}).items || []).filter((i) => i && i.id && (!i.type || i.type === 'app'));
         const exact = items.find((i) => normName(i.name) === k);   // only an exact name match counts, to avoid linking the wrong game
@@ -1422,7 +1439,7 @@ handle('prov-game', async (id, gid) => {
 handle('prov-disconnect', (id) => { try { fs.unlinkSync(connFile(id)); } catch {} if (id === 'steam') forgetSteam(); prune((e) => e.source === id); if (id === 'epic') { epicPcSig = ''; epicPc(); } return true; });
 handle('open-external', (url) => {
   if (/^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
-    || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
+    || /^https:\/\/github\.com\/Bigrigster10\/lodestar\/blob\/main\/PRIVACY\.md$/.test(url) || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
   return true;
 });
 
@@ -2034,7 +2051,7 @@ function goneGames() {
   // Back in your folders, or deleted by now and known from there.
   const now = L(), real = now.filter((e) => !e.gone), deleted = now.filter((e) => e.gone === 'deleted');
   if (prune((e) => e.source === 'local' && e.gone && (real.some((x) => same(x, e)) || (e.found && keptPrivate(e.appId)) || (e.gone === 'left' && (keptPrivate(e.appId) || (!e.earned && lib()['steam:' + e.appId]) || deleted.some((x) => same(x, e))))))) news = true;
-  if (ask.length && Date.now() - leftAsked > 600000) askLeft(ask);
+  if (ask.length && lookups() && Date.now() - leftAsked > 600000) askLeft(ask);
   return news;
 }
 const GONE_SAYS = { deleted: "This game isn't in your folders any more. Everything you unlocked is kept here.", uninstalled: "This game isn't on this PC any more. Everything you unlocked is kept here.", left: "Lodestar found your progress on this PC, but the game isn't in any of your folders." };
@@ -2483,7 +2500,7 @@ const rarityQ = [], rarityTried = new Map();
 const rc = () => { if (!rarityCache) { try { rarityCache = JSON.parse(fs.readFileSync(rarityFile(), 'utf8')); } catch { rarityCache = {}; } } return rarityCache; };
 const rarityFor = (appId) => { const e = rc()[appId]; return e && Date.now() - e.at < 7 * 864e5 ? e.pct : null; };
 function queueRarity(appId) {
-  if (rarityQ.includes(appId) || Date.now() - (rarityTried.get(appId) || 0) < 600000) return;
+  if (!lookups() || rarityQ.includes(appId) || Date.now() - (rarityTried.get(appId) || 0) < 600000) return;
   rarityTried.set(appId, Date.now());
   rarityQ.push(appId); pumpRarity();
 }
@@ -2493,6 +2510,7 @@ async function pumpRarity() {
   let got = false;
   try {
     while (rarityQ.length) {
+      if (!lookups()) { rarityQ.length = 0; break; }
       const id = rarityQ.shift(), m = await steamPct(id);
       if (m.size) { rc()[id] = { at: Date.now(), pct: Object.fromEntries(m) }; got = true; try { fs.writeFileSync(rarityFile(), JSON.stringify(rc())); } catch {} }
       await sleep(Number(process.env.AM_SGDB_GAP) || 400);
@@ -2954,11 +2972,11 @@ handle('comm-set-url', (u) => {
 
 /* ---------- Preferences, test popup, custom sound ---------- */
 const PREF_KEYS = ['epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
-handle('prefs-get', () => ({ ...settings.prefs, notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
+handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 handle('app-info', () => ({ site: commUrl(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
 
 /* ---------- new versions: ask the GitHub project for its newest release now and then ---------- */
-// One public request with nothing about you in it. Lodestar only says so; the download is yours to start, on GitHub's own page.
+// One public request with nothing about you in it, and none by itself while lookups are off. Lodestar only says so; the download is yours to start, on GitHub's own page.
 const UPD = { repo: process.env.LODESTAR_UPDATES ?? (require('./package.json').lodestarUpdates || ''), state: { current: '', latest: null, url: '', notes: '', checked: 0, error: '' }, timer: null };
 const verParts = (v) => (/^v?\d+(\.\d+)*$/i.test(String(v || '').trim()) ? String(v).trim().replace(/^v/i, '').split('.').map(Number) : null);
 function newer(a, b) {   // is version a newer than b?
@@ -2989,7 +3007,7 @@ async function checkUpdate() {
 }
 function startUpdateChecks() {
   if (!UPD.repo || UPD.timer) return;
-  UPD.timer = setTimeout(function again() { checkUpdate().catch(() => {}); UPD.timer = setTimeout(again, 12 * 3600e3); UPD.timer.unref && UPD.timer.unref(); }, Number(process.env.LODESTAR_UPDATE_DELAY) || 20000);
+  UPD.timer = setTimeout(function again() { if (lookups()) checkUpdate().catch(() => {}); UPD.timer = setTimeout(again, 12 * 3600e3); UPD.timer.unref && UPD.timer.unref(); }, Number(process.env.LODESTAR_UPDATE_DELAY) || 20000);
   UPD.timer.unref && UPD.timer.unref();
 }
 handle('update-state', () => ({ ...UPD.state, current: app.getVersion ? app.getVersion() : '' }));
@@ -3008,6 +3026,7 @@ handle('prefs-set', (patch) => {
     else if (PREF_KEYS.includes(k)) settings.prefs[k] = v;
   }
   if ('startup' in patch) applyStartup();
+  if ('lookups' in patch) lookupSwitch(!!patch.lookups);
   if ('epicPc' in patch) epicPc();
   if ('foundGames' in patch) foundSwitch();
   if ('discordStatus' in patch) { dc.key = '#'; updatePresence().catch(() => {}); }
@@ -3050,7 +3069,7 @@ handle('image-data', async (url) => {
     const ext = path.extname(p).slice(1).toLowerCase().replace('jpg', 'jpeg');
     return `data:image/${ext || 'png'};base64,` + fs.readFileSync(p).toString('base64');
   }
-  if (!IMG_OK.test(url)) return null;
+  if (!IMG_OK.test(url) || !pictureOk(url)) return null;
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) return null;
@@ -3419,12 +3438,15 @@ handle('open-folder', async (root) => {
 const allDirs = () => [...settings.dirs, ...(settings.emuDirs || [])];
 // Achievement icons can come straight from a game's folder. The page must not load them from a drive that isn't
 // answering: that would hold up this program too, and then it couldn't be closed.
+// Pictures from the internet that nobody connected anything for are asked about here, too (see lookups).
+const WEB_PICTURES = ['https://*.steamstatic.com/*', 'https://*.akamaihd.net/*', 'https://raw.githubusercontent.com/*'];
 let guarded = '';
 function guardFiles() {
-  const urls = drives.filePatterns(), web = session && session.defaultSession && session.defaultSession.webRequest;
+  const urls = [...drives.filePatterns(), ...WEB_PICTURES], web = session && session.defaultSession && session.defaultSession.webRequest;
   if (urls.join() === guarded) return;
   guarded = urls.join();
   tryOn(web, 'onBeforeRequest', { urls }, (req, answer) => {
+    if (/^https:/i.test(req.url)) return answer({ cancel: !pictureOk(req.url) });
     let file = '';
     try { file = fileURLToPath(req.url); } catch {}
     drives.ok(file).then((yes) => answer({ cancel: !yes }), () => answer({}));

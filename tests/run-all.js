@@ -25,7 +25,7 @@ function run(name, file, args = [], cwd = path.dirname(file)) {
 }
 
 if (!only || only === 'app') {
-  for (const t of ['t_scan', 't_update', 't_feat', 't_dig', 't_report', 't_plat', 't_emu', 't_art', 't_big', 't_look', 't_open', 't_play', 't_fresh', 't_hiccup', 't_drives', 't_family', 't_all', 't_lists', 't_games', 't_homes', 't_finder', 't_finder2', 't_found', 't_found2', 't_found3', 't_small', 't_none', 't_quiet', 't_whose', 't_many', 't_build']) run('app/' + t, path.join(__dirname, 'app', t + '.js'));
+  for (const t of ['t_scan', 't_update', 't_lookups', 't_feat', 't_dig', 't_report', 't_plat', 't_emu', 't_art', 't_big', 't_look', 't_open', 't_play', 't_fresh', 't_hiccup', 't_drives', 't_family', 't_all', 't_lists', 't_games', 't_homes', 't_finder', 't_finder2', 't_found', 't_found2', 't_found3', 't_small', 't_none', 't_quiet', 't_whose', 't_many', 't_build']) run('app/' + t, path.join(__dirname, 'app', t + '.js'));
 }
 if (!only || only === 'adder') {
   // The Steam games adder: building blocks, the whole flow against a pretend Steam, and the path through main.js.

@@ -15,4 +15,5 @@ function viaShortPath(script, args = [], options = {}) {
 }
 module.exports = { viaShortPath };
 
+if (require.main === module) require('./privacy-text').write();
 if (require.main === module) process.exitCode = viaShortPath('node_modules/electron-builder/cli.js', ['--win', 'nsis', '--publish', 'never']).status ?? 1;

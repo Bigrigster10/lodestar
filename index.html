@@ -3477,6 +3477,7 @@ function renderSettings(section) {
           <div id="set-found"></div>
         </section>
         <section class="sgroup" id="set-data"><h2>Your data</h2>
+          <div class="srow"><div><b>Look things up online</b><small>Lodestar checks for new versions by itself, and gets names, pictures and rarity for the games on this PC. Turn it off, and only the platforms you connected are asked. <a class="ext" href="#" id="s_priv">Privacy policy</a></small></div>${sw('lookups', P.lookups !== false)}</div>
           <div class="srow"><div><b>Export everything</b><small>Every game and achievement Lodestar knows about</small></div><span class="okmsg" id="s_expmsg"></span><div class="row"><button class="pick alt inline" id="s_csv">Export CSV</button><button class="pick alt inline" id="s_json">Export JSON</button></div></div>
           <div class="srow"><div><b>Report a problem</b><small>Shows a report of what Lodestar found and what went wrong, for you to copy and send</small></div><div class="row"><button class="pick alt inline" id="s_report">Show report</button></div></div>
         </section>
@@ -3486,12 +3487,14 @@ function renderSettings(section) {
   </div>`;
   const q = (sel) => box.querySelectorAll(sel);
   $('s_report').onclick = async () => { go('ach'); await setMode('local'); openReport(); };
+  $('s_priv').onclick = (e) => { e.preventDefault(); window.api.openExternal('https://github.com/Bigrigster10/lodestar/blob/main/PRIVACY.md'); };
   wireUpd();
   q('[data-sw]').forEach((b) => b.onclick = async () => {
     const k = b.dataset.sw, v = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', v);
     await setPref({ [k]: v });
     if (k === 'mergeSteam') { renderGames(); renderSummary(); }
+    if (k === 'lookups') setUpd(S.upd);
   });
   q('[data-seg]').forEach((g) => g.querySelectorAll('button').forEach((b) => b.onclick = async () => {
     g.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
@@ -3625,7 +3628,7 @@ function updHtml(ver) {
   const say = !has ? 'Checking for new versions starts once Lodestar is published.'
     : u.latest ? `Lodestar ${u.latest} is out.`
     : u.error ? u.error
-    : u.checked ? `You have the newest version. Checked ${when}.` : 'Lodestar looks for a new version a little after it starts, and twice a day after that.';
+    : u.checked ? `You have the newest version. Checked ${when}.` : S.prefs && S.prefs.lookups === false ? "Lodestar doesn't check by itself, because looking things up online is off." : 'Lodestar looks for a new version a little after it starts, and twice a day after that.';
   return `<div class="srow"><div><b>${ver ? 'You have Lodestar ' + esc(ver) : 'Lodestar'}</b><small class="updstat${u.error && !u.latest ? ' bad' : ''}">${esc(say)}</small></div>
     <div class="row">${has ? `<button class="pick alt inline" id="s_updcheck">Check now</button>` : ''}${u.latest ? `<button class="pick inline" id="s_updget">Download ${esc(u.latest)}</button>` : ''}</div></div>
     ${u.latest && u.notes ? `<div class="updnotes">${esc(u.notes)}</div>` : ''}`;

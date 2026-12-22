@@ -12,7 +12,7 @@ Four tools in one window, with a home menu to pick between them:
 - **Series:** 18 big game series, showing which games you have, with a button to play them.
 
 ## Run it
-- **Setup file:** double-click `Lodestar-Setup-<version>.exe`. It needs no administrator. Uninstall it from Windows' installed apps; your data stays in `%APPDATA%\Lodestar`.
+- **Setup file:** double-click `Lodestar-Setup-<version>.exe`. It shows the privacy policy and a tick box for looking things up online, then installs. It needs no administrator. Uninstall it from Windows' installed apps; your data stays in `%APPDATA%\Lodestar`.
 - **Installed:** the Lodestar shortcut on your desktop or in the Start menu.
 - **From source:** double-click `start.bat` (needs Node.js LTS; the first run installs what it needs).
 - **Build it yourself:** double-click `build.bat`. The app lands in `dist\win-unpacked\Lodestar.exe`. `npm run setup` makes the setup file `dist\Lodestar-Setup-<version>.exe`.
@@ -135,6 +135,8 @@ adds up the time.
 
 ## Share and export
 - **Share** on a game page saves a 1200x630 picture of your progress and copies it to the clipboard.
+- **Settings, then Your data: Look things up online** is on unless you turn it off. Off, Lodestar no longer checks for new versions by itself or
+  looks up names, pictures and rarity for games on this PC. Platforms you connected, and **Check now**, still work.
 - **Settings, then Your data: Export CSV / JSON** saves every game and achievement the app knows about.
 
 ## Look

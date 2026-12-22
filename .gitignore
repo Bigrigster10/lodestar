@@ -6,6 +6,8 @@ server/.dev.vars
 tests/ui/site/
 tests/ui/out/
 tests/real/out/
+# written from PRIVACY.md by every build of the setup file
+privacy.txt
 
 # working notes, not for the public project
 HANDOFF.md
