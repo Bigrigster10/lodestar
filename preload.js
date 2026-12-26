@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('api', {
   sgdbConnect: inv('sgdb-connect'),
   sgdbDisconnect: inv('sgdb-disconnect'),
   library: inv('library'),
+  gameFacts: inv('game-facts'),
   steamSync: inv('steam-sync'),
   listSync: inv('list-sync'),
   prefsGet: inv('prefs-get'),

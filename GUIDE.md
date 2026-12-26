@@ -38,6 +38,7 @@ were last time.
 | Ctrl+1 | Add to Steam |
 | Ctrl+2 | Achievements |
 | Ctrl+3 | Library |
+| Ctrl+K | Quick search |
 | Ctrl+4 | Series |
 | Ctrl+0 or Alt+Home | Home menu |
 | Ctrl+, | Settings (Esc goes back) |
@@ -65,6 +66,26 @@ Good to know:
   the game and in the summary. Nothing is guessed silently.
 - While an add runs, the taskbar button shows its progress, and a Windows notice says when it's done if
   Lodestar isn't in front.
+
+## Library
+
+- **Spotlight:** the game you played last, a few picks, and one you've nearly finished. It moves on by itself; the
+  pause button stops it.
+- **Picked for you:** games you own and haven't played, chosen by the genres of what you play and finish, and by
+  their Steam reviews. This is worked out on your PC. Right-click a game and choose **Don't recommend this** to
+  leave it out.
+- **What should I play?** picks a game at random: from everything, or only from games you've never played, have
+  installed or have started. With filters on, **Pick one of these** chooses from what you see.
+- **Filters:** progress, installed or not, how it's played, reviews, where it is, genre and mood. Each one shows
+  how many games it leaves.
+- **Collections:** right-click a game to add it to one. **Save as collection** keeps a set of filters, and that
+  collection fills itself.
+- **Quick search:** Ctrl+K, from anywhere. Initials work, too (gtav). Enter opens a game, Ctrl+Enter plays it.
+- **Your stats:** hours, most played games and genres, and where your games are.
+- **A game's page** has its description, screenshots, reviews and similar games you own.
+- **Hidden games** are under Filters, at the bottom.
+
+Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.
 
 ## Achievements
 **All** shows every platform at once: total unlocks, perfect games, average completion, unlocks per

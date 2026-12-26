@@ -11,7 +11,7 @@ const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
-const steamArtwork = require('./disk/steamart');
+const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
@@ -1455,6 +1455,7 @@ const DEFAULT_PREFS = {
   accent: 'gold', compact: false, motion: 'system', notifyStyle: 'overlay', sound: 'chime', volume: 0.7, overlayPos: 'bottom-right',
   favs: [], hiddenGames: [], sidebarSort: 'name', showHidden: false, chase: {}, mergeSteam: true,
   theme: 'galaxy', themeAccents: {}, homeSort: 'recent', homePlat: 'all', homeStatus: 'all', discordStatus: true,
+  collections: [], libSkip: [],   // the Library tab: your collections, and the games it shouldn't recommend
   foundGames: true, localShow: 'all',   // look for installed games without being told where they are
   startIn: 'hub',   // what Lodestar opens to: hub (the home menu), adder, achievements or last
 };
@@ -2977,7 +2978,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 handle('app-info', () => ({ site: commUrl(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
 
@@ -3150,6 +3151,11 @@ const originals = steamArtwork({
   ask: async (ids) => ((await steamGet('IStoreBrowseService/GetItems/v1', { input_json: JSON.stringify({ ids: ids.map((id) => ({ appid: Number(id) })), context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true } }) })).response || {}).store_items || [],
   changed: () => { tellWindow('library'); tellWindow('meta'); },
 });
+const facts = storeFacts({
+  file: () => path.join(app.getPath('userData'), 'steam-facts.json'), gap: Number(process.env.AM_STEAMART_MS) || 1500,
+  may: () => lookups() || !!loadConn('steam'), ask: (endpoint, params) => steamGet(endpoint, params), changed: () => tellWindow('library'),
+});
+handle('game-facts', (key) => { const e = lib()[key]; return e ? facts.more(pictureId(e)) : null; });
 /** The App ID whose pictures a game gets. One from another store has the pictures of the Steam game with exactly its name. */
 const NAMED = new Set(['epic', 'gog', 'xbox', 'psn']);
 function pictureId(e) {
@@ -3160,13 +3166,13 @@ function pictureId(e) {
 }
 /** What the window gets of a game: the entry, with the cover it should have now, and `pic`: the rest of its pictures. */
 function shown(e) {
-  const pick = !!(settings.artOverride || {})[e.key], own = (!pick && steamArt(e.key)) || steamArt(e.key) || {}, s = pick ? {} : originals.of(pictureId(e));
+  const pick = !!(settings.artOverride || {})[e.key], own = steamArt(e.key) || {}, id = pictureId(e), s = pick ? {} : originals.of(id), about = facts.of(id);
   const m = mc()[artKeyOf(e.key, artAppId(e.source, e.gid, e.appId), e.name)], found = m && !m.miss ? m : {};
   const web = pick || m && m.official || !NAMED.has(e.source) || normName(found.name) === normName(cleanTerm(e.name)) ? found : {};   // the first result of a search can be another game
   const thumb = own.thumb || s.thumb || (/^(epic|gog)$/.test(e.source) && !pick && e.thumb) || web.thumb || e.thumb || null;
   const pic = { cover: own.cover || s.cover || (thumb === web.thumb ? web.cover : null), hero: own.hero || s.hero || web.hero, logo: own.logo || s.logo, icon: own.icon || s.icon, wide: s.wide, release: web.official && web.release };
   for (const k of Object.keys(pic)) if (!pic[k]) delete pic[k];
-  return { ...e, thumb, ...(Object.keys(pic).length ? { pic } : {}) };
+  return { ...e, thumb, ...(Object.keys(pic).length ? { pic } : {}), ...(about ? { about } : {}) };
 }
 // Which Steam games are installed on this PC, and for how long you played each (in minutes). Read again when the window asks, at most once a minute.
 let steamHere = { here: [], time: {} }, hereAt = 0;

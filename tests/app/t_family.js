@@ -180,8 +180,8 @@ let started = 0;
 
   // ---- the next start, with Steam not answering for one of them
   await sleep(1700);   // the library is written a moment later
-  const items = asksFor(/GetItems/).length, at = (await call('library')).steamSyncAt;
-  ok(items <= 2, 'the store is asked once, not for every list: ' + items);
+  const all = asksFor(/GetItems/), facts = all.filter((u) => /include_tag_count/.test(u.searchParams.get('input_json'))).length, items = all.length - facts, at = (await call('library')).steamSyncAt;
+  ok(items <= 2 && facts <= 1, `the store is asked once, not for every list: ${items}, and ${facts} for genres`);
   kimFails = true; started = Date.now();
   start(); await sleep(60);
   l = await tab();
