@@ -1647,6 +1647,7 @@ function refreshMenu() {
     { label: 'Open Lodestar', click: showWindow },
     { label: 'Add games to Steam', click: () => openView('adder') },
     { label: 'Achievements', click: () => openView('ach') },
+    { label: 'Big picture mode', click: () => openView('big') },
     { type: 'separator' },
     toggle('Notify on new unlocks', 'notify'),
     toggle('Keep running in tray when closed', 'closeToTray'),
@@ -3082,17 +3083,27 @@ handle('pick-sound', async () => {
   return r.filePaths[0];
 });
 // The page tells the window which colors its theme uses (window buttons and the background behind the page).
-let chromeSave = null;
+let chromeSave = null, bigWanted = false;
+// Windows leaves its three window buttons on top in full screen, too. There they get no color and next to no height.
+const titleButtons = () => tryOn(win, 'setTitleBarOverlay', { color: '#00000000', symbolColor: bigWanted ? '#00000000' : chrome().symbol, height: bigWanted ? 1 : CHROME_H });
+// Big picture mode fills the screen. A window that waits in the tray does so once it's shown: going full screen would show it.
+handle('win-big', (on) => {
+  bigWanted = !!on;
+  if (!win || win.isDestroyed()) return false;
+  const now = () => { if (!win || win.isDestroyed()) return; titleButtons(); if (tryOn(win, 'isFullScreen') !== bigWanted) tryOn(win, 'setFullScreen', bigWanted); };
+  if (win.isVisible() || !bigWanted) now(); else win.once('show', now);
+  return true;
+});
 handle('win-chrome', (c) => {
   const symbol = c && HEX.test(c.symbol) ? c.symbol.toLowerCase() : null, bg = c && HEX.test(c.bg) ? c.bg.toLowerCase() : null;
   if (!symbol || !bg || !win || win.isDestroyed()) return false;
-  tryOn(win, 'setTitleBarOverlay', { color: '#00000000', symbolColor: symbol, height: CHROME_H });
-  tryOn(win, 'setBackgroundColor', bg);
   const was = settings.chrome || {};
   if (was.symbol !== symbol || was.bg !== bg) {
     settings.chrome = { symbol, bg };
     clearTimeout(chromeSave); chromeSave = setTimeout(saveSettings, 800);
   }
+  titleButtons();
+  tryOn(win, 'setBackgroundColor', bg);
   return true;
 });
 handle('test-overlay', () => { showOverlay('Lodestar', [{ name: 'Popup test', desc: 'This is how unlocks will show up over your game.', rarity: 3.4 }]); return true; });

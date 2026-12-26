@@ -50,7 +50,7 @@ if (ts) {
     }
     ok(!bad.length, `${what}: every name that's used is defined (${files.length} ${files.length === 1 ? 'file' : 'files'})` + (bad.length ? ': ' + bad.join(' | ') : ''));
   };
-  const onPage = ['galaxy.js', 'adder.js', 'vault/ui/app.js'], shared = path.join(tmp, 'shared.d.ts'), program = files.filter((f) => f.endsWith('.js') && !onPage.includes(f));
+  const onPage = ['galaxy.js', 'adder.js', 'big.js', 'vault/ui/app.js'], shared = path.join(tmp, 'shared.d.ts'), program = files.filter((f) => f.endsWith('.js') && !onPage.includes(f));
   unknown('the program', [...program, 'install.js', 'setup.js', 'set-icon.js'].map(at), ['esnext'], ['node']);
   fs.writeFileSync(shared, onPage.flatMap((f) => [...fs.readFileSync(at(f), 'utf8').matchAll(/window\.([A-Z]\w+) = /g)].map((m) => `declare var ${m[1]}: any;`)).join('\n') + '\ndeclare var vault: any;');   // what they hand to the page (and the Series tab's calls, from preload.js)
   unknown('the window', [...onPage.map(at), scripts('index.html'), shared], ['esnext', 'dom', 'dom.iterable'], []);

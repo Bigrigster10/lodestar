@@ -1,0 +1,212 @@
+/* Big picture mode (big.js). 1rem is a hundredth of the width of a 16:9 screen, set while it's open; nothing else uses rem. */
+body.bigpic>#appbar,body.bigpic>#views{visibility:hidden}
+#big{position:fixed;inset:0;z-index:45;overflow:hidden;color:var(--text);font:500 1.15rem/1.4 var(--body);user-select:none;animation:bigIn .35s ease both}
+/* the two light themes turn dark here: this is for a TV, and logos are made for dark pictures */
+.light #big{--ink:#0d1118;--ink2:#1a202c;--text:#f3f6fb;--dim:#b3bdcc;--faint:#7e8999;--line:#ffffff1c;--line2:#ffffff33;--surface:#171d28d9;--surface2:#ffffff12;background:var(--ink)}
+#big[data-by=pad]{cursor:none}
+#big *{scrollbar-width:none}
+#big ::-webkit-scrollbar{display:none}
+#big button{border:0;background:none;color:inherit;cursor:inherit;text-align:left}
+#big[data-by=mouse] .bf{cursor:pointer}
+#big .bf:focus,#big .bf:focus-visible{outline:none}
+#big.away *{animation-play-state:paused!important}
+@keyframes bigIn{from{opacity:0}}
+
+/* the picture behind */
+.bhero{position:absolute;inset:0 0 auto;height:40rem;-webkit-mask:linear-gradient(#000 40%,transparent 98%);mask:linear-gradient(#000 40%,transparent 98%)}
+.bhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;opacity:0;transition:opacity .6s ease}
+.bhero img.in{opacity:1}
+.bhero img.soft{filter:blur(.5rem) brightness(.8);transform:scale(1.04)}
+.bhero img.blur{filter:blur(3rem) brightness(.6) saturate(1.2);transform:scale(1.2)}
+.bshade{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 86%,transparent),color-mix(in srgb,var(--ink) 45%,transparent) 42%,transparent 72%),linear-gradient(color-mix(in srgb,var(--ink) 60%,transparent),transparent 9rem),linear-gradient(transparent 45%,color-mix(in srgb,var(--ink) 70%,transparent) 72%)}
+
+/* the bar */
+.bbar{position:absolute;inset:0 0 auto;height:6rem;padding:0 4rem;display:flex;align-items:center;gap:1rem;transition:opacity .2s}
+.btabs{position:relative;display:flex;gap:.6rem}
+#big .btab{padding:.55rem 1.3rem;border-radius:99px;font:600 1.35rem/1.3 var(--display);color:var(--dim);transition:background-color .15s,color .15s}
+#big .btab.now{color:var(--text);box-shadow:inset 0 -.18rem 0 -.02rem var(--gold2);border-radius:.4rem .4rem 0 0}
+#big .btab.on{background:var(--text);color:var(--ink);box-shadow:none;border-radius:99px}
+.bclock{margin-left:auto;font:600 1.4rem var(--display);font-variant-numeric:tabular-nums}
+#big.deep .btabs,#big.deep .bside{visibility:hidden}
+.bscreens,.bscr{position:absolute;inset:0}
+.bscr{animation:bigScr .28s var(--ease) both}
+@keyframes bigScr{from{opacity:0;transform:translateY(1rem)}}
+
+/* what's chosen, in big letters */
+.binfo{position:absolute;left:4rem;top:6.4rem;width:56rem;height:17rem;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+.binfo.side{top:6.6rem;height:6.6rem;width:50rem}
+.bname{min-width:0}
+.bname>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 3.5rem/1.08 var(--display);text-wrap:balance;text-shadow:0 .15rem 1.2rem #000a}
+#big .side .bname>span{-webkit-line-clamp:1;font-size:2.7rem}
+.bname.haslogo>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#big .llogo{max-width:26rem;max-height:9.5rem;object-fit:contain;object-position:0 100%}
+.binfo p,.binfo2 p,.bfacts,.bwon p{display:flex;flex-wrap:wrap;gap:.2rem 2rem;margin-top:1rem;font-size:1.25rem;color:var(--text)}
+.binfo.side p{margin-top:.5rem;flex-wrap:nowrap;white-space:nowrap}
+.binfo p.bnote{margin-top:.35rem}
+.bnote{color:var(--dim)}
+
+/* lanes */
+.bscroll{position:absolute;inset:0;overflow:hidden auto}
+.bshelves{top:24.4rem;padding-bottom:40rem}
+.bunder{top:15rem;padding:1.6rem 4rem 6rem;-webkit-mask:linear-gradient(transparent,#000 1.4rem);mask:linear-gradient(transparent,#000 1.4rem)}
+.bsec{position:relative}
+.bsec>h2{padding:1rem 4rem 0;font:600 1.4rem/1.4 var(--display)}
+.blane{position:relative;display:flex;align-items:flex-end;gap:1.7rem;padding:1.3rem 4rem 1.9rem;overflow:auto hidden}
+.bf{position:relative;transition:transform .2s var(--ease),box-shadow .2s,background-color .15s,color .15s}
+#big .bcard{display:block;flex:none;width:11.4rem;padding:0;border-radius:.7rem}
+.bpic{position:relative;display:block;aspect-ratio:2/3;border-radius:.7rem;overflow:hidden;background:var(--ink2);container-type:inline-size;box-shadow:0 .7rem 1.6rem -.8rem #000}
+#big .bpic .lcov{border-radius:0}
+#big .lcov.lmono{padding:9cqw;font-size:11cqw;line-height:1.2}
+.bcard.away .lcov{filter:grayscale(.7) brightness(.7)}
+.bcard.on,.bsys.on,.btile.on,.bshot.on,.bach.on{z-index:2;transform:scale(1.08)}
+.bcard.on,.bsys.on,.btile.on,.bshot.on,.bach.on{box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2),0 1.6rem 3rem -.6rem #000}
+.bach.on,.bshot.on{transform:scale(1.03)}
+#big .lperf{top:.6rem;right:.6rem;width:2.1rem;height:2.1rem}
+#big .lperf svg{width:1.1rem;height:1.1rem}
+.bnow{position:absolute;left:.6rem;bottom:.6rem;padding:.15rem .7rem;border-radius:99px;background:#1f9d55;color:#fff;font:600 1rem/1.5 var(--body)}
+#big .bsys{flex:none;width:18rem;height:12rem;padding:0 1.3rem 1.1rem;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:.9rem;color:#fff;background:linear-gradient(150deg,hsl(var(--h) 45% 34%),hsl(calc(var(--h) + 28) 50% 15%))}
+.bsys::after{content:"";position:absolute;inset:20% 0 0;background:linear-gradient(transparent,#000d 66%)}
+.bsys b,.bsys small{position:relative;z-index:1}
+.bsys b{font:600 1.4rem/1.2 var(--display)}
+.bsys small{margin-top:.2rem;font-size:1.05rem;color:#ffffffd9}
+#big .bsys .lsysfan img{top:1.2rem;left:calc(50% - 3rem);width:6rem;height:8.6rem;border-radius:.4rem}
+#big .bsys.wide .lsysfan img{left:calc(50% - 3.9rem);width:7.8rem;height:6.8rem}
+#big .bsys .lsysfan img:nth-child(2){transform:translateX(-4.6rem) rotate(-9deg) scale(.9)}
+#big .bsys .lsysfan img:nth-child(3){transform:translateX(4.6rem) rotate(9deg) scale(.9)}
+#big .bfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.5rem;padding:.8rem 0;overflow:visible}
+#big .bfive .bsys{width:auto;height:12.6rem}
+#big .btile{flex:none;width:18rem;height:11rem;padding:1.3rem;display:flex;flex-direction:column;justify-content:flex-end;border-radius:.9rem;background:color-mix(in srgb,var(--ink2) 86%,var(--text) 6%)}
+.btile svg{width:2.2rem;height:2.2rem;margin-bottom:auto;color:var(--gold2);fill:none}
+.btile b{font:600 1.35rem/1.2 var(--display)}
+.btile small{margin-top:.2rem;font-size:1.05rem;color:var(--dim)}
+
+/* lists */
+.bchips{position:absolute;top:6.8rem;right:4rem;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:.9rem}
+.bchips h2{font:600 1.4rem var(--display)}
+.bcount{color:var(--dim);font:500 1.15rem var(--body)}
+.bchips h2 .bcount{margin-left:1rem}
+.bchips>div{display:flex;gap:.8rem}
+#big .bchip{display:flex;align-items:baseline;gap:.7rem;max-width:20rem;padding:.65rem 1.3rem;border-radius:99px;background:color-mix(in srgb,var(--ink2) 88%,var(--text) 8%);white-space:nowrap}
+.bchip small{font-size:1.05rem;color:var(--dim)}
+.bchip b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.bchip.lit b{color:var(--gold1)}
+#big .bchip.on,#big .bbtn.on,#big .bitem.on,#big .bkey.on{background:var(--text);color:var(--ink)}
+#big .bchip.on *,#big .bitem.on small{color:inherit}
+.bgrid{position:relative}
+.bgrow{position:absolute;inset:0 0 auto;display:flex;gap:1.5rem}
+#big .bgrid .bcard{width:var(--bw)}
+#big .sq .bpic{aspect-ratio:1}
+.bnone{padding:6rem 0;text-align:center;font-size:1.4rem;color:var(--dim)}
+.bletter{position:absolute;inset:0;z-index:4;display:grid;place-items:center;font:700 14rem var(--display);text-shadow:0 0 3rem #000;opacity:0;pointer-events:none}
+.bletter.go{animation:bigLetter .8s ease-out both}
+@keyframes bigLetter{0%,45%{opacity:.95}100%{opacity:0}}
+
+/* search */
+.bfindl{position:absolute;left:4rem;top:8rem;width:31rem}
+.bq{display:flex;align-items:center;gap:1rem;height:5rem;padding:0 1.5rem;border-radius:.9rem;background:color-mix(in srgb,var(--ink2) 90%,var(--text) 6%);font:600 1.8rem var(--display);white-space:nowrap;overflow:hidden}
+.bq svg{flex:none;width:1.8rem;height:1.8rem;fill:none;color:var(--dim)}
+.bq.none span{color:var(--dim)}
+.bq i{width:.16rem;height:2.2rem;margin-left:-.7rem;background:var(--gold2);animation:bigCaret 1.1s steps(1) infinite}
+.bq.none i{order:-1;margin:0 -.6rem 0 0}
+@keyframes bigCaret{50%{opacity:0}}
+.bkb{display:grid;gap:.7rem;margin-top:1.4rem}
+.bkb>div{display:grid;grid-template-columns:repeat(6,1fr);gap:.7rem}
+.bkb>.bkwide{grid-template-columns:repeat(3,1fr)}
+#big .bkey{height:4.1rem;border-radius:.6rem;background:color-mix(in srgb,var(--ink2) 88%,var(--text) 8%);font:600 1.5rem var(--display);text-align:center}
+#big .bkwide .bkey{font-size:1.2rem}
+.bfindr{position:absolute;left:38.5rem;right:0;top:8rem;bottom:0}
+.bfindr>.bcount{height:2.4rem;padding-left:1.6rem}
+.bfindr .bscroll{top:2.4rem;padding:1.6rem 4rem 6rem 1.6rem}
+
+/* a game */
+.bpage{padding-bottom:12rem}
+.bfirst{min-height:46rem;padding:0 4rem;display:flex;flex-direction:column;justify-content:flex-end}
+.binfo2{max-width:60rem}
+.binfo2 .bname>span{font-size:4.2rem}
+#big .binfo2 .llogo{max-width:32rem;max-height:13rem}
+.bprog{display:block;width:26rem;height:.5rem;margin-top:1rem;border-radius:99px;background:#fff3;overflow:hidden}
+.bprog i{display:block;height:100%;border-radius:99px;background:var(--gold2)}
+.bacts{display:flex;gap:1rem;margin-top:1.8rem}
+#big .bbtn{display:flex;align-items:center;gap:.8rem;min-height:4.2rem;padding:0 2rem;border-radius:.8rem;background:color-mix(in srgb,var(--ink2) 80%,var(--text) 12%);font:600 1.4rem var(--display)}
+.bbtn svg{width:1.6rem;height:1.6rem}
+#big .bbtn.main{padding:0 3rem;background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#14100a}
+#big .bbtn.on{transform:scale(1.05);box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2)}
+#big .bbtn.main.on{background:linear-gradient(135deg,var(--gold1),var(--gold2));color:#14100a}
+#big .btext{display:block;max-width:62rem;margin:1.4rem -1.2rem 0;padding:.6rem 1.2rem;border-radius:.7rem;font-size:1.25rem;line-height:1.5}
+.btext span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#big .btext.on{background:color-mix(in srgb,var(--ink2) 70%,var(--text) 14%);box-shadow:0 0 0 .2rem var(--gold2)}
+.bfacts{color:var(--dim);font-size:1.15rem;margin:.8rem 0 1.4rem}
+#big .bshot{flex:none;height:15rem;padding:0;border-radius:.8rem;overflow:hidden;background:#000}
+.bshot img,.bshot video{display:block;height:100%;min-width:18rem;object-fit:contain}
+.bshot em{position:absolute;left:1rem;bottom:1rem;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#000a;color:#fff}
+.bshot em svg{width:1.4rem;height:1.4rem}
+.bshot.on em{opacity:0}
+#big .bach{flex:none;display:flex;gap:1.1rem;width:28rem;height:8.6rem;padding:1.1rem;border-radius:.9rem;overflow:hidden;background:color-mix(in srgb,var(--ink2) 88%,var(--text) 7%)}
+.bach>img,#big .bach>.lunico{flex:none;width:5rem;height:5rem;border-radius:.5rem;object-fit:cover}
+#big .bach>.lunico{display:grid;place-items:center;background:var(--surface2)}
+.bach .lunico svg{width:2.2rem;height:2.2rem}
+.bach.todo>img{filter:grayscale(1) brightness(.7)}
+.bach>span:last-child{min-width:0;display:flex;flex-direction:column}
+.bach b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bach small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.02rem;line-height:1.35;color:var(--dim)}
+.bach em{margin-top:auto;font-style:normal;font-size:1rem;color:var(--gold1)}
+.bach.todo em{color:var(--dim)}
+
+/* on top */
+.bover{position:absolute;inset:0;z-index:10;animation:bigIn .18s ease both}
+.bover.out{opacity:0;pointer-events:none;transition:opacity .2s}
+.bover.side{background:linear-gradient(270deg,#000c,#0006 60%,#0003)}
+.bsheet{position:absolute;inset:0 0 0 auto;width:32rem;padding:3.6rem 2rem 5rem;display:flex;flex-direction:column;background:color-mix(in srgb,var(--ink) 95%,var(--text));animation:bigSide .28s var(--ease) both}
+@keyframes bigSide{from{transform:translateX(6rem)}}
+.bsheet h2{padding:0 1.4rem 1.4rem;font:600 2rem/1.2 var(--display);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
+.bsheet h3{padding:1.4rem 1.4rem .4rem;font:600 1.1rem var(--body);color:var(--dim)}
+.bitems{position:relative;overflow:hidden auto;flex:1;scroll-padding:4rem}
+#big .bitem{display:flex;align-items:center;gap:1rem;width:100%;min-height:3.9rem;padding:.5rem 1.4rem;border-radius:.7rem;font-size:1.3rem;font-weight:600}
+.bitem span{flex:1;min-width:0}
+.bitem small{max-width:45%;font-size:1.1rem;font-weight:500;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bitem svg{flex:none;width:1.5rem;height:1.5rem;fill:none;color:var(--gold2)}
+#big .bitem.on svg{color:inherit}
+.bover.mid{display:grid;place-items:center;background:#000b}
+.bread{width:64rem;padding:2.6rem 3rem;border-radius:1.2rem;background:color-mix(in srgb,var(--ink) 94%,var(--text))}
+.bread h2{font:600 2.2rem/1.2 var(--display)}
+.btxt{max-height:28rem;margin:1.4rem 0 1.8rem;overflow:hidden auto;font-size:1.4rem;line-height:1.55;white-space:pre-line}
+.bread .bbtn{display:inline-flex!important}
+.bover.view{max-width:none;margin:0;display:grid;place-items:center;background:#000}
+#big .view img,#big .view video{width:100vw;height:100vh;object-fit:contain;background:center/contain no-repeat}
+#big .view img.old{image-rendering:pixelated}
+#big .view p{position:absolute;right:4rem;bottom:1.4rem;padding:.2rem 1rem;border-radius:99px;background:#000a;color:#fff}
+.bover.start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.8rem;background:color-mix(in srgb,var(--ink) 90%,transparent);text-align:center}
+#big .start .llogo{max-width:40rem;max-height:18rem}
+#big .start p{font-size:1.5rem}
+.bload{width:16rem;height:.3rem;border-radius:99px;overflow:hidden;background:#fff3}
+.bload::after{content:"";display:block;width:40%;height:100%;border-radius:99px;background:var(--gold2);animation:bigLoad 1.1s ease-in-out infinite alternate}
+@keyframes bigLoad{to{transform:translateX(150%)}}
+.bover.spin{display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ink) 94%,transparent)}
+#big .spin h2{font:600 2.4rem var(--display)}
+.breel{align-self:stretch;margin:2rem 0;padding:1.6rem 0;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.breel>div{display:flex;gap:1.4rem;width:max-content}
+.breel .bpic{flex:none;width:13rem;transition:opacity .3s,transform .3s var(--ease)}
+.breel .done .bpic{opacity:.3}
+.breel .done .win{opacity:1;transform:scale(1.07);box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2)}
+.bwon{min-height:6.4rem;text-align:center}
+.bwon b{font:700 2.6rem/1.2 var(--display)}
+.bwon p{justify-content:center;margin-top:.4rem}
+#big .spin .bacts{min-height:4.4rem;margin-top:.8rem}
+.bempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;font-size:1.3rem}
+.bempty h2{font:700 3rem var(--display)}
+
+/* what the buttons do */
+.bhints{position:absolute;inset:auto 0 0;z-index:11;display:flex;justify-content:flex-end;gap:2rem;padding:2.6rem 4rem 1.3rem;background:linear-gradient(transparent,color-mix(in srgb,var(--ink) 92%,transparent) 55%);pointer-events:none}
+.bhints span{display:flex;align-items:center;gap:.6rem}
+.bhints b{font-weight:600;font-size:1.1rem}
+#big.low .bclock{opacity:0}
+.bhero,.bclock{transition:opacity .3s}
+#big.low .bhero{opacity:.35}
+.bside{font-style:normal}
+.bside:empty{display:none}
+#big kbd{display:inline-grid;place-items:center;min-width:1.9rem;height:1.9rem;padding:0;border:0;border-radius:50%;background:var(--text);color:var(--ink);font:700 1.05rem/1 var(--body);box-shadow:none}
+#big kbd.long{padding:0 .6rem;border-radius:.45rem;font-size:.92rem}
+#big[data-by=mouse] .bside{visibility:hidden}
+.bnotes{position:absolute;left:50%;bottom:5.4rem;z-index:12;max-width:60rem;padding:.9rem 1.8rem;border-radius:99px;background:var(--text);color:var(--ink);font-weight:600;font-size:1.2rem;opacity:0;transform:translate(-50%,1rem);transition:.25s var(--ease);pointer-events:none}
+.bnotes.in{opacity:1;transform:translate(-50%)}
+.still #big,.still #big *{animation-duration:.01s!important;transition-duration:.01s!important}

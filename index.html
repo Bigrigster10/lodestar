@@ -1490,6 +1490,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .sublist{max-height:340px;overflow:auto;padding-right:6px}
 @media (max-width:900px){.set-wrap{grid-template-columns:minmax(0,1fr)}.set-nav{display:none}}
 </style>
+<link rel="stylesheet" href="big.css">
 </head>
 <body>
 <canvas id="sky-static" aria-hidden="true"></canvas>
@@ -1515,6 +1516,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
     <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
     <symbol id="i-dots" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></g></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7"/></g></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/></g><g fill="currentColor"><circle cx="8.5" cy="8.5" r="1.5"/><circle cx="15.5" cy="15.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="15.5" cy="8.5" r="1.5"/><circle cx="8.5" cy="15.5" r="1.5"/></g></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5l-5.5 2.9 1-6.3L3 9.7l6.2-.9L12 3Z"/></symbol>
     <symbol id="i-star-fill" viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5l-5.5 2.9 1-6.3L3 9.7l6.2-.9L12 3Z"/></symbol>
@@ -1538,6 +1540,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
   <div class="ab-drag"></div>
   <div id="ab-acct"></div>
   <button id="updpill" type="button" title="A new version of Lodestar is out" hidden><i aria-hidden="true"></i>New version</button>
+  <button class="ab-ico" id="bigb" type="button" title="Big picture mode, for a controller or a TV (F11)" aria-label="Big picture mode"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tv"/></svg></button>
   <button class="ab-ico" id="gear" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
 </header>
 <div id="views">
@@ -1573,6 +1576,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 
 <script src="galaxy.js"></script>
 <script src="adder.js"></script>
+<script src="big.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1996,6 +2000,7 @@ async function loadLibrary() {
     }
     S.lib = n; setAway(S.lib.away); feedSeries();
     if (V.cur === 'lib') renderLib();
+    if (window.Big) Big.changed();
     return true;
   } catch { return false; }
 }
@@ -2078,6 +2083,7 @@ async function loadRoms() {
   try { const n = await call(window.api.roms(S.roms.rev)); S.roms = n.games ? n : { ...S.roms, ...n }; } catch { return; }
   for (const k of L.more.keys()) if (k.startsWith('rom:')) L.more.delete(k);
   if (V.cur === 'lib') renderLib();
+  if (window.Big) Big.changed();
   renderSetRoms();
 }
 
@@ -3598,9 +3604,9 @@ function renderHubFoot() {
   const focused = foot.contains(document.activeElement);
   foot.dataset.ask = ask;
   foot.innerHTML = ask ? `<span>Windows has animations turned off, so the stars stand still.</span><button type="button" id="hub-wake">Turn on shooting stars</button><button type="button" id="hub-calm">Keep them still</button>`
-    : `<span>Press 1, 2, 3 or 4 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button>`;
+    : `<span>Press 1, 2, 3 or 4 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button><button type="button" id="hub-big">Big picture mode</button>`;
   if (ask) { $('hub-wake').onclick = () => setPref({ motion: 'full' }); $('hub-calm').onclick = () => setPref({ motion: 'reduced' }); }
-  else $('hub-start').onclick = () => go('settings', { section: 'set-start' });
+  else { $('hub-start').onclick = () => go('settings', { section: 'set-start' }); $('hub-big').onclick = () => Big.open(); }
   if (focused) foot.querySelector('button').focus();
 }
 // A folder or a game's .exe dropped on the Add to Steam door goes straight to the adder.
@@ -3732,7 +3738,8 @@ function renderSettings(section) {
           <div class="srow"><div><b>Animations</b><small>System follows your Windows animation setting${sysRM.matches ? ', which is off right now' : ''}</small></div>${seg('motion', [['system', 'System'], ['full', 'On'], ['reduced', 'Reduced']])}</div>
         </section>
         <section class="sgroup" id="set-start"><h2>Start and window</h2>
-          <div class="srow"><div><b>When Lodestar opens</b><small>Ctrl+0 always brings you back to the home menu</small></div>${seg('startIn', [['hub', 'Home menu'], ['adder', 'Add to Steam'], ['achievements', 'Achievements'], ['library', 'Library'], ['series', 'Series'], ['last', 'Where I left off']])}</div>
+          <div class="srow"><div><b>When Lodestar opens</b><small>Ctrl+0 always brings you back to the home menu</small></div>${seg('startIn', [['hub', 'Home menu'], ['adder', 'Add to Steam'], ['achievements', 'Achievements'], ['library', 'Library'], ['series', 'Series'], ['last', 'Where I left off'], ['big', 'Big picture']])}</div>
+          <div class="srow"><div><b>Big picture mode</b><small>Your library in full screen, for a controller and a TV. The screen button at the top, F11, or the menu button of a controller opens it</small></div><button class="pick alt" id="s_big" style="width:auto;margin:0">Open</button></div>
           <div class="srow"><div><b>Start with Windows</b><small>Starts quietly in the tray</small></div>${sw('startup', P.startup)}</div>
           <div class="srow"><div><b>Keep running in the tray when closed</b><small>Needed for achievement alerts while you play</small></div>${sw('closeToTray', P.closeToTray)}</div>
           ${S.appInfo && S.appInfo.discord ? `<div class="srow"><div><b>Show what you're playing on Discord</b><small>Your Discord profile shows the game and your achievement progress while you play</small></div>${sw('discordStatus', P.discordStatus !== false)}</div>` : ''}
@@ -3781,6 +3788,7 @@ function renderSettings(section) {
     await setPref({ [g.dataset.seg]: b.dataset.v });
     if (g.dataset.seg === 'sound' && b.dataset.v === 'custom' && !S.prefs.soundFile) $('s_pick').click();
   }));
+  $('s_big').onclick = () => Big.open();
   q('[data-themepick]').forEach((b) => b.onclick = async () => { await setPref({ theme: b.dataset.themepick }); renderSettings(); });
   q('[data-accent]').forEach((b) => b.onclick = async () => {
     const t = THEMES[S.prefs.theme] ? S.prefs.theme : 'galaxy';
@@ -4166,7 +4174,7 @@ function lSlide(n) {
   box.classList.toggle('still', L.still || RM); const b = box.querySelector('.lstill'); if (b) { b.innerHTML = icon(L.still || RM ? 'play' : 'pause'); b.setAttribute('aria-label', L.still || RM ? 'Change by itself' : 'Stop changing by itself'); b.hidden = RM; }
 }
 setInterval(() => {
-  const box = V.cur === 'lib' && !L.sel && !document.hidden && !L.still && !RM && document.querySelector('#lhome .lspot');
+  const box = V.cur === 'lib' && !Big.on && !L.sel && !document.hidden && !L.still && !RM && document.querySelector('#lhome .lspot');
   if (!box) return;
   if (box.matches(':hover,:focus-within') || document.querySelector('.modal') || $('lmain').scrollTop > 300) { L.slideAt = Date.now(); box.classList.add('wait'); return; }
   if (box.classList.contains('wait')) { box.classList.remove('wait'); lSlide(L.slide); }
@@ -4344,7 +4352,7 @@ function lSpin(from) {
 /* Quick search, from anywhere with Ctrl+K */
 function lFindAny() {
   if (document.querySelector('.lfind')) return;
-  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Settings', () => go('settings')], ['What should I play?', () => lSpin()], ['Your stats', () => lStats()]];
+  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Your stats', () => lStats()]];
   const games = lAll().map((g) => { const n = g.name.toLowerCase(), w = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { g, n, w, short: w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') }; });
   const m = lModal('lfind', 'Quick search', `<input type="search" role="combobox" aria-expanded="true" aria-controls="lfound" placeholder="Find a game, or go somewhere" aria-label="Find a game, or go somewhere"><div id="lfound" role="listbox" aria-label="Results"></div><p class="lkeys"><kbd>Enter</kbd> opens it, <kbd>Ctrl Enter</kbd> plays it</p>`), i = m.querySelector('input'), box = m.querySelector('#lfound');
   let hits = [], at = 0;
@@ -4484,6 +4492,7 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.altKey && !e.ctrlKey && k === 'Home') { e.preventDefault(); go('hub'); return; }
+  if (k === 'F11') { e.preventDefault(); Big.open(); return; }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (V.cur === 'hub' && (k === '1' || k === '2' || k === '3' || k === '4')) { e.preventDefault(); go({ 1: 'adder', 2: 'ach', 3: 'lib', 4: 'series' }[k]); return; }
   if (k === 'Escape' && V.cur === 'settings') { e.preventDefault(); go(V.back || 'hub'); }
@@ -4495,11 +4504,12 @@ document.addEventListener('drop', (e) => { if (!e.defaultPrevented) e.preventDef
 /* ---------- boot ---------- */
 document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => setMode(b.dataset.m));
 $('gear').onclick = () => go(V.cur === 'settings' ? V.back : 'settings');
+$('bigb').onclick = () => Big.open();
 $('ab-home').onclick = () => go('hub');
 document.querySelectorAll('#ab-tabs [data-view]').forEach((b) => b.onclick = () => go(b.dataset.view));
 ['main', 'setv', 'hub'].forEach((id) => $(id).addEventListener('scroll', barSoon, { passive: true }));
 if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener('geometrychange', measureWco);
-if (window.api.onNav) window.api.onNav((v) => go(v === 'ach' ? 'ach' : v === 'adder' ? 'adder' : 'hub'));
+if (window.api.onNav) window.api.onNav((v) => (v === 'big' ? Big.open() : (Big.close(), go(v === 'ach' ? 'ach' : v === 'adder' ? 'adder' : 'hub'))));
 // The dice: one of the games the list shows right now (so search, filters and hidden games count), never the same one twice in a row.
 $('grand').onclick = () => {
   const all = [...document.querySelectorAll('#games .game')], some = all.length > 1 ? all.filter((g) => g.dataset.k !== S.lastPick) : all;
@@ -4602,6 +4612,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderTabs
   applyPrefs();
   measureWco();
   showView(startView(), { focus: false, render: false });
+  if (S.prefs.startIn === 'big') Big.open();
   mountAdder();
   hubLoad();
   await loadPrefs();

@@ -40,6 +40,7 @@ were last time.
 | Ctrl+3 | Library |
 | Ctrl+K | Quick search |
 | Ctrl+4 | Series |
+| F11 | Big picture mode |
 | Ctrl+0 or Alt+Home | Home menu |
 | Ctrl+, | Settings (Esc goes back) |
 | 1, 2, 3, 4 | On the home menu: open that tool |
@@ -91,6 +92,24 @@ Good to know:
 - **Hidden games** are under Filters, at the bottom.
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.
+
+## Big picture mode
+
+Your whole library in full screen, made for a controller and a TV. Open it with the screen button at the top, with F11, with the menu button of a controller, or from the tray icon. In Settings you can also make Lodestar open in it.
+
+| | Controller | Keyboard |
+|---|---|---|
+| Move | Left stick or cross | Arrow keys |
+| Select | A | Enter |
+| Back | B | Esc |
+| Options of a game (emulator, collections, hide) | X | O |
+| Favorite | Y | F |
+| Next or previous screen | LB, RB | Tab |
+| Skip ahead, or to the next letter in a list sorted by name | LT, RT | Page Up, Page Down |
+| Search | View | / |
+| Menu (close it, theme, sounds) | Menu | M |
+
+PlayStation controllers work the same way, and see their own buttons. The mouse works, too. While a game is in front, Lodestar ignores the controller.
 
 ## Achievements
 **All** shows every platform at once: total unlocks, perfect games, average completion, unlocks per

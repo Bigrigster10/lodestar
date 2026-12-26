@@ -31,6 +31,8 @@
       "galaxy.js",
       "adder.css",
       "adder.js",
+      "big.js",
+      "big.css",
       "icon.png",
       "icon.ico",
       "fonts/**",

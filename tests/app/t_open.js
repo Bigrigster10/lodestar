@@ -25,12 +25,13 @@ class Win extends EE {
   // the title bar's close button; true when the window really closes instead of going to the tray
   pressClose() { let stopped = false; this.emit('close', { preventDefault: () => { stopped = true; } }); if (!stopped) this.visible = false; return !stopped; }
 }
-for (const m of ['focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setTitleBarOverlay', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
+Object.assign(Win.prototype, { setFullScreen(on) { this.full = on; if (on && !this.visible) this.show(); }, isFullScreen() { return !!this.full; }, setTitleBarOverlay(o) { this.bar = o; } });
+for (const m of ['focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
 
 const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
 const electron = () => ({
   app: Object.assign(new EE(), { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => env.dir, getAppPath: () => env.dir, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0', isPackaged: false, quit: noop, exit: noop }),
-  ipcMain: { handle: noop, on: noop }, BrowserWindow: Win, dialog: {}, clipboard: {}, session: {},
+  ipcMain: { handle: (n, fn) => { env.ipc[n] = fn; }, on: noop }, BrowserWindow: Win, dialog: {}, clipboard: {}, session: {},
   shell: { openExternal: async () => {}, readShortcutLink: () => { throw new Error('none'); }, writeShortcutLink: () => true },
   safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t, setApplicationMenu: noop },
   Tray: class extends EE { setToolTip() {} setContextMenu() {} }, Notification: class extends EE { show() {} static isSupported() { return false; } },
@@ -43,7 +44,7 @@ global.fetch = async () => { throw new Error('offline'); };
 
 // Starts main.js afresh and hands back its window.
 async function start(args = []) {
-  env = { wins: [], dir: fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-open-')) };
+  env = { wins: [], ipc: {}, dir: fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-open-')) };
   env.electron = electron();
   process.env.LODESTAR_DATA_DIR = env.dir; process.env.USERPROFILE = env.dir; process.env.APPDATA = path.join(env.dir, 'appdata');
   process.env.LODESTAR_STEAM_DIR = path.join(env.dir, 'no-steam'); process.env.LODESTAR_FAKE_STEAM = 'stopped';
@@ -95,5 +96,14 @@ async function start(args = []) {
   ok(!w.pressClose(), 'the close button keeps Lodestar in the tray');
   env.electron.app.emit('before-quit', { preventDefault: noop });   // any app.quit(), not only the tray's Quit
   ok(w.pressClose(), 'but once Lodestar is told to quit, its window closes for good');
+
+  // big picture mode
+  const big = (on) => env.ipc['win-big']({}, on), theme = () => env.ipc['win-chrome']({}, { symbol: '#abcdef', bg: '#101010' });
+  w = await start(); w.show(); await theme(); await big(true);
+  ok(w.full && w.bar.height === 1 && w.bar.symbolColor === '#00000000', "big picture mode fills the screen, without Windows' buttons on top");
+  await theme(); ok(w.bar.height === 1, 'also when the theme changes in there');
+  await big(false); ok(!w.full && w.bar.height === 40 && w.bar.symbolColor === '#abcdef', 'and closing it brings the window and its buttons back');
+  w = await start(['--hidden']); await big(true); ok(!w.visible && !w.full, 'waiting in the tray, it stays there'); w.show(); ok(w.full, 'and fills the screen once you open it');
+  w = await start(['--hidden']); await big(true); await big(false); w.show(); ok(!w.full, 'unless it was closed again before');
   process.exit();
 })().catch((e) => { console.log('FAIL crashed:', e.stack); process.exit(1); });

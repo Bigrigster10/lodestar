@@ -84,7 +84,7 @@ contextBridge.exposeInMainWorld('api', {
   commSetUrl: inv('comm-set-url'),
   onChanged: (cb) => ipcRenderer.on('changed', (_e, d) => cb(d)),
   // Window: theme colors for the window buttons, tray shortcuts, dropped files.
-  setChrome: inv('win-chrome'),
+  setChrome: inv('win-chrome'), winBig: inv('win-big'),
   onNav: (cb) => ipcRenderer.on('nav', (_e, v) => cb(v)),
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   // Steam games adder (adder/ipc.js). Every call answers { ok, data } or { ok: false, error }.
