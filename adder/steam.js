@@ -159,6 +159,12 @@ async function listAccounts(steam, registry) {
   return accounts;
 }
 
+/** The App IDs of the games installed on any of this PC's drives. Steam lists them all in one file, so no other drive is looked at. */
+async function installedApps(steam) {
+  const dig = (o) => (o && typeof o === 'object' ? Object.entries(o) : []), libraries = textvdf.parse(await readText(path.join(steam, 'steamapps', 'libraryfolders.vdf')) || '');
+  return new Set(dig(textvdf.getCI(libraries, 'libraryfolders')).flatMap(([, l]) => dig(textvdf.getCI(l, 'apps')).map(([app]) => app)));
+}
+
 /**
  * What Steam keeps on this PC about the games of an account (its 17-digit id), or null if that account never signed in here.
  *   played     Map of app id -> { mins, last }: everything it played, its own games and other people's
@@ -177,8 +183,7 @@ async function accountGames(steam, sid) {
   }
   const family = entries(at(config, 'FamilyGroup', 'members')).map(([, m]) => String(at(m, 'accountid')))
     .filter((a) => /^[1-9]\d{0,9}$/.test(a) && BigInt(a) !== id).map((a) => steamId64(a));
-  const libraries = textvdf.parse(await readText(path.join(steam, 'steamapps', 'libraryfolders.vdf')));   // one for every drive with games on it
-  for (const [, library] of entries(at(libraries, 'libraryfolders'))) for (const [app] of entries(at(library, 'apps'))) installed.add(app);
+  for (const app of await installedApps(steam)) installed.add(app);
   return { played, family, installed };
 }
 
@@ -524,7 +529,7 @@ async function removeArt(grid, appid, movedTo) {
 }
 
 module.exports = {
-  SteamError, Registry, BlankRegistry, findSteam, listAccounts, accountGames, accountJson, steamId64, STEAMID64_BASE,
+  SteamError, Registry, BlankRegistry, findSteam, listAccounts, accountGames, installedApps, accountJson, steamId64, STEAMID64_BASE,
   SteamProcess, FakeSteamProcess, makeProcessController, steamRunning,
   unquote, exeKey, crc32, shortcutAppid, toSigned32, ShortcutFile, writeBackup, replaceWithRetry, stamp,
   AccountPaths, ART_SLOTS, ART_EXTS, slotFiles, installArt, removeArt,

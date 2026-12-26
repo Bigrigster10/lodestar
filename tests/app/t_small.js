@@ -14,7 +14,7 @@ const { ok, eq, summary } = require('../adder/helpers'), S = require('./stage')(
   eq((await one('Alpha')).art.cover, url(pic('Alpha', 'cover')), "the game's own page keeps the big one");
   eq((await one('Gamma')).art.thumb, url(pic('Gamma', 'cover')), "one Windows can't make smaller stays as it is");
   const at = fileURLToPath((await one('Alpha')).art.thumb); ok(fs.readFileSync(at, 'utf8').startsWith('SMALL'), 'the copy is kept in Lodestar\'s folder');
-  const n = made.length; await sleep(400); await list(); await sleep(400); eq([n, made.length], [3, 3], 'each is made once');
+  await until(() => made.length >= 3); const n = made.length; await sleep(400); await list(); await sleep(400); eq([n, made.length], [3, 3], 'each is made once');
   made = []; await start(); await until(async () => small(((await one('Alpha') || {}).art || {}).thumb)); await sleep(300);
   eq(made.filter((p) => p !== pic('Gamma', 'cover')), [], 'and not again at the next start');
   fs.writeFileSync(pic('Alpha', 'cover'), 'another picture, longer than before'); made = []; await start();

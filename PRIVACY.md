@@ -11,7 +11,7 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Service | What is sent | Why |
 |---|---|---|
 | GitHub | Lodestar's version number | To see whether there's a new version, shortly after it starts and about twice a day |
-| Steam | Names of games found on your PC, and Steam game numbers | To match a game to its Steam page, and to get game details and how rare achievements are |
+| Steam | Names of games found on your PC or in the other stores you connected, and Steam game numbers | To match a game to its Steam page, and to get game details, its pictures and how rare achievements are |
 | Steam's image servers | Steam game numbers | Pictures of games |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
 

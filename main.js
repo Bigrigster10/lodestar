@@ -10,7 +10,8 @@ const { walkRoots, walkSaves, EMU_INIS } = require('./disk/roots');
 const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
-const { findSteam, accountGames } = require('./adder/steam');
+const { findSteam, accountGames, installedApps } = require('./adder/steam');
+const steamArtwork = require('./disk/steamart');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
@@ -398,13 +399,16 @@ const normName = (n) => {
   normed.set(n, k);
   return k;
 };
-function appIdByName(name) {
+/* `aside`: only pictures depend on it. Those wait until the games on this PC have their names. */
+const nameLater = [];
+function appIdByName(name, aside) {
   const k = normName(name);
   if (k.length < 3) return null;
   const hit = nid()[k];
   if (hit && (hit.id || Date.now() - hit.at < 7 * 864e5)) return hit;
   if (!lookups()) { noAnswer.add(k); return null; }
-  if (!nameQ.includes(name)) { nameQ.push(name); pumpNames(); }
+  const q = aside ? nameLater : nameQ;
+  if (!q.includes(name)) { q.push(name); pumpNames(); }
   return null;
 }
 async function pumpNames() {
@@ -412,8 +416,9 @@ async function pumpNames() {
   nameBusy = true;
   let got = false;
   try {
-    while (nameQ.length) {
-      const name = nameQ.shift(), k = normName(name);
+    for (let n = 1; nameQ.length || nameLater.length; n++) {
+      const later = !nameQ.length, name = (later ? nameLater : nameQ).shift(), k = normName(name);
+      if (noAnswer.has(k) && later) continue;
       try {
         if (!lookups()) throw new Error('switched off meanwhile');
         const { text } = await http('https://store.steampowered.com/api/storesearch/?l=english&cc=US&term=' + encodeURIComponent(name), 'Steam');
@@ -423,9 +428,10 @@ async function pumpNames() {
         if (exact) got = true;
         try { fs.writeFileSync(nameIdFile(), JSON.stringify(nid())); } catch {}
       } catch { noAnswer.add(k); }   // offline: try again later
-      await sleep(Number(process.env.AM_SGDB_GAP) || 400);
+      if (later && got && n % 20 === 0) tellWindow('library');
+      await sleep(Number(process.env.AM_SGDB_GAP) || (later ? 1200 : 400));
     }
-  } finally { nameBusy = false; if (got || [...foundHush.values()].includes(null)) { setTimeout(() => trackLocal(), 0); tellWindow('meta'); } }
+  } finally { nameBusy = false; if (got || [...foundHush.values()].includes(null)) { setTimeout(() => trackLocal(), 0); tellWindow('meta'); tellWindow('library'); } }
 }
 
 function achOf(defs, map, appId, iconUrl = (u) => u || null) {
@@ -1438,7 +1444,7 @@ handle('prov-game', async (id, gid) => {
 });
 handle('prov-disconnect', (id) => { try { fs.unlinkSync(connFile(id)); } catch {} if (id === 'steam') forgetSteam(); prune((e) => e.source === id); if (id === 'epic') { epicPcSig = ''; epicPc(); } return true; });
 handle('open-external', (url) => {
-  if (/^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
+  if (/^https:\/\/store\.steampowered\.com\/app\/\d+\/$/.test(url) || /^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
     || /^https:\/\/github\.com\/Bigrigster10\/lodestar\/blob\/main\/PRIVACY\.md$/.test(url) || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
   return true;
 });
@@ -2660,14 +2666,14 @@ handle('epic-window', async () => {   // let you sign in to Epic yourself, on Ep
    that changed (`games`) and the keys of those that went (`gone`). It says in `since` what it has; if that isn't what was sent last, it gets everything. */
 let sent = { rev: 0, was: new Map() };
 function libraryNews(since) {
-  const all = Object.values(lib()), was = new Map(all.map((e) => [e.key, sha(JSON.stringify(e), 20)]));
+  const all = Object.values(lib()).map(shown), was = new Map(all.map((e) => [e.key, sha(JSON.stringify(e), 20)]));
   const fresh = all.filter((e) => sent.was.get(e.key) !== was.get(e.key)), gone = [...sent.was.keys()].filter((k) => !was.has(k));
   const only = !!since && since === sent.rev;
   if (!sent.rev || fresh.length || gone.length) sent = { rev: sent.rev + 1, was };
   return only ? { since, rev: sent.rev, games: fresh, gone } : { rev: sent.rev, games: all };
 }
-handle('library', (o) => ({
-  ...libraryNews(o && o.since), sync: syncState, playing: [...playing.keys()], playtime: settings.playtime, steamSyncAt: settings.steamSyncAt || 0, away: awayList(),
+handle('library', (o) => (originals.look(), lookHere(), {
+  ...libraryNews(o && o.since), here: steamHere.here, steamTime: steamHere.time, sync: syncState, playing: [...playing.keys()], playtime: settings.playtime, steamSyncAt: settings.steamSyncAt || 0, away: awayList(),
   connected: Object.keys(providers).filter((id) => loadConn(id)),
 }));
 handle('seen', (dirs) => (Array.isArray(dirs) ? dirs.filter((d) => typeof d === 'string') : []).flatMap((d) => lastSeen(d, away.has(d) ? whyAway(d) : '')));
@@ -3063,7 +3069,7 @@ handle('image-data', async (url) => {
   if (url.startsWith('file:')) {
     let p;
     try { p = fileURLToPath(url); } catch { return null; }   // not a usable path on this PC
-    const okEmu = emuRoots().some((r) => isInside(path.resolve(r), p)) || isInside(emuIconDir(), p) || isInside(thumbDir(), p);
+    const okEmu = emuRoots().some((r) => isInside(path.resolve(r), p)) || isInside(emuIconDir(), p) || isInside(thumbDir(), p) || originals.has(p);
     if (!(await drives.ok(p))) return null;
     if ((!inDirs(p) && !okEmu && !foundPicture(p)) || !isFile(p) || fs.statSync(p).size > 8e6) return null;
     const ext = path.extname(p).slice(1).toLowerCase().replace('jpg', 'jpeg');
@@ -3081,7 +3087,7 @@ handle('image-data', async (url) => {
 /** One of a found game's own pictures: what Steam shows for it, or an icon of its emulator. */
 function foundPicture(p) {
   const k = low(p), is = (x) => !!x && low(x) === k;
-  return [...foundGames().values()].some((f) => is(f.art.cover) || is(f.art.hero) || ((f.emu && f.emu.defs) || []).some((d) => is(d.icon) || is(d.icongray)));
+  return [...foundGames().values()].some((f) => is(f.art.cover) || is(f.art.hero) || is(f.art.logo) || ((f.emu && f.emu.defs) || []).some((d) => is(d.icon) || is(d.icongray)));
 }
 const saveIn = async (kind, file) => { const dir = app.getPath(kind); return (await drives.ok(dir)) ? path.join(dir, file) : file; };
 const safeName = (s) => String(s || 'achievements').replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ').trim().slice(0, 80) || 'achievements';
@@ -3131,7 +3137,49 @@ function artKeyOf(gk, appId, term) {
   return 'name:' + norm(cleanTerm(term));
 }
 const artAppId = (source, gid, appId) => (source === 'steam' ? String(gid) : source === 'local' ? appId || null : null);
-function artFor(gk, appId, term) { const m = mc()[artKeyOf(gk, appId, term)]; return m && !m.miss ? m : null; }
+function artFor(gk, appId, term) {
+  const m = mc()[artKeyOf(gk, appId, term)], web = m && !m.miss ? m : null, s = (settings.artOverride || {})[gk] ? {} : originals.of(appId);
+  return s.thumb || s.hero ? { ...web, ...(s.thumb ? { cover: s.cover, thumb: s.thumb } : {}), ...(s.hero ? { hero: s.hero } : {}) } : web;
+}
+/* Steam's own pictures (see disk/steamart.js). They are what a Steam game has everywhere, unless you picked others. */
+let steamAt = null;
+const steamFolder = async () => { steamAt = steamAt || await findSteam(); return steamAt && await drives.ok(steamAt) ? steamAt : null; };
+const originals = steamArtwork({
+  file: () => path.join(app.getPath('userData'), 'steam-art.json'), folder: steamFolder, gap: Number(process.env.AM_STEAMART_MS) || 1500,
+  may: () => lookups() || !!loadConn('steam'),
+  ask: async (ids) => ((await steamGet('IStoreBrowseService/GetItems/v1', { input_json: JSON.stringify({ ids: ids.map((id) => ({ appid: Number(id) })), context: { language: 'english', country_code: 'US' }, data_request: { include_assets: true } }) })).response || {}).store_items || [],
+  changed: () => { tellWindow('library'); tellWindow('meta'); },
+});
+/** The App ID whose pictures a game gets. One from another store has the pictures of the Steam game with exactly its name. */
+const NAMED = new Set(['epic', 'gog', 'xbox', 'psn']);
+function pictureId(e) {
+  const id = artAppId(e.source, e.gid, e.appId);
+  if (id || !NAMED.has(e.source)) return id;
+  const hit = appIdByName(cleanTerm(e.name).replace(/ Trophies$/i, ''), true);
+  return (hit && hit.id) || null;
+}
+/** What the window gets of a game: the entry, with the cover it should have now, and `pic`: the rest of its pictures. */
+function shown(e) {
+  const pick = !!(settings.artOverride || {})[e.key], own = (!pick && steamArt(e.key)) || steamArt(e.key) || {}, s = pick ? {} : originals.of(pictureId(e));
+  const m = mc()[artKeyOf(e.key, artAppId(e.source, e.gid, e.appId), e.name)], found = m && !m.miss ? m : {};
+  const web = pick || m && m.official || !NAMED.has(e.source) || normName(found.name) === normName(cleanTerm(e.name)) ? found : {};   // the first result of a search can be another game
+  const thumb = own.thumb || s.thumb || (/^(epic|gog)$/.test(e.source) && !pick && e.thumb) || web.thumb || e.thumb || null;
+  const pic = { cover: own.cover || s.cover || (thumb === web.thumb ? web.cover : null), hero: own.hero || s.hero || web.hero, logo: own.logo || s.logo, icon: own.icon || s.icon, wide: s.wide, release: web.official && web.release };
+  for (const k of Object.keys(pic)) if (!pic[k]) delete pic[k];
+  return { ...e, thumb, ...(Object.keys(pic).length ? { pic } : {}) };
+}
+// Which Steam games are installed on this PC, and for how long you played each (in minutes). Read again when the window asks, at most once a minute.
+let steamHere = { here: [], time: {} }, hereAt = 0;
+async function lookHere() {
+  if (Date.now() - hereAt < 6e4) return;
+  hereAt = Date.now();
+  try {
+    const steam = await steamFolder(), c = loadConn('steam');
+    if (!steam) return;
+    const acc = c && await accountGames(steam, c.steamId), here = [...(acc ? acc.installed : await installedApps(steam))].sort(), time = Object.fromEntries([...(acc ? acc.played : [])].map(([id, p]) => [id, p.mins]));
+    if (JSON.stringify(steamHere) !== JSON.stringify({ here, time })) { steamHere = { here, time }; tellWindow('library'); }
+  } catch { /* Steam is writing it: next time */ }
+}
 const artOut = (m) => (m ? { cover: m.cover, thumb: m.thumb, hero: m.hero, release: m.release, sgdbId: m.id, sgdbName: m.name } : null);
 let artProg = null;
 // The pictures of a game you added to Steam are there already, made or picked for it. Only your pick in the Art manager counts more, once it's there.
@@ -3174,8 +3222,8 @@ async function pumpThumbs() {
   if (news) trackLocal();
 }
 function steamArt(gk) {
-  const pick = mc()['sgdb:' + (settings.artOverride || {})[gk]], f = gk.startsWith('local:') && !(pick && !pick.miss) && foundFor(gk.slice(6)), { cover, hero } = (f && f.art) || {};
-  return cover || hero ? { ...(cover ? { cover: fileHref(cover), thumb: fileHref(smallOf(cover)) } : {}), ...(hero ? { hero: fileHref(hero) } : {}) } : null;
+  const pick = mc()['sgdb:' + (settings.artOverride || {})[gk]], f = gk.startsWith('local:') && !(pick && !pick.miss) && foundFor(gk.slice(6)), { cover, hero, logo, icon } = (f && f.art) || {};
+  return cover || hero || logo || icon ? { ...(logo ? { logo: fileHref(logo) } : {}), ...(icon ? { icon: fileHref(icon) } : {}), ...(cover ? { cover: fileHref(cover), thumb: fileHref(smallOf(cover)) } : {}), ...(hero ? { hero: fileHref(hero) } : {}) } : null;
 }
 function queueArt(gk, appId, term, force) {
   const key = artKeyOf(gk, appId, term), hit = mc()[key], own = steamArt(gk);
@@ -3233,6 +3281,8 @@ function applyMeta(g) {
     g.art = { cover: m.cover, thumb: m.thumb, hero: m.hero, release: m.release };
     if (m.official && !g.renamed && !g.named) g.name = m.name;   // `named`: by you in Steam, or by its launcher
   }
+  const s = (settings.artOverride || {})['local:' + g.root] ? {} : originals.of(g.appId);
+  if (s.thumb || s.hero) g.art = { cover: null, thumb: null, hero: null, release: null, ...g.art, ...(s.thumb ? { cover: s.cover, thumb: s.thumb } : {}), ...(s.hero ? { hero: s.hero } : {}) };
   if (own) g.art = { cover: null, thumb: null, hero: null, release: null, ...g.art, ...own };
   return g;
 }
@@ -3260,10 +3310,10 @@ async function pumpMeta() {
 handle('sgdb-status', () => ({ connected: !!loadConn('sgdb'), progress: artProg }));
 // Everything the Art manager shows: one row per game in your library.
 handle('art-list', () => Object.values(lib()).map((e) => {
-  const appId = artAppId(e.source, e.gid, e.appId), key = artKeyOf(e.key, appId, e.name), m = mc()[key], own = steamArt(e.key), web = m && !m.miss ? artOut(m) : null;
+  const appId = artAppId(e.source, e.gid, e.appId), key = artKeyOf(e.key, appId, e.name), m = mc()[key], own = steamArt(e.key), a = artFor(e.key, appId, e.name), web = artOut(a);
   const override = (settings.artOverride || {})[e.key] || null, done = !override && own && own.cover;
   return { gk: e.key, source: e.source, gid: e.gid, name: e.name, appId, override,
-    status: done ? 'ok' : m ? (m.miss ? 'none' : 'ok') : queued.has(key) ? 'queued' : 'missing', art: own ? { ...web, ...own } : web, exact: !!appId, ...(done ? { from: 'steam' } : {}) };
+    status: done || a ? 'ok' : m ? 'none' : queued.has(key) ? 'queued' : 'missing', art: own ? { ...web, ...own } : web, exact: !!appId, ...(done || !override && a && !(m && a.thumb === m.thumb) ? { from: 'steam' } : {}) };
 }));
 handle('art-fetch', ({ gks, force } = {}) => {
   if (!loadConn('sgdb')) throw new Error('Connect SteamGridDB first.');

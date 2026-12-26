@@ -26,6 +26,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   ok(!(await p.evaluate(() => pcLooking())) || /Looking for the games on this PC/.test(await text('#lhome')), 'while it is still looking, it says that instead');
   await p.evaluate(() => { S.found.state = { ...S.found.state, busy: false, at: Date.now() }; renderPc(); }); ok(/Your library is empty/.test(await text('#lhome')), 'and when nothing was found, the message comes back by itself');
   await p.evaluate(() => { S.found.state = window.__st; window.__games = [{ key: 'steam:1', source: 'steam', gid: '1', appId: '1', name: 'Halo', thumb: null, total: 0, earned: 0, achievements: null, last: 0 }]; }); await lib();
+  await p.waitForTimeout(200);   // covers are only drawn once they're in view
   ok(/Halo/.test(await text('#lhome')), 'the first game replaces the message');
   await p.evaluate(() => { L.q = 'zzz'; renderLib(); }); ok(/No games match/.test(await text('#lhome')) && !/empty/.test(await text('#lhome')), 'a search that finds nothing still says no games match');
 

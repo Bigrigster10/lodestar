@@ -84,12 +84,12 @@ async function hiddenIds(config) {
   return out;
 }
 
-/** The pictures Steam has for its games: id -> { cover, hero } */
+/** The pictures Steam has for its games: id -> { cover, hero, logo, icon } */
 async function pictures(grid) {
   const names = await fs.readdir(grid).catch(() => []), out = new Map();
   for (const ext of [...steam.ART_EXTS].reverse()) for (const n of names) {
-    const m = /^(\d+)(p|_hero)(\.\w+)$/i.exec(n);
-    if (m && m[3].toLowerCase() === ext && ext !== '.ico') out.set(m[1], { ...out.get(m[1]), [m[2].toLowerCase() === 'p' ? 'cover' : 'hero']: path.join(grid, n) });
+    const m = /^(\d+)(p|_hero|_logo|_icon)(\.\w+)$/i.exec(n);
+    if (m && m[3].toLowerCase() === ext && (ext !== '.ico' || /icon/i.test(m[2]))) out.set(m[1], { ...out.get(m[1]), [m[2].toLowerCase() === 'p' ? 'cover' : m[2].slice(1).toLowerCase()]: path.join(grid, n) });
   }
   return out;
 }
@@ -111,7 +111,7 @@ async function shortcuts(packages) {
       if (!exe) continue;
       const args = [own, options(get('LaunchOptions'))].filter(Boolean).join(' '), store = storeLink(exe, args), seen = art.get(String(id)) || {};
       const game = { how: 'steam', name, ...(store ? { on: 'store', store, dir: await packages(store.split('!')[0]) } : { exe, args, cwd: tidy(get('StartDir')) }),
-        last: Number(steam.ShortcutFile.raw(e, 'LastPlayTime')) || 0, art: { cover: seen.cover, hero: seen.hero } };
+        last: Number(steam.ShortcutFile.raw(e, 'LastPlayTime')) || 0, art: { cover: seen.cover, hero: seen.hero, ...(seen.logo ? { logo: seen.logo } : {}), ...(seen.icon ? { icon: seen.icon } : {}) } };
       if (steam.ShortcutFile.raw(e, 'IsHidden') || hidden.has(id)) game.hidden = true;
       games.push(game);
     }

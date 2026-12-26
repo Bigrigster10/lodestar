@@ -822,72 +822,143 @@ body.libpage .pick.play{padding:13px 34px 13px 28px;font-size:15px}
 
 /* ---------- the Library tab (any theme; the Steam theme adds Steam's own colors below) ---------- */
 #seriesv{z-index:2}#seriesv iframe{width:100%;height:100%;border:0;display:block;background:transparent}
-#libv{display:grid;grid-template-columns:280px minmax(0,1fr);z-index:2}
-.lside{display:flex;flex-direction:column;min-height:0;background:color-mix(in srgb,var(--ink) 70%,transparent);border-right:1px solid var(--line)}
-.lsrow{display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px}
-.lsrow input,.lsrow select{min-width:0;background:var(--inputbg);border:1px solid var(--line);border-radius:var(--r3);padding:7px 10px;font-size:12.5px}
-.lsrow select{max-width:118px}
+#libv{display:grid;grid-template-columns:264px minmax(0,1fr);z-index:2;--lpad:28px}
+.lside{display:flex;flex-direction:column;min-height:0;background:color-mix(in srgb,var(--ink) 90%,transparent);border-right:1px solid var(--line)}
+.lsrow{display:grid;gap:8px;padding:12px}
+.lsrow input,.lsrow select,.lsort select{width:100%;min-width:0;background-color:var(--inputbg);border:1px solid var(--line);border-radius:var(--r3);padding:7px 10px;font-size:12.5px}
 .lsrow select option,.lsort select option{background:var(--ink2)}
 .lgames{overflow:auto;flex:1;padding-bottom:12px}
-.lhead{padding:12px 14px 6px;color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.lhead small{font-weight:500}
-.lrow{display:flex;align-items:center;gap:10px;padding:4px 14px;cursor:pointer;color:var(--dim);font-size:13px;white-space:nowrap}
+.lhead{padding:12px 14px 6px;color:var(--text);font-size:12px;font-weight:700}
+.lhead small{font-weight:500;color:var(--dim)}
+.lrow{display:flex;align-items:center;gap:9px;height:28px;padding:0 14px;cursor:pointer;color:var(--text);font-size:12.5px;white-space:nowrap;content-visibility:auto;contain-intrinsic-size:auto 28px}
+.lrow.off,.lrow.fav.off{color:color-mix(in srgb,var(--text) 70%,transparent)}
 .lrow .lnm{overflow:hidden;text-overflow:ellipsis;flex:1}
 .lrow em{font-style:normal;font-size:11px;color:#6fdc9b}
-.lrow:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
-.lrow.on{background:color-mix(in srgb,var(--gold2) 22%,transparent);color:var(--text)}
-.lico{width:22px;height:22px;flex:none;border-radius:var(--r4);object-fit:cover}
-.lmono{display:grid;place-items:center;background:linear-gradient(135deg,hsl(var(--h) 60% 45%),hsl(calc(var(--h) + 50) 60% 30%));color:#fff;font-weight:700;font-size:10px}
-.lnone{padding:16px;color:var(--faint);font-size:13px}
-.lmain{overflow:auto;min-width:0;scroll-behavior:smooth}
-#lhome{padding:18px 28px 48px}
-.lshelf{margin-bottom:26px}
-.lshelf h2{font:600 15px var(--display);color:var(--text);margin-bottom:12px}
-.lshead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.lshead h2{margin:0;flex:1}
-.lsort{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:8px}
-.lsort select{background:var(--inputbg);border:1px solid var(--line);border-radius:var(--r3);padding:6px 10px}
-.lrowcards{display:grid;grid-auto-flow:column;grid-auto-columns:168px;gap:14px;overflow-x:auto;padding-bottom:8px}
-.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
-.lcard{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;min-width:0;padding:0;border:0;background:none;text-align:left;color:var(--text);cursor:pointer}
-.lcov{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r3);box-shadow:0 8px 22px -10px #000c;transition:transform .2s var(--ease),box-shadow .2s;font-size:26px}
-.lcard:hover .lcov,.lcard:focus-visible .lcov{transform:translateY(-3px) scale(1.03);box-shadow:0 16px 30px -12px #000}
+.light .lrow em{color:#14703c}
+.lrow:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.lrow.on{background:color-mix(in srgb,var(--gold2) 24%,transparent);color:var(--text)}
+.lrow:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px}
+.lico{width:18px;height:18px;flex:none;border-radius:3px;object-fit:cover}
+.lrow.off .lico{opacity:.7}
+.lmono{display:grid;place-items:center;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 42% 34%),hsl(calc(var(--h) + 30) 45% 17%));color:#fff;font-weight:700;font-size:8px;text-align:center}
+.lcov.lmono,.lbig.lmono{padding:14px;font:600 15px/1.25 var(--display);overflow-wrap:anywhere}
+.lnone{padding:16px;color:var(--dim);font-size:13px}
+.lmain{overflow:auto;min-width:0;background:color-mix(in srgb,var(--ink) 80%,transparent)}
+#lhome{padding:22px var(--lpad) 48px}
+.lshelf{margin-bottom:30px}
+.lshead{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-bottom:12px;min-height:32px}
+.lshead h2{margin:0;flex:1;font:600 17px var(--display);color:var(--text)}
+.lshead h2 small{font:500 13px var(--body);color:var(--dim)}
+.lsort{color:var(--dim);font-size:12.5px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.lsort select{width:auto;padding:6px 10px}
+.lsize input{width:104px;accent-color:var(--gold2)}
+.larrows{display:flex;gap:6px}
+.larrows[hidden]{display:none}
+.larrows button{width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:var(--r3);background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text)}
+.larrows button:hover:not(:disabled){background:color-mix(in srgb,var(--text) 18%,transparent)}
+.larrows button:disabled{opacity:.35;cursor:default}
+.larrows button:last-child svg{transform:scaleX(-1)}
+.larrows svg{width:15px;height:15px}
+.lrowcards{--rh:clamp(210px,27vh,270px);display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:-10px calc(var(--lpad) * -1);padding:10px var(--lpad);scroll-padding:0 var(--lpad)}
+.lrowcards::-webkit-scrollbar{display:none}
+.lrowcards .lcard{flex:none;width:calc(var(--rh) * 2 / 3)}
+.lrowcards .lfeat{width:calc(var(--rh) * 1.78)}
+.favs .lrowcards{--rh:clamp(170px,21vh,210px)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw,160px),1fr));gap:14px}
+.lcard{display:block;min-width:0;padding:0;border:0;background:none;text-align:left;color:var(--text);cursor:pointer}
+.lgrid .lcard{content-visibility:auto;contain-intrinsic-size:auto 240px;overflow-clip-margin:14px}
+.lpic{position:relative;display:block;aspect-ratio:2/3;border-radius:var(--r4);overflow:hidden;background:var(--surface2);box-shadow:0 6px 16px -8px #000c;transition:transform .18s var(--ease),box-shadow .18s}
+.lfeat .lpic{aspect-ratio:1.78}
+.lcov{display:block;width:100%;height:100%;object-fit:cover}
+.lcov.lmono{display:grid}
+.lcard:hover .lpic,.lcard:focus-visible .lpic{transform:scale(1.035);box-shadow:0 16px 30px -12px #000}
+.lcard:focus-visible{outline:none}
+.lcard:focus-visible .lpic{outline:2px solid var(--gold2);outline-offset:2px}
 .lcard.away .lcov{filter:grayscale(.7) brightness(.7)}
-.lname{display:block;width:100%;margin-top:8px;min-width:0;overflow:hidden}
-.lname b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lname small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:11.5px}
-.lpg{display:block;height:3px;margin-top:6px;border-radius:2px;background:color-mix(in srgb,var(--text) 12%,transparent);overflow:hidden}
+.lover{position:absolute;inset:auto 0 0;padding:44px 11px 11px;color:#fff;background:linear-gradient(transparent,#000b 45%,#000e);opacity:0;transition:opacity .15s}
+.lcard:hover .lover,.lcard:focus-visible .lover{opacity:1}
+.lover b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.25;font-weight:600}
+.lmono+.lover b{display:none}
+.lover small{display:block;margin-top:3px;color:#fffc;font-size:11.5px}
+.lpg{display:block;height:3px;margin-top:7px;border-radius:2px;background:#fff3;overflow:hidden}
 .lpg i{display:block;height:100%;background:var(--gold)}
-.lhero{position:relative;height:clamp(220px,38vh,380px);overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 45% 26%),var(--ink) 85%)}
-.lblur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px) saturate(1.3) brightness(.65)}
-.lhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,color-mix(in srgb,var(--ink) 85%,transparent))}
-.lbackbtn{position:absolute;z-index:2;top:14px;left:20px;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border:0;border-radius:var(--r3);background:#0007;color:#fff;font-size:12.5px}
-.lbackbtn:hover{background:#000a}
+.lperf{position:absolute;top:7px;right:7px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#000a;color:#ffd36b}
+.lperf svg{width:13px;height:13px}
+.lsub{display:block;margin-top:8px;color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lwide{position:relative;display:grid;align-items:center;overflow:hidden}
+.lwide img{position:relative;display:block;width:100%}
+.lwide .lwback{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;filter:blur(16px) brightness(.55)}
+/* a game's page */
+.lhero{position:relative;aspect-ratio:1920/620;max-height:52vh;min-height:230px;width:100%;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h) 32% 22%),var(--ink) 90%)}
+.lhero.plain{aspect-ratio:auto;height:clamp(230px,36vh,330px)}
+.lbanner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;animation:lfade .35s var(--ease)}
+@keyframes lfade{from{opacity:0}}
+.lblur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px) saturate(1.2) brightness(.55)}
+.lhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0003,transparent 30%,transparent 55%,color-mix(in srgb,#000 55%,transparent));pointer-events:none}
+.lbackbtn{position:absolute;z-index:2;top:14px;left:var(--lpad);display:flex;align-items:center;gap:5px;padding:7px 13px 7px 9px;border:0;border-radius:var(--r3);background:#0009;color:#fff;font-size:12.5px}
+.lbackbtn:hover{background:#000d}
 .lbackbtn svg{width:14px;height:14px}
-.lherotxt{position:absolute;z-index:1;left:34px;right:34px;bottom:22px;display:flex;align-items:flex-end;gap:22px}
-.lbig{width:130px;flex:none;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r3);box-shadow:0 18px 40px -14px #000;font-size:30px}
-@media (max-height:740px){.lbig{width:92px}}
-.lherotxt>div{min-width:0}
-.lherotxt h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;color:#fff;font-size:clamp(28px,3.6vw,48px);text-shadow:0 2px 16px #000a}
-.lherotxt p{color:#fffc;margin-top:6px;font-size:13px}
-.lplaybar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 34px;padding:14px 34px;background:var(--barbg);border-bottom:1px solid var(--line)}
-.lplaybar .pick.play{margin:0}
-.lplaybar .pick.alt{display:inline-flex;align-items:center;gap:8px;padding:10px 16px}
+.lherotxt{position:absolute;z-index:1;left:var(--lpad);right:var(--lpad);bottom:26px;display:flex;align-items:flex-end;gap:22px}
+.lbig{width:128px;flex:none;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r4);box-shadow:0 18px 40px -14px #000}
+@media (max-height:740px){.lbig{width:104px}}
+.ltitle{display:block;min-width:0;margin:0;color:#fff}
+.ltitle>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font:700 clamp(28px,3.4vw,46px)/1.1 var(--display);text-shadow:0 2px 16px #000c}
+.ltitle.haslogo>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.llogo{display:block;max-width:min(400px,38vw);max-height:min(170px,20vh);object-fit:contain;object-position:0 100%;filter:drop-shadow(0 2px 10px #0009)}
+.lfeat .ltitle{position:absolute;left:20px;right:20px;bottom:18px}
+.lfeat .ltitle>span{font-size:24px}
+.lfeat .llogo{max-width:52%;max-height:calc(var(--rh) * .42)}
+.lfeat .lpic::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#0009);pointer-events:none}
+.lfeat .ltitle{z-index:1}
+.lplaybar{position:sticky;top:0;z-index:3;display:flex;align-items:center;flex-wrap:wrap;gap:10px 32px;padding:13px var(--lpad);background:color-mix(in srgb,var(--ink2) 96%,transparent);border-bottom:1px solid var(--line)}
+.lplaybar .pick.play{width:auto;min-width:128px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 22px;font-size:15px}
 .lplaybar .pick svg{width:16px;height:16px;flex:none}
 .lstat{display:flex;flex-direction:column}
-.lstat span{color:var(--dim);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.lstat span{color:var(--dim);font-size:11.5px;margin-bottom:2px}
 .lstat b{font-size:14px;font-weight:600}
+.lplaybar .lach{position:relative;padding-bottom:9px}
+.lplaybar .lach .lprog{position:absolute;bottom:0;left:0;width:150px;height:4px;margin:0}
 .lgap{flex:1}
-.lbody{padding:20px 34px 48px}
-.lbody>.meta:empty{display:none}
-.lbox{padding:18px 20px;border-radius:var(--r2);background:var(--surface);border:1px solid var(--line);max-width:900px}
-.lbox h2{font:600 15px var(--display);margin-bottom:4px}
-.lrecent{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px}
-.lun{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--r3);background:var(--surface2)}
-.lun img,.lunico{width:40px;height:40px;flex:none;border-radius:var(--r4);display:grid;place-items:center;background:var(--inputbg);color:var(--gold2)}
+.lround{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:var(--r3);background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text)}
+.lround:hover{background:color-mix(in srgb,var(--text) 17%,transparent)}
+.lround.on{color:var(--gold2)}
+.lround svg{width:17px;height:17px}
+.lmsg{margin:0;padding:12px var(--lpad) 0;color:var(--dim);font-size:13px}
+.lmsg:empty{display:none}
+.lbody{display:grid;grid-template-columns:minmax(0,1fr) 270px;align-items:start;gap:18px;padding:20px var(--lpad) 48px}
+@media (max-width:1180px){.lbody{grid-template-columns:minmax(0,1fr)}}
+.lbox{padding:18px 20px;border-radius:var(--r3);background:color-mix(in srgb,var(--text) 5%,transparent)}
+.lbox h2{font:600 16px var(--display)}
+.lbox h3{margin:20px 0 8px;font:600 13px var(--body);color:var(--dim)}
+.lboxhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.llink{padding:4px 0;border:0;background:none;color:var(--gold2);font-size:12.5px;text-align:left}
+.light .llink{color:var(--gold3)}
+.llink:hover{text-decoration:underline}
+.lsum{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 12px}
+.lsum b{font:600 26px var(--display)}
+.lsum span{color:var(--dim);font-size:13px}
+.lsum .lprog{grid-column:1/-1;width:100%;margin-top:4px}
+.lrecent{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 18px}
+.lun{display:flex;align-items:center;gap:12px;min-width:0;padding:7px 0}
+.lun>span:not(.lunico){flex:1;min-width:0}
+.lun img,.lunico{width:44px;height:44px;flex:none;border-radius:var(--r4);object-fit:cover}
+.lunico{display:grid;place-items:center;background:var(--inputbg);color:var(--gold2)}
+.lun.todo img{filter:grayscale(1) brightness(.7)}
+.lun.todo .lunico{color:var(--dim)}
 .lunico svg{width:20px;height:20px}
-.lun b{display:block;font-size:13px}
-.lun small{color:var(--dim);font-size:11.5px}
+.lun b,.lun small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lun b{font-size:13px;font-weight:600}
+.lun small,.lun em{color:var(--dim);font-size:11.5px;font-style:normal;white-space:nowrap}
+.lmore{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lmore img,.lmore .lunico,.lplus{display:grid;width:38px;height:38px;border-radius:var(--r4)}
+.lplus{place-items:center;background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--dim);font-size:12px}
+.lfacts dl{margin:12px 0 0;display:grid;gap:10px}
+.lfacts dt{color:var(--dim);font-size:11.5px}
+.lfacts dd{margin:1px 0 0;font-size:13px}
+.lacts{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+@media (max-width:1180px){.lfacts dl,.lacts{display:flex;flex-flow:row wrap;gap:8px 28px}}
+@media (max-width:1000px){#libv{grid-template-columns:216px minmax(0,1fr);--lpad:20px}}
+@media (prefers-reduced-motion:reduce){.lpic,.lover{transition:none}.lbanner{animation:none}}
 [data-theme=steam] .lside{background:linear-gradient(180deg,#24282f,#1e2127);border-right:1px solid #000}
 [data-theme=steam] .lsrow input,[data-theme=steam] .lsrow select{background:#2b3038;border-color:#1a1d22;border-radius:2px}
 [data-theme=steam] .lhead{color:#8f98a0}
@@ -1777,7 +1848,9 @@ document.addEventListener('error', (e) => {
   S.listHtml = S.homeHtml = '';   // try again the next time the list is drawn
   const name = img.dataset.n;
   if (name && img.classList.contains('gthumb')) img.outerHTML = `<span class="gmono" style="--h:${hue(name)}">${esc(initials(name))}</span>`;
-  else if (name && img.matches('.lcov,.lico,.lbig')) { img.classList.add('lmono'); img.outerHTML = `<span class="${esc(img.className)}" style="--h:${hue(name)}">${esc(initials(name))}</span>`; }   // the Library: same size, so nothing moves
+  else if (name && img.matches('.lcov,.lico,.lbig')) img.outerHTML = lBlank(name, img.className);   // the Library: same size, so nothing moves
+  else if (img.matches('.llogo')) { box.classList.remove('haslogo'); img.remove(); }   // then its name shows
+  else if (img.matches('.lbanner,.lblur,.lcov,.lwide img')) img.remove();
   else if (name) img.outerHTML = `<em>${esc(initials(name))}</em>`;
   else if (box.matches('.thumb')) img.outerHTML = icon(box.closest('.card.done') ? 'trophy' : 'lock');
   else if (box.matches('.eico')) img.outerHTML = icon('trophy');
@@ -3661,66 +3734,149 @@ function toastMsg(text) {
 
 
 /* ---------- the Library tab: laid out like Steam's library (every game on the left, shelves of covers, a page per game) ---------- */
-const L = { sel: null, q: '', show: 'all', sort: 'recent' };
-const lPc = (g) => (g.source === 'local' && !g.gone) || (g.also || []).includes('local');
-const lPlay = (g) => (g.source === 'steam' && (g.appId || g.gid) ? { type: 'steam', id: String(g.appId || g.gid) } : g.source === 'local' && !g.gone ? { type: 'local', root: g.gid } : null);
-const lTime = (g) => { const t = g.source === 'local' && S.lib.playtime && S.lib.playtime[g.gid]; return t && t.secs >= 60 ? t : null; };
-function lGames() {
-  const q = L.q.trim().toLowerCase();
-  let list = libGames().filter((g) => (!q || g.name.toLowerCase().includes(q)) && (L.show !== 'pc' || lPc(g)) && (L.show !== 'ach' || g.total || g.earned));
-  const byName = (a, b) => a.name.localeCompare(b.name);
-  return list.sort(L.sort === 'name' ? byName : L.sort === 'done' ? (a, b) => (b.total ? b.earned / b.total : -1) - (a.total ? a.earned / a.total : -1) || byName(a, b) : (a, b) => (b.last || 0) - (a.last || 0) || byName(a, b));
+const L = { sel: null, q: '', show: 'all', sort: localStorage.getItem('libSort') || 'recent', size: Number(localStorage.getItem('libSize')) || 160, top: 0, html: {} };
+let lHereMemo = null;
+const lHere = () => { const h = S.lib.here || []; if (!lHereMemo || lHereMemo.h !== h) lHereMemo = { h, set: new Set(h) }; return lHereMemo.set; };   // the Steam games installed on this PC
+const lSteamId = (g) => (g.source === 'steam' ? String(g.appId || g.gid) : null);
+const lPc = (g) => (g.source === 'local' && !g.gone) || (g.also || []).includes('local') || lHere().has(lSteamId(g));
+const lLocal = (g) => g.keys.map(libEntry).find((e) => e && e.source === 'local' && !e.gone);
+const lPlay = (g) => { const id = lSteamId(g), l = lLocal(g); return id && (lHere().has(id) || !l) ? { type: 'steam', id } : l ? { type: 'local', root: l.gid } : null; };
+const lTime = (g) => g.keys.reduce((n, k) => { const e = libEntry(k); return n + (!e ? 0 : e.source === 'local' ? ((S.lib.playtime || {})[e.gid] || {}).secs || 0 : e.source === 'steam' ? ((S.lib.steamTime || {})[e.gid] || 0) * 60 : 0); }, 0);
+const lName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
+const lPlaying = (g) => { const p = S.lib.playing || []; return p.length > 0 && g.keys.some((k) => k.startsWith('local:') && p.includes(k.slice(6))); };
+/** All pictures of a game. One that's in two places takes from the other what it doesn't have itself. */
+function lArt(g) {
+  const a = { ...g.pic, thumb: g.thumb };
+  if (g.keys.length > 1) for (const k of g.keys) { const e = libEntry(k); if (e) for (const [n, v] of Object.entries({ ...e.pic, thumb: e.thumb })) if (v && !a[n]) a[n] = v; }
+  return a;
 }
-const lPic = (g, cls) => (g.thumb ? `<img class="${cls}" ${picSrc(g.thumb)} data-n="${esc(g.name)}" alt="" loading="lazy">` : `<span class="${cls} lmono" style="--h:${hue(g.name)}">${esc(initials(g.name))}</span>`);
-const lCard = (g, sub) => `<button class="lcard ${lPc(g) || g.source !== 'local' ? '' : 'away'}" data-k="${esc(g.key)}" title="${esc(g.name)}">${lPic(g, 'lcov')}<span class="lname"><b>${esc(g.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${g.total ? `<i class="lpg"><i style="width:${Math.round((g.earned / g.total) * 100)}%"></i></i>` : ''}</button>`;
+function lGames() {
+  const q = L.q.trim().toLowerCase(), part = (g) => (g.total ? g.earned / g.total : -1);
+  const list = libGames().filter((g) => (!q || g.name.toLowerCase().includes(q)) && (L.show !== 'pc' || lPc(g)) && (L.show !== 'ach' || g.total || g.earned));
+  return list.sort(L.sort === 'name' ? lName : L.sort === 'done' ? (a, b) => part(b) - part(a) || lName(a, b) : L.sort === 'time' ? (a, b) => lTime(b) - lTime(a) || lName(a, b) : (a, b) => (b.last || 0) - (a.last || 0) || lName(a, b));
+}
+/** What stands in for a picture: a small one shows two letters, a cover the whole name. */
+const lBlank = (name, cls) => `<span class="${esc(cls)} lmono" style="--h:${hue(name)}">${esc(/\b(lcov|lbig)\b/.test(cls) ? name : initials(name))}</span>`;
+const lImg = (url, cls, name) => `<img class="${cls}" ${picSrc(url)} data-n="${esc(name)}" alt="" loading="lazy" decoding="async">`;
+const lIcon = (g) => { const a = lArt(g); return a.icon || a.thumb ? lImg(a.icon || a.thumb, 'lico', g.name) : lBlank(g.name, 'lico'); };
+function lCover(g, cls = 'lcov', big = false) {
+  const a = lArt(g), url = (big && a.cover) || a.thumb;
+  if (url) return lImg(url, cls, g.name);
+  return a.wide ? `<span class="${cls} lwide" style="--h:${hue(g.name)}"><img class="lwback" src="${esc(a.wide)}" alt="" loading="lazy"><img src="${esc(a.wide)}" alt="" loading="lazy"></span>` : lBlank(g.name, cls);   // from before Steam had covers: its wide picture, as in Steam
+}
+const lDone = (g) => g.total > 0 && g.earned >= g.total;
+function lCard(g, sub) {
+  const say = g.total ? `${g.earned} of ${g.total} achievements` : '';
+  return `<button class="lcard ${lPc(g) || g.source !== 'local' ? '' : 'away'}" data-k="${esc(g.key)}" aria-label="${esc(g.name + (say ? ', ' + say : ''))}"><span class="lpic">${lCover(g)}<span class="lover"><b>${esc(g.name)}</b>${say ? `<small>${esc(say)}</small><i class="lpg"><i style="width:${Math.round((g.earned / g.total) * 100)}%"></i></i>` : ''}</span>${lDone(g) ? `<em class="lperf" title="All achievements unlocked">${icon('trophy')}</em>` : ''}</span>${sub ? `<small class="lsub">${esc(sub)}</small>` : ''}</button>`;
+}
+/** The game you played last gets a wide card with its banner and logo, if it has them. */
+function lFeature(g) {
+  const a = lArt(g);
+  if (!a.hero) return lCard(g, ago(g.last));
+  return `<button class="lcard lfeat" data-k="${esc(g.key)}" aria-label="${esc(g.name)}"><span class="lpic"><img class="lcov" src="${esc(a.hero)}" alt="" decoding="async">${lLogo(g, a, 'span')}</span><small class="lsub">${esc(ago(g.last))}</small></button>`;
+}
+// The name is there for whoever needs it, and shows up when there's no logo or it can't be loaded.
+const lLogo = (g, a, tag) => `<${tag} class="ltitle${a.logo ? ' haslogo' : ''}">${a.logo ? `<img class="llogo" src="${esc(a.logo)}" alt="">` : ''}<span>${esc(g.name)}</span></${tag}>`;
+/** Draws only what changed, so pictures don't blink and lists stay where you scrolled them. */
+function lDraw(id, html) { if (L.html[id] === html && $(id).firstChild) return false; L.html[id] = html; $(id).innerHTML = html; return true; }
+const lShown = () => (L.show === 'pc' ? 'On this PC' : L.show === 'ach' ? 'With achievements' : 'All games');
 function renderLib() {
   if (!$('libv')) return;
-  const all = lGames(), favs = new Set(S.prefs.favs || []), fav = all.filter((g) => g.keys.some((k) => favs.has(k)));
-  const row = (g) => `<div class="lrow ${g.key === L.sel ? 'on' : ''}" role="listitem" tabindex="0" data-k="${esc(g.key)}">${lPic(g, 'lico')}<span class="lnm">${esc(g.name)}</span>${(S.lib.playing || []).includes(g.gid) ? '<em>Playing</em>' : ''}</div>`;
+  const all = lGames(), names = [...all].sort(lName), favs = new Set(S.prefs.favs || []), fav = names.filter((g) => g.keys.some((k) => favs.has(k)));
+  const row = (cls) => (g) => `<div class="lrow ${cls}${lPc(g) ? '' : 'off'}" role="listitem" tabindex="0" data-k="${esc(g.key)}">${lIcon(g)}<span class="lnm">${esc(g.name)}</span>${lPlaying(g) ? '<em>Playing</em>' : ''}</div>`;
   const head = (t, n) => `<div class="lhead">${esc(t)} <small>(${n})</small></div>`;
-  $('lgames').innerHTML = (fav.length ? head('Favorites', fav.length) + fav.map(row).join('').replace(/class="lrow /g, 'class="lrow fav ') : '') + head(L.show === 'pc' ? 'On this PC' : L.show === 'ach' ? 'With achievements' : 'All games', all.length) + all.map(row).join('') + (all.length ? '' : `<div class="lnone">${libGames().length ? 'No games match' : 'No games yet'}</div>`);
-  const g = L.sel && libGames().find((x) => x.key === L.sel);
+  lDraw('lgames', (fav.length ? head('Favorites', fav.length) + fav.map(row('fav ')).join('') : '') + head(lShown(), all.length) + names.map(row('')).join('') + (all.length ? '' : `<div class="lnone">${libGames().length ? 'No games match' : 'No games yet'}</div>`));
+  const g = L.sel && libGames().find((x) => x.key === L.sel || x.keys.includes(L.sel));
   if (L.sel && !g) L.sel = null;
+  $('lgames').querySelectorAll('.lrow').forEach((r) => { const on = !!g && r.dataset.k === g.key; r.classList.toggle('on', on); if (on) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current'); });
   $('lhome').hidden = !!g; $('lpage').hidden = !g;
-  if (g) lPage(g); else lHome(all);
-  $('libv').querySelectorAll('[data-k]').forEach((el) => {
-    el.onclick = () => { L.sel = el.dataset.k; renderLib(); $('lmain').scrollTop = 0; };
-    el.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); el.click(); } };
-  });
+  if (g) lPage(g); else lHome(all, fav);
 }
-function lHome(all) {
+/** Opens a game's page, or with nothing goes back to the shelves, where you left them. */
+function lOpen(key) {
+  if (!L.sel) L.top = $('lmain').scrollTop;
+  L.sel = key || null; renderLib();
+  $('lmain').scrollTo({ top: key ? 0 : L.top, behavior: 'instant' });
+  if (!key) return;
+  const on = $('lgames').querySelector('.lrow.on:not(.fav)');
+  if (on && !$('lgames').contains(document.activeElement)) on.scrollIntoView({ block: 'nearest' });
+}
+$('libv').addEventListener('click', (e) => { const el = e.target.closest('[data-k]'); if (el) lOpen(el.dataset.k); });
+$('lgames').addEventListener('keydown', (e) => {
+  const el = e.target.closest('.lrow'), step = { ArrowDown: 'nextElementSibling', ArrowUp: 'previousElementSibling' }[e.key];
+  if (!el) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lOpen(el.dataset.k); }
+  if (!step) return;
+  e.preventDefault();
+  let to = el[step]; while (to && !to.matches('.lrow')) to = to[step];
+  if (to) to.focus();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && V.cur === 'lib' && L.sel && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); lOpen(null); } });
+
+function lHome(all, fav) {
   if (!libGames().length) {   // nothing to filter or sort yet: say how to get games in here
-    $('lhome').innerHTML = pcLooking() ? loading('Looking for the games on this PC… they appear here by themselves.')
+    if (!lDraw('lhome', pcLooking() ? loading('Looking for the games on this PC… they appear here by themselves.')
       : emptyState('Your library is empty', 'Add a folder with your games, or connect Steam or another platform. Every game you have shows up here.',
-        '<br><div class="row" style="justify-content:center"><button class="pick inline" id="l_local">Add game folders</button><button class="pick alt inline" id="l_steam">Connect Steam</button></div>');
+        '<br><div class="row" style="justify-content:center"><button class="pick inline" id="l_local">Add game folders</button><button class="pick alt inline" id="l_steam">Connect Steam</button></div>'))) return;
     if ($('l_local')) { $('l_local').onclick = () => { go('ach'); setMode('local'); }; $('l_steam').onclick = () => { go('ach'); setMode('steam'); }; }
     return;
   }
-  const recent = libGames().filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 10);
-  $('lhome').innerHTML = `${recent.length ? `<section class="lshelf recent"><h2>Recent games</h2><div class="lrowcards">${recent.map((g) => lCard(g, ago(g.last))).join('')}</div></section>` : ''}
-    <section class="lshelf"><div class="lshead"><h2>${L.show === 'pc' ? 'On this PC' : L.show === 'ach' ? 'With achievements' : 'All games'} (${all.length})</h2>
-      <label class="lsort">Sort by <select id="lsortsel"><option value="recent">Recent activity</option><option value="name">Alphabetical</option><option value="done">Completion</option></select></label></div>
-      <div class="lgrid">${all.map((g) => lCard(g, g.total ? `${g.earned} of ${g.total} achievements` : '')).join('') || '<div class="lnone">No games match</div>'}</div></section>`;
-  $('lsortsel').value = L.sort;
-  $('lsortsel').onchange = (e) => { L.sort = e.target.value; renderLib(); };
+  const quiet = !L.q.trim() && L.show === 'all', recent = quiet ? libGames().filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 14) : [];   // while you search or filter, only what matches
+  const shelf = (cls, title, cards) => `<section class="lshelf ${cls}"><div class="lshead"><h2>${title}</h2><span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${cards}</div></section>`;
+  const drawn = lDraw('lhome', `${recent.length ? shelf('recent', 'Recent games', recent.map((g, i) => (i ? lCard(g, ago(g.last)) : lFeature(g))).join('')) : ''}
+    ${quiet && fav.length ? shelf('favs', 'Favorites', fav.map((g) => lCard(g)).join('')) : ''}
+    <section class="lshelf"><div class="lshead"><h2>${lShown()} <small>(${all.length})</small></h2>
+      <label class="lsort">Sort by <select id="lsortsel"><option value="recent">Recent activity</option><option value="name">Name</option><option value="time">Play time</option><option value="done">Achievements</option></select></label>
+      <label class="lsort lsize">Cover size <input id="lsizer" type="range" min="110" max="260" step="10"></label></div>
+      <div class="lgrid">${all.map((g) => lCard(g)).join('') || '<div class="lnone">No games match</div>'}</div></section>`);
+  $('lhome').style.setProperty('--cw', L.size + 'px');
+  $('lsortsel').value = L.sort; $('lsizer').value = L.size;
+  if (!drawn) return;
+  $('lsortsel').onchange = (e) => { L.sort = e.target.value; localStorage.setItem('libSort', L.sort); renderLib(); };
+  $('lsizer').oninput = (e) => { L.size = Number(e.target.value); $('lhome').style.setProperty('--cw', L.size + 'px'); };
+  $('lsizer').onchange = () => localStorage.setItem('libSize', L.size);
+  for (const s of $('lhome').querySelectorAll('.lrowcards')) {
+    const [back, on] = s.parentNode.querySelectorAll('.larrows button');
+    const fit = () => { back.disabled = s.scrollLeft < 4; on.disabled = s.scrollLeft + s.clientWidth > s.scrollWidth - 4; back.parentNode.hidden = back.disabled && on.disabled; };
+    for (const b of [back, on]) b.onclick = () => s.scrollBy({ left: Number(b.dataset.go) * s.clientWidth * 0.8, behavior: RM ? 'instant' : 'smooth' });
+    s.addEventListener('scroll', fit, { passive: true }); fit(); new ResizeObserver(fit).observe(s);
+  }
 }
+
 function lPage(g) {
-  const play = lPlay(g), t = lTime(g), pct = g.total ? Math.round((g.earned / g.total) * 100) : 0;
-  const got = Array.isArray(g.achievements) ? g.achievements.filter((a) => a.earned).sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, 8) : [];
-  const stat = (label, val, extra = '') => `<div class="lstat ${extra}"><span>${label}</span><b>${val}</b></div>`;
-  $('lpage').innerHTML = `<div class="lhero" style="--h:${hue(g.name)}">${g.thumb ? `<img class="lblur" ${picSrc(g.thumb)} alt="">` : ''}
-      <button class="lbackbtn" id="lback">${icon('chev-left')}<span>Back to library</span></button>
-      <div class="lherotxt">${lPic(g, 'lbig')}<div><h1>${esc(g.name)}</h1><p>${esc(srcOf(g))}${lPc(g) && g.source !== 'local' ? ', on this PC' : ''}</p></div></div></div>
-    <div class="lplaybar">${play ? `<button class="pick play" id="lplay">${icon('play')} Play</button>` : ''}
-      ${g.last ? stat('Last activity', esc(ago(g.last))) : ''}${t ? stat('Play time', esc(dur(t.secs))) : ''}
+  const play = lPlay(g), secs = lTime(g), pct = g.total ? Math.floor((g.earned / g.total) * 100) : 0, a = lArt(g), id = lSteamId(g), here = lPc(g), l = lLocal(g);
+  const list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0));
+  const next = list.filter((x) => !x.earned && !x.hidden).sort((x, y) => (y.rarity || 0) - (x.rarity || 0)).slice(0, 4);   // the ones most people have
+  const isFav = g.keys.some((k) => (S.prefs.favs || []).includes(k)), on = lPlaying(g);
+  const stat = (label, val) => `<div class="lstat"><span>${label}</span><b>${val}</b></div>`;
+  const pic = (x) => (x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="lunico">${icon(x.earned ? 'trophy' : 'lock')}</span>`);
+  const one = (x) => `<div class="lun${x.earned ? '' : ' todo'}">${pic(x)}<span><b>${esc(x.name)}</b><small>${esc(x.desc || '')}</small></span><em>${x.earned ? (x.time ? esc(ago(x.time)) : '') : x.rarity ? `${Number(x.rarity).toFixed(x.rarity < 10 ? 1 : 0)}% of players` : ''}</em></div>`;
+  const fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
+  const drawn = lDraw('lpage', `<div class="lhero ${a.hero ? '' : 'plain'}" style="--h:${hue(g.name)}">${a.hero ? `<img class="lbanner" src="${esc(a.hero)}" alt="">` : a.thumb || a.wide ? `<img class="lblur" src="${esc(a.thumb || a.wide)}" alt="">` : ''}
+      <button class="lbackbtn" id="lback">${icon('chev-left')}<span>Library</span></button>
+      <div class="lherotxt">${a.hero ? '' : lCover(g, 'lbig', true)}${lLogo(g, a, 'h1')}</div></div>
+    <div class="lplaybar">${play ? `<button class="pick play" id="lplay">${icon('play')} ${on ? 'Playing' : play.type === 'steam' && (S.lib.here || []).length && !here ? 'Install' : 'Play'}</button>` : ''}
+      ${g.last ? stat('Last activity', esc(ago(g.last))) : ''}${secs >= 60 ? stat('Play time', esc(dur(secs))) : ''}
       ${g.total ? `<div class="lstat lach"><span>Achievements</span><b>${g.earned} / ${g.total}</b><i class="lprog"><i style="width:${pct}%"></i></i></div>` : ''}
-      <span class="lgap"></span><button class="pick alt inline" id="lachv">${icon('trophy')} Achievements</button></div>
-    <div class="lbody"><span class="meta" id="lmsg"></span>
-      ${g.total ? `<section class="lbox"><h2>Achievements</h2><p class="meta">You've unlocked ${g.earned} of ${g.total} (${pct}%)</p>${got.length ? `<div class="lrecent">${got.map((a) => `<div class="lun" title="${esc(a.desc || '')}">${a.icon ? `<img src="${esc(a.icon)}" alt="" loading="lazy">` : `<span class="lunico">${icon('trophy')}</span>`}<span><b>${esc(a.name)}</b><small>${a.time ? esc(ago(a.time)) : ''}</small></span></div>`).join('')}</div>` : ''}</section>` : `<section class="lbox"><h2>Achievements</h2><p class="meta">${Array.isArray(g.achievements) && !g.achievements.length ? 'This game has no achievements.' : 'Open it in the Achievements tab to read its achievements.'}</p></section>`}
-    </div>`;
-  $('lback').onclick = () => { L.sel = null; renderLib(); };
+      <span class="lgap"></span><button class="lround${isFav ? ' on' : ''}" id="lfav" aria-pressed="${isFav}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" aria-label="Favorite">${icon(isFav ? 'star-fill' : 'star')}</button></div>
+    <p class="lmsg" id="lmsg" role="status"></p>
+    <div class="lbody"><section class="lbox lachbox"><div class="lboxhead"><h2>Achievements</h2><button class="llink" id="lachv">${list.length ? 'See all' : 'Open in Achievements'}</button></div>
+      ${g.total ? `<div class="lsum"><b>${pct}%</b><span>${g.earned === g.total ? `All ${g.total} unlocked` : `${g.earned} of ${g.total} unlocked`}</span><i class="lprog"><i style="width:${pct}%"></i></i></div>
+      ${got.length ? `<h3>Latest unlocks</h3><div class="lrecent">${got.slice(0, 4).map(one).join('')}</div>${got.length > 4 ? `<div class="lmore">${got.slice(4, 16).map((x) => `<span title="${esc(x.name)}">${pic(x)}</span>`).join('')}${got.length > 16 ? `<span class="lplus">+${got.length - 16}</span>` : ''}</div>` : ''}` : ''}
+      ${next.length ? `<h3>${got.length ? 'Up next' : 'Good ones to start with'}</h3><div class="lrecent">${next.map(one).join('')}</div>` : ''}`
+      : `<p class="meta">${Array.isArray(g.achievements) && !list.length ? 'This game has no achievements.' : "Lodestar hasn't read this game's achievements yet. Open it in Achievements to see them."}</p>`}</section>
+      <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${fact('On this PC', here ? 'Installed' : 'Not installed')}${fact('Released', a.release ? new Date(a.release * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}</dl>
+        <div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}<button class="llink" id="lart">Change artwork</button></div></div>
+    </div>`);
+  if (!drawn) return;
+  const say = (t) => { $('lmsg').textContent = t; };
+  $('lback').onclick = () => lOpen(null);
   $('lachv').onclick = async () => { go('ach'); await openGame(g.source, g.gid); };
-  if (play) $('lplay').onclick = async (e) => { const m = $('lmsg'); try { await call(window.api.play(play, e.shiftKey)); m.textContent = 'Launching…'; } catch (err) { m.textContent = err.message; } };
+  $('lfav').onclick = () => { const f = new Set(S.prefs.favs || []); for (const k of g.keys) f.delete(k); if (!isFav) f.add(g.key); setPref({ favs: [...f] }).then(renderGames); renderLib(); $('lfav').focus(); };
+  $('lart').onclick = () => { go('ach'); S.artQ = g.name; S.artSrc = 'all'; openArtMgr(); };
+  if (l) $('lfolder').onclick = () => call(window.api.openFolder(l.gid)).catch((e) => say(e.message));
+  if (id) $('lstore').onclick = () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); };
+  if (play) $('lplay').onclick = async (e) => { try { await call(window.api.play(play, e.shiftKey)); say('Launching…'); setTimeout(() => { if ($('lmsg') && $('lmsg').textContent === 'Launching…') say(''); }, 6000); } catch (err) { say(err.message); } };
 }
 $('lsearch').oninput = (e) => { L.q = e.target.value; renderLib(); };
 $('lshow').onchange = (e) => { L.show = e.target.value; renderLib(); };

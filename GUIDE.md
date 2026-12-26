@@ -9,6 +9,8 @@ Four tools in one window, with a home menu to pick between them:
 - **Achievements:** tracks achievements and trophies on every platform: local games, emulators, Steam,
   RetroAchievements, GOG, Xbox, PlayStation and Epic, with unlock popups, stats and optional leaderboards.
 - **Library:** every game you own on every platform in one place, with covers, Play buttons and your progress.
+  Games have the cover, banner, logo and icon Steam gives them, also when you have them from another store. To use
+  another picture, open the game and choose **Change artwork**. Games in gray on the left aren't installed. Escape goes back.
 - **Series:** 18 big game series, showing which games you have, with a button to play them.
 
 ## Run it
