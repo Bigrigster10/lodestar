@@ -2704,15 +2704,15 @@ function gameExes(root) {
   if (!drives.safe(root)) return c ? c.names : new Set();
   const names = new Set();
   if (settings.exes[root]) names.add(path.basename(settings.exes[root]).toLowerCase());
-  let d = root;
+  let d = root, base = root;
   for (let i = 0; i < 5 && inDirs(d); i++) {
     const xs = exesIn(d);
     xs.forEach((x) => names.add(path.basename(x).toLowerCase()));
-    if (xs.length) break;
+    if (xs.length) { base = d; break; }
     const up = path.dirname(d); if (up === d) break; d = up;
   }
   for (const n of [...names]) if (/^(launcher|start|game|play|setup|launch)\.exe$/.test(n)) names.delete(n);   // too generic to trust
-  exeCache.set(root, { at: Date.now(), names });
+  exeCache.set(root, { at: Date.now(), names, base });
   return names;
 }
 // The programs running right now, to look for `names` in. Describing every one of them takes Windows' tasklist half a second
@@ -2739,17 +2739,40 @@ function runningProcs(names) {
     const child = execFile(cmd, args, opts, (err, out) => {
       if (err && left.length) { most = err.killed ? 0 : left.length >> 1; return res(runningProcs(names)); }   // not like that, then
       if (err) return res(null);
-      const found = new Map();
+      const found = new Map();   // name -> its process numbers
       for (const line of String(out).split(/\r?\n/)) {
-        const n = ((win ? (line.match(/^"([^"]+)"/) || [])[1] : line.trim().split('/').pop()) || '').toLowerCase();
-        if (n) found.set(n, (found.get(n) || 0) + 1);
+        const m = win ? line.match(/^"([^"]+)"(?:,"(\d+)")?/) : [0, line.trim().split('/').pop()], n = ((m && m[1]) || '').toLowerCase();
+        if (n) found.set(n, [...(found.get(n) || []), Number(m[2]) || 0]);
       }
       if (others.size > 1500) others.clear();
-      for (const [n, c] of found) if (/^[ -~]+$/.test(n) && !/[%*?']/.test(n)) others.set(n, c);   // "?" stands for a letter it couldn't say
-      res(new Set(found.keys()));
+      for (const [n, ids] of found) if (/^[ -~]+$/.test(n) && !/[%*?']/.test(n)) others.set(n, ids.length);   // "?" stands for a letter it couldn't say
+      res(found);
     });
     try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
   });
+}
+// A name isn't proof: SUPERHOT has a sh.exe, and so does Git. So Windows is asked where a program is that's called like one
+// of a game's, once for each time it's started. Process number -> its path, '' when Windows won't tell (a game run as administrator).
+const placeOf = new Map();
+function askPlaces(ids) {
+  const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id)|$($_.Path)" }; 'end'`;
+  return new Promise((res) => {
+    const child = execFile(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 10000 }, (err, out) => {
+      const lines = String(out || '').split(/\r?\n/), told = lines.includes('end');
+      for (const id of ids) placeOf.set(id, told ? 'gone' : '');   // no answer at all: go by the name
+      for (const l of lines) { const m = l.match(/^(\d+)\|(.*)$/); if (m) placeOf.set(Number(m[1]), low(m[2].trim())); }
+      res();
+    });
+    try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+  });
+}
+/** Is the program at `file` one of this game's? Its folder may be reached another way (a link, another drive letter), so its name in the path will do. */
+function isOf(root, file) {
+  if (!file) return file === '';
+  const f = foundGames().get(low(root)), c = exeCache.get(root), own = settings.exes[root];
+  const dirs = [root, c && c.base, own && path.dirname(own), f && f.exe && path.dirname(f.exe)].filter(Boolean).map((d) => low(d).replace(/\\+$/, ''));
+  return dirs.some((d) => file.startsWith(d + '\\') || (path.basename(d) && file.includes('\\' + path.basename(d) + '\\')));
 }
 // Programs that run many a game, or are called like those of many. None of them says which game it is.
 const ANY_EXE = /^(launcher|start|game|play|setup|launch|main|app|client|nw|electron|pythonw?|javaw?|dosbox.*|scummvm|love|godot|gamelaunchhelper)\.exe$/;
@@ -2765,11 +2788,18 @@ async function trackPlaying() {
   const exes = localExes(), names = [...exes.values()].flat();
   const procs = names.length || emuRoots().length ? await runningProcs(names) : new Set();   // nothing to look for: don't even ask
   if (!procs) return;
-  emuRunning = [...procs].some((n) => EMU_EXE.test(n));
+  emuRunning = [...procs.keys()].some((n) => EMU_EXE.test(n));
+  const idsOf = (list) => list.flatMap((n) => procs.get(n) || []);
+  if (process.platform === 'win32') {
+    const live = new Set(names.flatMap((n) => procs.get(n) || []));
+    for (const id of placeOf.keys()) if (!live.has(id)) placeOf.delete(id);
+    const ask = [...exes].flatMap(([root, list]) => { const ids = idsOf(list); return ids.some((id) => placeOf.has(id) && isOf(root, placeOf.get(id))) ? [] : ids.filter((id) => id && !placeOf.has(id)); });
+    if (ask.length) await askPlaces([...new Set(ask)].slice(0, 200));
+  }
   const now = Date.now();
   let changed = false;
   for (const [root, list] of exes) {
-    if (!list.some((n) => procs.has(n))) continue;
+    if (!idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
     const p = settings.playtime[root] || (settings.playtime[root] = { secs: 0, last: 0 });
     const prev = playing.get(root);
     if (prev) p.secs += Math.min(120, (now - prev) / 1000); else changed = true;

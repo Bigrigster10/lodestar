@@ -25,14 +25,17 @@ const electron = {
 // out the programs it's told to, and refuses a question with too many of them or with an apostrophe.
 let running = [], asked = [], quiet = [], limit = 400;
 const told = [];   // how many programs each answer described
+const where = {}, looked = [];   // where the running programs are (a list: one after the other), and who was asked about
+const pids = new Map(), pidOf = (n) => { if (!pids.has(n)) pids.set(n, 1000 + pids.size); return pids.get(n); };
+const places = (line) => { const l = [...line.matchAll(/\b\d{4}\b/g)].map((m) => Number(m[0])); looked.push(l); return [...pids].filter(([n, id]) => l.includes(id) && where[n] !== 'gone').map(([n, id]) => id + '|' + (where[n] || '')).concat('end').join('\r\n'); };
 const tasklist = (line) => {
   const out = [...line.matchAll(/\/fi "?imagename ne (.*?)"?(?= \/fi |"?$)/g)].map((m) => m[1].toLowerCase());
   if (out.length > limit || out.some((n) => n.includes("'"))) return null;
   const rows = running.filter((n) => !out.includes(n.toLowerCase()));
   told.push(rows.length);
-  return rows.length ? rows.map((n) => `"${/chcp 65001/.test(line) ? n : n.replace(/[^\x00-\x7f]/g, '?')}","1234","Console"`).join('\r\n') : 'INFO: No tasks are running which match the specified criteria.';
+  return rows.length ? rows.map((n) => `"${/chcp 65001/.test(line) ? n : n.replace(/[^\x00-\x7f]/g, '?')}","${pidOf(n)}","Console"`).join('\r\n') : 'INFO: No tasks are running which match the specified criteria.';
 };
-const cp = { ...require('child_process'), execFile: (c, a, o, cb) => { const line = [c, ...a].join(' '); if (/tasklist/.test(line)) { asked.push(line); const l = tasklist(line); cb(l === null ? Object.assign(new Error('Command failed'), { code: 1 }) : null, l || ''); } else cb(null, ''); return { pid: 4242 }; } };
+const cp = { ...require('child_process'), execFile: (c, a, o, cb) => { const line = [c, ...a].join(' '); if (/tasklist/.test(line)) { asked.push(line); const l = tasklist(line); cb(l === null ? Object.assign(new Error('Command failed'), { code: 1 }) : null, l || ''); } else cb(null, /Get-Process/.test(line) ? places(line) : ''); return { pid: 4242 }; } };
 const osx = { ...os, setPriority: (pid, p) => { quiet.push([pid, p]); } };
 const load = Module._load;
 Module._load = function (r, ...a) { return r === 'electron' ? electron : r === 'child_process' ? cp : r === 'os' ? osx : load.call(this, r, ...a); };
@@ -60,7 +63,7 @@ const until = async (f) => { for (let i = 0; i < 60; i++) { if (await f()) retur
   ok(await until(async () => (await playing()).includes('Rogue')), 'a running game shows as playing now');
   if (process.platform === 'win32') {
     ok(asked.every((l) => l.startsWith('tasklist /fo csv /nh')), 'plain names are asked the quickest way');
-    ok(quiet.length === asked.length && quiet.every(([pid, p]) => pid === 4242 && p === os.constants.priority.PRIORITY_BELOW_NORMAL), 'and always at a lower priority than your game');
+    ok(quiet.length === asked.length + looked.length && quiet.every(([pid, p]) => pid === 4242 && p === os.constants.priority.PRIORITY_BELOW_NORMAL), 'and always at a lower priority than your game');
     game(more, 'Pokémon Café', 'Pokémon Café™.exe', '600');
     running = ['System', 'Pokémon Café™.exe'];
     await call('set-dirs', [lib, more]);
@@ -81,7 +84,23 @@ const until = async (f) => { for (let i = 0; i < 60; i++) { if (await f()) retur
     ok(await until(async () => !(await playing()).length), 'and a closed game is noticed');
     limit = 0; running.push('RogueGame.exe');
     ok(await until(async () => (await playing()).includes('Rogue')), "or everything, when it doesn't allow any");
-    limit = 400; running = ['System', 'Pokémon Café™.exe'];
+    limit = 400;
+    // Another program can be called like one of the game's: Git's sh.exe isn't SUPERHOT's.
+    const rogue = path.join(lib, 'Rogue', 'RogueGame.exe');
+    const fresh = async (at) => { running = ['System']; await until(async () => !(await playing()).length); await sleep(150); pids.delete('RogueGame.exe'); pids.set('spare' + Math.random(), 1000 + pids.size); pids.set('RogueGame.exe', 2000 + pids.size); where['RogueGame.exe'] = at; looked.length = 0; running = ['System', 'RogueGame.exe']; };
+    const saved = () => { try { return JSON.stringify(JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'settings.json'), 'utf8')).playtime); } catch { return ''; } };
+    await fresh('C:\\Program Files\\Git\\usr\\bin\\RogueGame.exe'); const was = saved(); await sleep(500);
+    ok(!(await playing()).length && saved() === was, 'a program of the same name from somewhere else is not the game');
+    ok(looked.length === 1, `and it's looked up once, not every time (${looked.length})`);
+    await fresh('gone'); await sleep(400);
+    ok(!(await playing()).length, "one that's closed again before it could be looked up doesn't count");
+    await fresh(rogue.toUpperCase());
+    ok(await until(async () => (await playing()).includes('Rogue')), "the game's own one does");
+    await fresh('X:\\Elsewhere\\Rogue\\bin\\RogueGame.exe');
+    ok(await until(async () => (await playing()).includes('Rogue')), 'also when its folder is reached another way');
+    await fresh('');
+    ok(await until(async () => (await playing()).includes('Rogue')), "and one Windows won't tell the place of, like a game run as administrator");
+    running = ['System', 'Pokémon Café™.exe'];
     await until(async () => (await playing()).join() === 'Pokémon Café');
   } else {
     game(more, 'Other', 'OtherGame.exe', '600'); running = ['OtherGame.exe'];
