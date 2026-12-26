@@ -23,7 +23,7 @@ const DISC = /\s*\((?:disc|disk|cd)\s*\w+(?:\s+of\s+\d+)?\)/i, PARTS = new Set([
 const BIOS = /^((neogeo|neocdz?|aes|pgm|qsound|naomi|awbios|decocass|skns|konamigx|isgsm|midssio|nmk004|ym2608)\.(zip|7z)|.*\[bios\].*)$/i;   // what emulators need next to the games
 const VERSION = 1;
 
-module.exports = ({ file, home, env = process.env, picked, may, reach, shell, changed, notes }) => {
+module.exports = ({ file, home, env = process.env, picked, may, reach, shell, changed, notes, ended }) => {
   let state = null, looking = null, again = false, paths = null;
   const found = new Map(), playing = new Map();
   const none = () => ({ v: VERSION, dir: '', app: '', roms: '', media: '', systems: [], games: [], more: {} });
@@ -219,6 +219,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
   }
   function stopped(id) {
     const p = playing.get(id); if (!p) return;
+    if (ended && p.exe) ended(p.exe);
     playing.delete(id); tally(id, p); notes.save(); changed();
   }
   function tally(id, p) { const now = Date.now(), t = notes().play[id] = notes().play[id] || { secs: 0, last: 0, n: 0 }; t.secs += Math.max(0, now - p.at) / 1000; t.last = Math.floor(now / 1000); p.at = now; }
@@ -234,7 +235,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
       if (c.open) { const err = await shell.openPath(c.open); if (err) throw new Error(err); return { with: r.label }; }
       const child = spawn(c.exe, c.args, { cwd: (await isDir(c.cwd)) ? c.cwd : path.dirname(c.exe), detached: true, stdio: 'ignore', windowsHide: c.hide });
       await new Promise((res, rej) => { child.once('error', () => rej(new Error(`${path.basename(c.exe)} didn't start.`))); child.once('spawn', res); });
-      const p = { at: Date.now(), child }; stopped(id); playing.set(id, p);
+      const p = { at: Date.now(), child, exe: c.exe }; stopped(id); playing.set(id, p);
       const t = notes().play[id] = notes().play[id] || { secs: 0, last: 0, n: 0 }; t.n++; t.last = Math.floor(Date.now() / 1000); notes.save();
       child.once('exit', () => { if (playing.get(id) === p) stopped(id); }); child.unref(); changed();
       return { with: r.label };
@@ -258,8 +259,21 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     if (err) throw new Error(err);
     return true;
   }
+  /** For save backups: the emulators there are, the one a game runs in, and where the ROMs are. */
+  async function emus() {
+    if (!may()) return [];
+    const names = new Set(known().systems.flatMap((s) => s.run.map((r) => (/%EMULATOR_([^%]+)%/.exec(r.cmd) || [])[1])).filter((n) => n && n !== 'OS-SHELL')), out = [];
+    for (const n of names) { const exe = await findEmu(n); if (exe) out.push(exe); }
+    return out;
+  }
+  async function uses(id) {
+    if (!may() || !has(id)) return null;
+    const file = known().more[id].file; if (!(await reach(file))) return null;
+    for (const r of runsFor(id)) { const c = await command(r, file, sysOf(id)); if (c.exe) return { exe: c.exe, file }; }
+    return null;
+  }
   return {
-    look, play, more, open, isEs,
+    look, play, more, open, isEs, emus, uses, folder: () => (may() ? known().roms : ''),
     flush: () => { for (const [id, p] of playing) tally(id, p); if (playing.size) notes.save(); },
     list: (since) => {
       const s = known(), on = may(), rest = { rev: on ? s.rev : 0, on, playing: [...playing.keys()], play: notes().play, busy: !!looking };

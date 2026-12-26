@@ -11,7 +11,7 @@ const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
-const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms');
+const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
@@ -2811,7 +2811,7 @@ async function trackPlaying() {
     playing.set(root, now);
   }
   for (const [root, at] of playing) if (at !== now) {   // closed, or its folder was taken out of Lodestar
-    playing.delete(root); changed = true;
+    playing.delete(root); changed = true; keeper.played('local:' + root);
     if (unfound.has(root)) buildSaveIndex();   // its first progress may have been saved on the way out
   }
   if (changed || (playing.size && now - lastPtSave > 300000)) { lastPtSave = now; saveSettings(); }
@@ -3527,7 +3527,7 @@ handle('play', async (spec, repick) => {
 // Emulated games, from ES-DE's folder (see disk/roms.js). What you play there and in which emulator is kept in Lodestar's settings.
 const romNotes = Object.assign(() => { const s = settings.roms = settings.roms || {}; s.play = s.play || {}; s.emu = s.emu || {}; return s; }, { save: () => saveSettings() });
 const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', may: () => settings.prefs.esde !== false,
-  reach: (p) => drives.ok(p), shell, changed: () => tellWindow('roms'), notes: romNotes });
+  reach: (p) => drives.ok(p), shell, changed: () => tellWindow('roms'), notes: romNotes, ended: (exe) => { const id = keeper.emuOf(exe); if (id) keeper.played('emu:' + id); } });
 handle('roms', (since) => roms.list(since));
 handle('roms-look', async () => { await roms.look(); return true; });
 handle('rom-more', (id) => roms.more(id));
@@ -3541,6 +3541,42 @@ handle('roms-pick', async () => {
   await roms.look();
   return true;
 });
+/* ---------- save backups (see disk/keeper.js) ---------- */
+const keeper = saveKeeper({
+  drives, settings: () => settings, save: () => saveSettings(), changed: () => tellWindow('saves'), lookups: () => lookups(), version: app.getVersion ? app.getVersion() : '', data: () => app.getPath('userData'),
+  home: process.env.USERPROFILE || os.homedir(), documents: () => (process.env.LODESTAR_DATA_DIR ? path.join(process.env.USERPROFILE || os.homedir(), 'Documents') : app.getPath('documents')),
+  lib, roms, steamFolder, nameOf: (root) => settings.names[root] || '',
+  local: (root) => {
+    const f = foundGames().get(low(root)), e = lib()['local:' + root] || {}, dir = e.gone ? '' : f ? foundInfo(f).where : root, own = f ? (f.emu && f.emu.saves) || [] : drives.safe(root) ? saveFolders(root) : [];
+    return { dir, found: !!f, own, bases: saveBases(root, true, own) };
+  },
+  /** The name of what's running, when these saves are in use. */
+  isOpen: async (key, exe) => {
+    if (key.startsWith('steam:')) return (await steamRunningApp()) === key.slice(6) ? 'This game' : '';
+    if (key.startsWith('local:')) { await trackPlaying(); return playing.has(key.slice(6)) ? 'This game' : ''; }
+    const n = exe && low(path.basename(exe)), procs = n && await runningProcs([n]); return procs && procs.has(n) ? path.basename(exe, '.exe') : '';
+  },
+});
+handle('saves', (key) => (key ? keeper.info(key) : keeper.status()));
+handle('saves-now', (key) => keeper.now(key));
+handle('saves-all', async () => { await keeper.all(); return true; });
+handle('saves-back', (key, file) => keeper.back(key, String(file)));
+handle('saves-keep', (key, file, on) => keeper.keep(key, String(file), on));
+handle('saves-on', (on) => keeper.turn(on));
+handle('saves-dir', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose where to keep your save backups', properties: ['openDirectory', 'createDirectory'] }), d = !r.canceled && r.filePaths[0];
+  if (!d) return null;
+  return keeper.settle(/lodestar backups$/i.test(d) ? d : path.join(d, 'Lodestar Backups'));
+});
+handle('saves-open', async (key) => { const d = await keeper.folder(key || ''); fs.mkdirSync(d, { recursive: true }); const err = await shell.openPath(d); if (err) throw new Error(err); return true; });
+// Steam says itself which of its games is running. It's only asked when there's something to back up afterwards.
+let steamWas = null;
+async function trackSteam() {
+  if (!keeper.on()) { steamWas = null; return; }
+  const is = await steamRunningApp();
+  if (steamWas && steamWas !== is && lib()['steam:' + steamWas]) keeper.played('steam:' + steamWas);
+  steamWas = is;
+}
 handle('open-folder', async (root) => {
   root = gameRoot(root);
   if (!root) throw new Error('That folder is not one of your added folders.');
@@ -3587,12 +3623,12 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', (e) => {
     quitting = true;   // from here on a closing window closes, instead of hiding in the tray
     roms.flush();
-    if (!adder.busy()) return;
+    if (!adder.busy() && !keeper.busy()) return;
     e.preventDefault();
     if (quitAfterAdder) return;
     quitAfterAdder = true;
-    toast('Finishing up', 'Lodestar closes as soon as your Steam library is saved.');
-    adder.whenIdle().then(() => app.quit());
+    toast('Finishing up', keeper.busy() ? 'Lodestar closes as soon as your saves are back in place.' : 'Lodestar closes as soon as your Steam library is saved.');
+    Promise.all([adder.whenIdle(), keeper.busy() ? keeper.idle() : null]).then(() => app.quit());
   });
   app.whenReady().then(() => {
     app.setAppUserModelId(APP_ID);
@@ -3617,6 +3653,8 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(() => steamSync(), Number(process.env.AM_SYNC_CHECK_MS) || 1800e3);   // it looks whether half a day is over
     setTimeout(() => listSync(), Number(process.env.AM_LIST_DELAY) || 45000);
     setTimeout(() => roms.look(), Number(process.env.AM_ROMS_DELAY) || 6000); setInterval(() => roms.look(), Number(process.env.AM_ROMS_MS) || 900000); setInterval(() => roms.flush(), 60000);
+    setInterval(() => trackSteam(), Number(process.env.AM_STEAM_RUN_MS) || 20000);
+    setTimeout(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 120000); setInterval(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 3600e3);
     setTimeout(() => epicPc(), 1500); setInterval(() => epicPc(), Number(process.env.AM_EPIC_MS) || 600000);
     const artAll = () => { if (loadConn('sgdb')) for (const e of Object.values(lib())) queueArt(e.key, artAppId(e.source, e.gid, e.appId), e.name); };
     setTimeout(artAll, 60000); setInterval(artAll, 24 * 3600e3);

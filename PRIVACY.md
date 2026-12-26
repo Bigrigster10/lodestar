@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last changed: December 21, 2026*
+*Last changed: December 26, 2026*
 
 Lodestar is a free Windows app. It has no account, no ads and no usage tracking, and its developer doesn't receive any data from it. Your library, history and settings are kept on your PC.
 
@@ -14,6 +14,7 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Steam | Names of games found on your PC or in the other stores you connected, and Steam game numbers | To match a game to its Steam page, and to get game details, its pictures and how rare achievements are |
 | Steam's image servers | Steam game numbers | Pictures of games |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
+| GitHub (the Ludusavi project) | Lodestar's version number | Only if you use save backups: a list of where games keep their saves, at most once every two weeks |
 
 Like every website you visit, these services also see your internet address.
 
@@ -40,7 +41,7 @@ A link you click opens in your browser. The guide button on an achievement opens
 ## What stays on your PC
 
 - Your files, and the folders they're in.
-- The achievements and progress of the games and emulators on your PC.
+- The achievements and progress of the games and emulators on your PC, and backups of their saves.
 - Your history, settings and exports.
 - Reports made with **Show report**. They only go somewhere if you post them yourself.
 

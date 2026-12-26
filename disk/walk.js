@@ -17,8 +17,20 @@ const jobs = {
   shelf: ([dir, known, others], onProgress) => require('./games').shelf(dir, known, others, onProgress),
   shelves: ([, where, known, others], onProgress) => require('./games').shelves(where, known, others, onProgress),
   inspect: ([, games], onProgress) => require('./games').inspect(games, onProgress),
+  // Save backups, see saves.js. What comes first is always a folder on the drive that could hang.
+  saveList: async ([raw, out, more, least]) => {
+    const fs = fsp, list = require('./savelist').parse(await fs.readFile(raw, 'utf8'));
+    if (list.games.length < least) throw new Error('That is not the list.');
+    await fs.writeFile(out + '.new', JSON.stringify({ ...more, ...list })); await fs.rename(out + '.new', out); return list.games.length;
+  },
+  savesList: ([dest]) => require('./saves').list(dest),
+  savesRun: ([, dest, targets, why], onProgress) => require('./saves').run(dest, targets, why, onProgress),
+  savesOf: ([dest, dir, only]) => require('./saves').versionsOf(dest, dir, only),
+  savesBack: ([, dest, t, from, only], onProgress) => require('./saves').restore(dest, t, from, { only, alive: () => onProgress(0, 1) }),
+  savesKeep: ([dest, dir, file, on]) => require('./saves').keep(dest, dir, file, on),
+  savesMove: ([, from, to], onProgress) => require('./saves').move(from, to, () => onProgress(0, 1)),
 };
-const LATER = /^(check|shelf|shelves|inspect)$/;   // nobody waits for these, so everything else goes first
+const LATER = /^(check|shelf|shelves|inspect|savesRun|saveList)$/;   // nobody waits for these, so everything else goes first
 module.exports = { jobs };
 
 if (require.main === module && process.send) {

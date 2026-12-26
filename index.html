@@ -1076,6 +1076,20 @@ body.libpage .pick.play{padding:13px 34px 13px 28px;font-size:15px}
 .lmod .mbox h2{margin:0 0 16px;font-size:22px}
 .lx{position:absolute;top:14px;right:14px;z-index:2;width:34px;height:34px;border:0;border-radius:var(--r3);background:color-mix(in srgb,var(--text) 9%,transparent);color:var(--text);font-size:20px;line-height:1}
 .lx:hover{background:color-mix(in srgb,var(--text) 18%,transparent)}
+.lmod .mbox.lsvs{width:min(620px,94vw)}
+.lsvs .svname{margin:-12px 0 16px}
+.svtop{display:flex;gap:10px;margin:14px 0 8px}
+.svmsg{min-height:1.4em;margin:0 0 6px;color:var(--dim);font-size:13px}
+.svmsg.bad{color:var(--bad,#ff8f8f)}
+.svv{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.svv>div{flex:1;min-width:0}
+.svv b{display:block;font-weight:650}
+.svv small{color:var(--dim);font-size:12.5px;line-height:1.45}
+.svv .lround{flex:none}
+.svoff{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+.svprog{display:block;margin-top:8px;max-width:340px}
+.svsrc{margin-top:10px;color:var(--dim);font-size:12.5px}
+#set-saves-body .srow:first-child{border-top:0}
 .lmod .mbox.lask{width:min(420px,92vw)}
 .lask label{display:grid;gap:6px;color:var(--dim);font-size:13px}
 .lask .row{display:flex;gap:10px;margin:18px 0 0}
@@ -3701,7 +3715,7 @@ function renderHubAch() {
 }
 
 /* ---------- settings ---------- */
-const SET_SECTIONS = [['set-look', 'Appearance'], ['set-start', 'Start and window'], ['set-adder', 'Add to Steam'], ['set-art', 'SteamGridDB'], ['set-alerts', 'Achievement alerts'], ['set-steam', 'Your library'], ['set-data', 'Your data'], ['set-about', 'Updates']];
+const SET_SECTIONS = [['set-look', 'Appearance'], ['set-start', 'Start and window'], ['set-adder', 'Add to Steam'], ['set-art', 'SteamGridDB'], ['set-alerts', 'Achievement alerts'], ['set-steam', 'Your library'], ['set-saves', 'Save backups'], ['set-data', 'Your data'], ['set-about', 'Updates']];
 function scrollToSection(id, instant) {
   const el = $(id);
   if (el) el.scrollIntoView({ behavior: instant || RM ? 'auto' : 'smooth', block: 'start' });
@@ -3763,6 +3777,7 @@ function renderSettings(section) {
           <div id="set-found"></div>
           <div class="srow"><div><b>Emulated games from ES-DE</b><small id="s_romsay"></small></div><div class="row"><button class="pick alt inline" id="s_romdir">Choose folder</button>${sw('esde', P.esde !== false)}</div></div>
         </section>
+        <section class="sgroup" id="set-saves"><h2>Save backups</h2><div id="set-saves-body"></div></section>
         <section class="sgroup" id="set-data"><h2>Your data</h2>
           <div class="srow"><div><b>Look things up online</b><small>Lodestar checks for new versions by itself, and gets names, pictures and rarity for the games on this PC. Turn it off, and only the platforms you connected are asked. <a class="ext" href="#" id="s_priv">Privacy policy</a></small></div>${sw('lookups', P.lookups !== false)}</div>
           <div class="srow"><div><b>Export everything</b><small>Every game and achievement Lodestar knows about</small></div><span class="okmsg" id="s_expmsg"></span><div class="row"><button class="pick alt inline" id="s_csv">Export CSV</button><button class="pick alt inline" id="s_json">Export JSON</button></div></div>
@@ -3807,7 +3822,7 @@ function renderSettings(section) {
   V.setAdderSig = V.setArtSig = '';
   renderSetAdder();
   renderSetArt();
-  renderSetFound(); renderSetRoms();
+  renderSetFound(); renderSetRoms(); renderSetSaves();
   $('s_romdir').onclick = async () => { try { if (await call(window.api.romsPick())) { await loadPrefs(); await loadRoms(); if (S.settings) renderMain(); } } catch (e) { toastMsg(e.message); } };
   if (!S.found.state) readFound().then(renderSetFound);
   box.scrollTop = keepY;
@@ -3954,7 +3969,7 @@ function toastMsg(text) {
 
 
 /* ---------- the Library tab: every game on the left; on the right the home page with its shelves, a page per game, filters and collections ---------- */
-const L = { sel: null, q: '', show: 'all', sort: localStorage.getItem('libSort') || 'recent', size: Number(localStorage.getItem('libSize')) || 160, top: 0, html: {}, f: {}, col: null, panel: false, allTags: false, more: new Map(), slide: 0, still: false,
+const L = { sel: null, q: '', show: 'all', sort: localStorage.getItem('libSort') || 'recent', size: Number(localStorage.getItem('libSize')) || 160, top: 0, html: {}, f: {}, col: null, panel: false, allTags: false, more: new Map(), saves: new Map(), slide: 0, still: false,
   fold: new Set(JSON.parse(localStorage.getItem('libFold') || '[]')) };
 let lHereMemo = null;
 const lHere = () => { const h = S.lib.here || []; if (!lHereMemo || lHereMemo.h !== h) lHereMemo = { h, set: new Set(h) }; return lHereMemo.set; };   // the Steam games installed on this PC
@@ -4300,6 +4315,70 @@ async function lNewCol({ f, g } = {}) {
 }
 const lFlip = (pref, g, on) => { const s = new Set(S.prefs[pref] || []); for (const k of g.keys) s.delete(k); if (on) s.add(g.key); setPref({ [pref]: [...s] }).then(renderGames); renderLib(); };
 
+/* ---------- save backups ---------- */
+const svKey = (g) => (!window.api.saves ? '' : g.sys ? g.key : g.keys.find((k) => k.startsWith('local:')) || g.keys.find((k) => k.startsWith('steam:')) || '');
+const svSize = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+const svWhen = (at) => { const d = new Date(at), t = new Date(), y = new Date(Date.now() - 864e5), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return `${d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { month: 'long', day: 'numeric', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) })}, ${time}`; };
+const SVWHY = { before: 'Before you went back', asked: 'Made by you', played: 'After playing', day: 'Daily check', first: 'First backup' };
+const SVDID = { made: 'Your saves are backed up.', same: 'Nothing has changed since the last backup.', none: "Lodestar didn't find any saves for this game." };
+let svOpen = null;   // draws the open window again
+/** A game's backups: make one, go back to one, or keep one for good. */
+async function lSaves(g) {
+  const key = svKey(g), m = lModal('lsvs', 'Save backups', `<h2>Save backups</h2><p class="meta svname">${esc(g.name)}</p><div class="svbody"><p class="meta">Looking…</p></div>${lX}`), box = m.querySelector('.svbody');
+  let d = null, ask = '', msg = '', bad = false, busy = false;
+  const draw = () => {
+    if (!m.isConnected) return;
+    const on = document.activeElement && m.contains(document.activeElement) ? document.activeElement.dataset.f : null;
+    box.innerHTML = !d ? `<p class="meta">${esc(msg)}</p>` : !d.can ? `<p class="meta">Lodestar doesn't know where the saves of this game are.</p>` : `
+      ${d.emu && !d.alone ? `<p class="meta">${esc(d.emu)} keeps the saves of all its games together, so they're backed up and brought back together.</p>` : ''}
+      <div class="svtop"><button class="pick inline" data-f="now" ${busy ? 'disabled' : ''}>${busy === 'now' ? 'Backing up…' : 'Back up now'}</button>${d.versions.length ? '<button class="pick alt inline" data-f="open">Show in folder</button>' : ''}</div>
+      <p class="svmsg${bad ? ' bad' : ''}" role="status">${esc(msg || d.problem)}</p>
+      ${d.versions.length ? `<div class="svl">${d.versions.map((v) => `<div class="svv${ask === v.file ? ' ask' : ''}"><div><b>${esc(svWhen(v.at))}</b><small>${ask === v.file ? `Your saves go back to how they were then. What you have now is backed up first.${key.startsWith('steam:') ? ' If Steam asks which saves to use, choose the ones on this PC.' : ''}` : `${SVWHY[v.why] || ''}, ${plural(v.n, 'file')}, ${svSize(v.bytes)}`}</small></div>
+        ${ask === v.file ? `<button class="pick inline" data-f="yes" data-v="${esc(v.file)}" ${busy ? 'disabled' : ''}>${busy === 'back' ? 'Going back…' : 'Go back'}</button><button class="pick alt inline" data-f="no" ${busy ? 'disabled' : ''}>Cancel</button>`
+        : `<button class="lround${v.keep ? ' on' : ''}" data-f="keep/${esc(v.file)}" data-keep="${esc(v.file)}" aria-pressed="${v.keep}" title="${v.keep ? 'Kept for good. Click to let it go with the old ones' : 'Keep this one for good'}" aria-label="Keep for good">${icon(v.keep ? 'star-fill' : 'star')}</button><button class="pick alt inline" data-f="back/${esc(v.file)}" data-back="${esc(v.file)}" ${busy ? 'disabled' : ''}>Go back to this</button>`}</div>`).join('')}</div>` : `<p class="meta">There are no backups yet.${d.on ? ' One is made after you play.' : ''}</p>`}
+      ${d.on ? '' : `<div class="svoff"><span>Lodestar can do this by itself after you play a game.</span><button class="llink" data-f="on">Turn it on for all games</button></div>`}`;
+    const f = on && [...box.querySelectorAll('[data-f]')].find((x) => x.dataset.f === on && !x.disabled) || null; if (f) f.focus(); else if (!m.contains(document.activeElement)) (box.querySelector('[data-f="yes"]:not(:disabled)') || box.querySelector('[data-f="now"]:not(:disabled)') || m.querySelector('.lx')).focus();
+  };
+  const read = async () => { try { d = await call(window.api.saves(key)); } catch (e) { msg = e.message; bad = true; } draw(); };
+  const go1 = async (what, fn) => { busy = what; msg = ''; bad = false; draw(); try { msg = await fn(); } catch (e) { msg = e.message; bad = true; } busy = false; ask = ''; await read(); };
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-f]'); if (!b || busy) return; const f = b.dataset.f;
+    if (f === 'now') go1('now', async () => SVDID[await call(window.api.savesNow(key))]);
+    else if (f === 'open') call(window.api.savesOpen(key)).catch((x) => { msg = x.message; bad = true; draw(); });
+    else if (f === 'on') call(window.api.savesOn(true)).then(() => { msg = 'Turned on. Lodestar is making the first backups now.'; read(); });
+    else if (f === 'yes') go1('back', async () => { await call(window.api.savesBack(key, b.dataset.v)); return 'Done. The saves you had before are at the top of the list.'; });
+    else if (f === 'no') { ask = ''; draw(); } else if (b.dataset.back) { ask = b.dataset.back; msg = ''; draw(); }
+    else if (b.dataset.keep) call(window.api.savesKeep(key, b.dataset.keep, b.getAttribute('aria-pressed') !== 'true')).then(read, (x) => { msg = x.message; bad = true; draw(); });
+  };
+  m.onclosed = () => { svOpen = null; if (L.sel === g.key) lSaveFact(g, true); };
+  svOpen = () => { if (!busy) read(); };
+  await read();
+}
+/** The line about it on a game's page. */
+async function lSaveFact(g, fresh) {
+  const key = svKey(g); if (!key || (L.saves.has(g.key) && !fresh)) return;
+  if (!L.saves.has(g.key)) L.saves.set(g.key, '');
+  try { const d = await call(window.api.saves(key)), v = d.versions[0], is = !d.can ? '' : v ? `${plural(d.versions.length, 'backup')}, newest ${agoLow(v.at / 1000)}` : d.on ? 'None yet' : 'Off'; if (L.saves.get(g.key) !== is) { L.saves.set(g.key, is); if (L.sel === g.key) renderLib(); } } catch { L.saves.delete(g.key); }
+}
+let svSet = null;
+async function renderSetSaves(read = true) {
+  const el = $('set-saves-body'); if (!el || !window.api.saves) return;
+  if (read || !svSet) { try { svSet = await call(window.api.saves()); } catch { return; } if (!$('set-saves-body')) return; }
+  const s = svSet, r = s.running, had = document.activeElement && el.contains(document.activeElement) ? document.activeElement.id : '';
+  el.innerHTML = `<div class="srow"><div><b>Back up saves after playing</b><small>Copies a game's saves when you close it, if they changed, and checks all games once a day. For Steam and local games, and for emulators. Older backups thin out over time: the newest five stay, then one a day for a week and one a month for half a year.</small></div><button class="switch" role="switch" aria-checked="${s.on}" aria-label="Back up saves after playing" id="sv_on"></button></div>
+    <div class="srow"><div><b>All games</b><small>${r ? (r.total ? `Looking at ${plural(r.total, 'game')}, ${r.done} done` : 'Getting ready') : s.games ? `${plural(s.games, 'game')} backed up, ${plural(s.versions, 'backup')}, ${svSize(s.bytes)}. Newest ${agoLow(s.last / 1000)}` : 'No backups yet'}</small>${r && r.total ? `<i class="lprog svprog"><i style="width:${Math.round(r.done / r.total * 100)}%"></i></i>` : ''}</div><button class="pick alt inline" id="sv_all" ${r ? 'disabled' : ''}>Back up all now</button></div>
+    <div class="srow"><div><b>Where backups are kept</b><small>${esc(s.dir)}${s.away ? `. ${esc(s.away)}` : ''}. They're zip files, so you can open them without Lodestar. Another drive or a synced folder also keeps them safe if this one breaks.</small></div><span class="okmsg" id="sv_msg"></span><div class="row"><button class="pick alt inline" id="sv_open">Open</button><button class="pick alt inline" id="sv_dir" ${r ? 'disabled' : ''}>Change</button></div></div>
+    ${s.list || s.problems.length ? `<div class="srow"><div><b>Not backed up</b><small>${s.list ? esc(s.list) + '<br>' : ''}${s.problems.map((p) => `${esc(p.name)}: ${esc(p.text)}`).join('<br>')}</small></div></div>` : ''}
+    <p class="sintro svsrc">Where PC games keep their saves comes from the <a class="ext" href="#" id="sv_src">Ludusavi project</a> and PCGamingWiki.</p>`;
+  const say = (t) => { if ($('sv_msg')) $('sv_msg').textContent = t; };
+  $('sv_on').onclick = async (e) => { const on = e.currentTarget.getAttribute('aria-checked') !== 'true'; e.currentTarget.setAttribute('aria-checked', on); await call(window.api.savesOn(on)).catch((x) => toastMsg(x.message)); renderSetSaves(); };
+  $('sv_all').onclick = async () => { try { await call(window.api.savesAll()); } catch (x) { toastMsg(x.message); } renderSetSaves(); };
+  $('sv_open').onclick = () => call(window.api.savesOpen()).catch((x) => toastMsg(x.message));
+  $('sv_dir').onclick = async () => { try { const m = await call(window.api.savesDir()); await renderSetSaves(); if (m && m.moved) say(`Copied ${plural(m.moved, 'backup')}. The old folder still has its own.`); } catch (x) { toastMsg(x.message); } };
+  $('sv_src').onclick = (e) => { e.preventDefault(); window.api.openExternal('https://github.com/mtkennerly/ludusavi-manifest'); };
+  if (had && $(had)) $(had).focus();
+}
+
 /* Right-click on a game */
 function lMenu(g, x, y, from) {
   const old = document.querySelector('.lmenu'); if (old) old.close();
@@ -4309,7 +4388,7 @@ function lMenu(g, x, y, from) {
   m.innerHTML = `<b>${esc(g.name)}</b>${lPlay(g) ? item(lVerb(g) === 'Playing' ? 'Play' : lVerb(g), () => lLaunch(g)) : ''}${item('See the game', () => lOpen(g.key))}${g.sys ? '' : item('Achievements', async () => { go('ach'); await openGame(g.source, g.gid); })}<hr>
     ${item(lIsFav(g) ? 'Remove from favorites' : 'Add to favorites', () => lFlip('favs', g, !lIsFav(g)))}
     ${lCols().filter((c) => !c.f).map((c) => { const inn = lIn(c)(g); return item(`${inn ? 'In' : 'Add to'} ${c.name}`, () => { lSaveCols(lCols().map((y) => (y.id !== c.id ? y : { ...y, keys: inn ? y.keys.filter((k) => !g.keys.includes(k)) : [...y.keys, g.key] }))); toastMsg(inn ? `Took ${g.name} out of ${c.name}` : `Added ${g.name} to ${c.name}`); }, `aria-checked="${inn}"`); }).join('')}
-    ${item('Add to a new collection…', () => lNewCol({ g }))}<hr>${g.sys ? item('Show the file', () => call(window.api.romOpen(g.gid)).catch((e) => toastMsg(e.message))) + item(`All ${sysName(g.sys)} games`, () => lBrowse({ f: { sys: [g.sys] } })) : ''}${l ? item('Open folder', () => call(window.api.openFolder(l.gid)).catch((e) => toastMsg(e.message))) : ''}${id ? item('Store page', () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); }) : ''}
+    ${item('Add to a new collection…', () => lNewCol({ g }))}<hr>${g.sys ? item('Show the file', () => call(window.api.romOpen(g.gid)).catch((e) => toastMsg(e.message))) + item(`All ${sysName(g.sys)} games`, () => lBrowse({ f: { sys: [g.sys] } })) : ''}${l ? item('Open folder', () => call(window.api.openFolder(l.gid)).catch((e) => toastMsg(e.message))) : ''}${svKey(g) ? item('Save backups…', () => lSaves(g)) : ''}${id ? item('Store page', () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); }) : ''}
     ${lNew(g) && !g.sys && !(S.prefs.libSkip || []).includes(g.key) ? item("Don't recommend this", () => { lFlip('libSkip', g, true); toastMsg(`Lodestar won't recommend ${g.name} any more`); }) : ''}${item(lHid(g) ? 'Show in library again' : 'Hide from library', () => { const h = !lHid(g); lFlip('hiddenGames', g, h); if (h && L.sel) lOpen(null); toastMsg(h ? `${g.name} is hidden. Filters has the games you hid` : `${g.name} is back in your library`); })}`;
   document.body.append(m);
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
@@ -4432,16 +4511,16 @@ function lPage(g) {
       ${got.length ? `<h3>Latest unlocks</h3><div class="lrecent">${got.slice(0, 4).map(one).join('')}</div>${got.length > 4 ? `<div class="lmore">${got.slice(4, 16).map((x) => `<span title="${esc(x.name)}">${pic(x)}</span>`).join('')}${got.length > 16 ? `<span class="lplus">+${got.length - 16}</span>` : ''}</div>` : ''}` : ''}
       ${next.length ? `<h3>${got.length ? 'Up next' : 'Good ones to start with'}</h3><div class="lrecent">${next.map(one).join('')}</div>` : ''}`
       : `<p class="meta">${Array.isArray(g.achievements) && !list.length ? 'This game has no achievements.' : "Lodestar hasn't read this game's achievements yet. Open it in Achievements to see them."}</p>`}</section>`}</div>
-      <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${g.sys ? fact('Runs with', romRuns(more)) : fact('On this PC', here ? 'Installed' : 'Not installed')}${fact('Reviews', lScore(g) ? `${more.label ? esc(more.label) + ', ' : ''}${ab.votes.toLocaleString()} players` : '')}${fact('Released', g.sys ? g.year : when ? new Date(when * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}${fact('Made by', esc(more.dev || ''))}${fact('Published by', more.pub && more.pub !== more.dev ? esc(more.pub) : '')}${fact('Players', esc(more.players || ''))}${fact('How to play', g.sys ? '' : esc((ab.can || []).map((c) => LCAN[c]).join(', ')))}</dl>
+      <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${g.sys ? fact('Runs with', romRuns(more)) : fact('On this PC', here ? 'Installed' : 'Not installed')}${fact('Reviews', lScore(g) ? `${more.label ? esc(more.label) + ', ' : ''}${ab.votes.toLocaleString()} players` : '')}${fact('Released', g.sys ? g.year : when ? new Date(when * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}${fact('Made by', esc(more.dev || ''))}${fact('Published by', more.pub && more.pub !== more.dev ? esc(more.pub) : '')}${fact('Save backups', L.saves.get(g.key) ? `<button class="llink" id="lsav">${esc(L.saves.get(g.key))}</button>` : '')}${fact('Players', esc(more.players || ''))}${fact('How to play', g.sys ? '' : esc((ab.can || []).map((c) => LCAN[c]).join(', ')))}</dl>
         <div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}${g.sys ? `<button class="llink" id="lromf">Show the file</button>${more.manual ? '<button class="llink" id="lman">Open the manual</button>' : ''}` : '<button class="llink" id="lart">Change artwork</button>'}</div></div>
     </div>${like.length > 2 ? `<div class="lshelf lalike"><div class="lshead"><h2>More like this in your library</h2><span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${like.map((x) => lCard(x)).join('')}</div></div>` : ''}`);
-  lMore(g);
+  lMore(g); lSaveFact(g);
   if (!drawn) return;
   const say = (t) => { $('lmsg').textContent = t; };
   lWire($('lpage'), 'page');
   $('lpage').querySelectorAll('[data-shot]').forEach((b) => b.onclick = () => lShot(g, shots, Number(b.dataset.shot)));
   $('lmoreb').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); lMenu(g, r.right - 240, r.bottom + 6, e.currentTarget); };
-  $('lback').onclick = () => lOpen(null);
+  $('lback').onclick = () => lOpen(null); if ($('lsav')) $('lsav').onclick = () => lSaves(g);
   if (g.sys) {
     $('lromf').onclick = () => call(window.api.romOpen(g.gid)).catch((e) => say(e.message)); if ($('lman')) $('lman').onclick = () => call(window.api.romOpen(g.gid, 'manual')).catch((e) => say(e.message));
     if ($('lwith')) $('lwith').onchange = async (e) => { L.with = { ...L.with, [g.gid]: e.target.value }; say(`The next time it starts in ${e.target.value}`); };
@@ -4540,6 +4619,7 @@ window.api.onChanged(async ({ source, data }) => {   // the background tracker s
   }
   if (source === 'update') { setUpd(data); return; }
   if (source === 'roms') { await loadRoms(); return; }
+  if (source === 'saves') { clearTimeout(S.svT); S.svT = setTimeout(() => { L.saves.clear(); if (svOpen) svOpen(); if (V.cur === 'settings') renderSetSaves(); else if (V.cur === 'lib' && L.sel) renderLib(); }, 250); return; }
   if (source === 'scan') {
     const was = (S.scanning || []).length;
     S.scanning = Array.isArray(data) ? data : [];

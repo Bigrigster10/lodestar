@@ -378,7 +378,18 @@
       { name: lIsFav(g) ? 'Remove from favorites' : 'Add to favorites', fn: () => fav(g) },
       ...(cs.length ? [{ name: 'Collections', fn: () => sheet('Collections', () => lCols().filter((c) => !c.f).map((c) => { const inn = lIn(c)(g); return { name: c.name, on: inn, stay: true, fn: () => { lSaveCols(lCols().map((y) => (y.id !== c.id ? y : { ...y, keys: inn ? y.keys.filter((k) => !g.keys.includes(k)) : [...y.keys, g.key] }))); changed(); } }; })) }] : []),
       ...(g.sys && (more.with || []).length > 1 ? [{ name: 'Runs with', note: run, fn: () => sheet('Runs with', () => more.with.map((x) => ({ name: x, on: x === run, fn: () => { L.with = { ...L.with, [g.gid]: x }; note(`The next time it starts in ${x}`); } }))) }] : []),
+      ...(svKey(g) ? [{ name: 'Save backups', fn: () => saves(g) }] : []),
       { name: 'Hide from library', fn: () => { lFlip('hiddenGames', g, true); note(`${g.name} is hidden. The filters in the normal Library have it`); if (top().id === 'game') back(); changed(); } },
+    ]);
+  }
+  /** Backups of a game's saves: make one, or go back to one. */
+  async function saves(g) {
+    const key = svKey(g); let d; try { d = await call(window.api.saves(key)); } catch (e) { return reading("That didn't work", e.message); }
+    if (!on || over()) return; if (!d.can) return note("Lodestar doesn't know where the saves of this game are");
+    const go = async (what, fn) => { note(what); try { note(await fn()); } catch (e) { if (on) reading("That didn't work", e.message); } };
+    sheet('Save backups', () => [
+      { name: 'Back up now', fn: () => go('Backing up', async () => SVDID[await call(window.api.savesNow(key))]) }, ...(d.versions.length ? [{ head: true, name: 'Go back to' }] : []),
+      ...d.versions.map((v) => ({ name: svWhen(v.at), note: SVWHY[v.why] || '', fn: () => sheet(`Go back to ${svWhen(v.at)}?`, () => [{ head: true, name: d.emu && !d.alone ? `This is for all games in ${d.emu}. What you have now is backed up first.` : 'What you have now is backed up first.' }, { name: 'Go back', fn: () => go('Going back', async () => { await call(window.api.savesBack(key, v.file)); return `Your saves are back to ${svWhen(v.at)}`; }) }, { name: 'Cancel', fn: () => {} }]) })),
     ]);
   }
   function menu() {

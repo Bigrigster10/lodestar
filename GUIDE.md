@@ -111,6 +111,17 @@ Your whole library in full screen, made for a controller and a TV. Open it with 
 
 PlayStation controllers work the same way, and see their own buttons. The mouse works, too. While a game is in front, Lodestar ignores the controller.
 
+## Save backups
+
+Lodestar can keep copies of your game saves, so a crash, a bad update or a new PC doesn't cost you your progress. It's off until you turn it on in Settings, under **Save backups**.
+
+- **When:** after you close a game, if its saves changed, and once a day for everything else. **Back up now** on a game does it right away.
+- **Which games:** Steam and local games, and emulators (RetroArch, DuckStation, PCSX2, PPSSPP, Dolphin, RPCS3, Xenia, Cemu, Switch and 3DS emulators, and more). For RetroArch you can go back for one game. Other emulators keep all saves together, so they go back together. xemu isn't covered: it has one 8 GB file for everything.
+- **Going back:** open a game in the Library, click the line under **Save backups**, and choose **Go back to this**. What you have now is backed up first, so you can undo it. Unlocked achievements stay.
+- **How many:** the newest five, one a day for a week and one a month for half a year. A star keeps one for good. Saves over 2 GB are left out, and Settings says so.
+- **Where:** in "Lodestar Backups" in your user folder, as ordinary zip files. In Settings you can choose another drive or a synced folder.
+- Where PC games keep their saves comes from the [Ludusavi project](https://github.com/mtkennerly/ludusavi-manifest)'s list, which is made from PCGamingWiki. A game that isn't in it may not be found.
+
 ## Achievements
 **All** shows every platform at once: total unlocks, perfect games, average completion, unlocks per
 month, your rarest unlock, recent unlocks across every platform, the achievements you're chasing, and
