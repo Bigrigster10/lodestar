@@ -24,7 +24,7 @@ const at = (dir, ms) => { for (const f of fs.readdirSync(dir)) { const p = path.
 at(old.am, t0 - 30 * day); at(old.laurel, t0 - 10 * day); at(old.ach, t0 - day);
 
 let name = null;
-const electron = { app: { setName: (n) => { name = n; }, setPath: (k, v) => { P[k] = v; }, getPath: (k) => P[k], requestSingleInstanceLock: () => false, quit() {}, on() {} }, ipcMain: { handle() {} }, safeStorage: {}, session: {} };
+const electron = { app: { commandLine: { appendSwitch() {} }, setName: (n) => { name = n; }, setPath: (k, v) => { P[k] = v; }, getPath: (k) => P[k], requestSingleInstanceLock: () => false, quit() {}, on() {} }, ipcMain: { handle() {} }, safeStorage: {}, session: {} };
 const orig = Module._load; Module._load = function (r, ...a) { return r === 'electron' ? electron : orig.call(this, r, ...a); };
 require(process.argv[2]);
 const now = path.join(tmp, 'Lodestar'), ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };

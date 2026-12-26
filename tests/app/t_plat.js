@@ -20,7 +20,7 @@ function makeEpicWin(o) {
       } } };
   return w;
 }
-const electron = { app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true },
+const electron = { app: { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true },
   ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); } }, BrowserWindow: function (o) { return o && o.webPreferences && o.webPreferences.session ? makeEpicWin(o) : win; }, session: { fromPartition: () => ({ setUserAgent(ua) { electron._ua = ua; } }) }, dialog: {}, shell: { openExternal: async (u) => { electron._opened = u; } },
   safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from('ENC' + Buffer.from(s).toString('base64')), decryptString: (b) => Buffer.from(b.toString().slice(3), 'base64').toString() },
   Tray: function () { this.setToolTip = () => {}; this.on = () => {}; this.setContextMenu = () => {}; }, Menu: { buildFromTemplate: (t) => t },

@@ -29,7 +29,7 @@ process.env.LODESTAR_LEGACY_ADDER_CONFIG = legacy;
 
 const handlers = {}, appEvents = {}, sent = [];
 const electron = {
-  app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on: (ev, fn) => { appEvents[ev] = fn; }, getPath: (k) => (k === 'userData' ? path.join(tmp, 'userdata') : path.join(tmp, k)), whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', getVersion: () => '3.0.0', quit() { electron._quit = (electron._quit || 0) + 1; } },
+  app: { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on: (ev, fn) => { appEvents[ev] = fn; }, getPath: (k) => (k === 'userData' ? path.join(tmp, 'userdata') : path.join(tmp, k)), whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', getVersion: () => '3.0.0', quit() { electron._quit = (electron._quit || 0) + 1; } },
   ipcMain: { handle: (n, f) => { handlers[n] = (...a) => f({}, ...a); } },
   BrowserWindow: function () { return { webContents: { send: (...a) => sent.push(a), isLoading: () => false, once() {} }, on() {}, loadFile() {}, show() {}, focus() {}, hide() {}, isMinimized: () => false, isDestroyed: () => false, isVisible: () => true, isFocused: () => inFront, setAlwaysOnTop() {}, setBounds() {}, setTitleBarOverlay() {}, setBackgroundColor() {} }; },
   dialog: { showOpenDialog: async (_w, o) => ({ canceled: false, filePaths: [o.properties.includes('openDirectory') ? lib : path.join(lib, 'Celeste', 'Celeste.exe')] }), showSaveDialog: async () => ({ canceled: true }) },

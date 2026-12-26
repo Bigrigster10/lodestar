@@ -29,7 +29,7 @@ for (const m of ['focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'se
 
 const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
 const electron = () => ({
-  app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => env.dir, getAppPath: () => env.dir, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0', isPackaged: false, quit: noop, exit: noop }),
+  app: Object.assign(new EE(), { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => env.dir, getAppPath: () => env.dir, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0', isPackaged: false, quit: noop, exit: noop }),
   ipcMain: { handle: noop, on: noop }, BrowserWindow: Win, dialog: {}, clipboard: {}, session: {},
   shell: { openExternal: async () => {}, readShortcutLink: () => { throw new Error('none'); }, writeShortcutLink: () => true },
   safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t, setApplicationMenu: noop },

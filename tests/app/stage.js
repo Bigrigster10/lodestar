@@ -73,7 +73,7 @@ module.exports = (name, timers = {}) => {
   };
 
   // ---- the program. Everything one run of it starts later on belongs to that run, and ends with it.
-  const stage = { running: [], launched: [], refuses: new Set(), really: new Set() }, runs = new AsyncLocalStorage();
+  const stage = { running: [], launched: [], switches: [], children: [], refuses: new Set(), really: new Set() }, runs = new AsyncLocalStorage();
   let app = null;
   for (const k of ['setTimeout', 'setInterval', 'setImmediate']) {
     const real = global[k];
@@ -91,7 +91,7 @@ module.exports = (name, timers = {}) => {
   for (const m of ['show', 'hide', 'focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setTitleBarOverlay', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
   const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
   const electron = (mine) => ({
-    app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, quit: noop, isPackaged: false }),
+    app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, commandLine: { appendSwitch: (s) => stage.switches.push(s) }, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, quit: noop, isPackaged: false }),
     ipcMain: { handle: (n, f) => { mine.H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, clipboard: { writeText: noop }, session: stage.session || {},
     dialog: { showOpenDialog: async (_w, o) => { mine.dialogs.push(o); return stage.picks ? { filePaths: [stage.picks] } : { canceled: true, filePaths: [] }; }, showSaveDialog: async () => (stage.saveTo ? { filePath: stage.saveTo } : { canceled: true }) },
     shell: { openExternal: async (u) => { mine.opened.push(u); }, openPath: async (p) => { mine.opened.push(p); return ''; }, showItemInFolder: (p) => { mine.shown.push(p); }, writeShortcutLink: (p, how, o) => { mine.links[p] = o || how; fs.writeFileSync(p, 'link'); return true; } },
@@ -107,7 +107,7 @@ module.exports = (name, timers = {}) => {
       stage.launched.push({ cmd, args, cwd: opts.cwd });
       if (stage.really.has(cmd)) return real.spawn(cmd, args, opts);
       if (/\.(bat|cmd)$/i.test(cmd)) throw Object.assign(new Error('spawn EINVAL'), { code: 'EINVAL' });   // Node only runs programs
-      const child = Object.assign(new EE(), { unref: noop });
+      const child = Object.assign(new EE(), { unref: noop }); stage.children.push(child);
       setTimeout(() => (stage.refuses.has(cmd) ? child.emit('error', Object.assign(new Error('spawn UNKNOWN'), { code: 'UNKNOWN' })) : child.emit('spawn')), 1);
       return child;
     } };

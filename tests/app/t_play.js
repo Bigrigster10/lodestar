@@ -15,7 +15,7 @@ class Win extends EE {
 }
 for (const m of ['show', 'hide', 'focus', 'loadFile', 'removeMenu', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
 const electron = {
-  app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => path.join(tmp, 'data'), getAppPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0', isPackaged: false, quit: noop }),
+  app: Object.assign(new EE(), { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => path.join(tmp, 'data'), getAppPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0', isPackaged: false, quit: noop }),
   ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, dialog: {}, clipboard: {}, session: {}, shell: {},
   safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t, setApplicationMenu: noop },
   Tray: class extends EE { setToolTip() {} setContextMenu() {} }, Notification: class extends EE { show() {} static isSupported() { return false; } },

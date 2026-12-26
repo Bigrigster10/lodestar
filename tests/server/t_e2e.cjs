@@ -57,7 +57,7 @@ globalThis.fetch = (u, opt) => (isSteam(u) ? steamFetch(u, opt) : realFetch(u, o
     browser.page = await page.text();
   };
   const electron = {
-    app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, whenReady: () => new Promise(() => {}), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', quit() {} },
+    app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, commandLine: { appendSwitch() {} }, whenReady: () => new Promise(() => {}), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', quit() {} },
     ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); } }, BrowserWindow: function () { return { webContents: { send: (...a) => sent.push(a) }, on() {}, isDestroyed: () => false }; },
     dialog: {}, shell: { openExternal: (u) => { setTimeout(() => browser(u).catch((e) => console.log('browser error', e)), 10); } },
     safeStorage: { isEncryptionAvailable: () => true, encryptString: (s) => Buffer.from('ENC:' + s), decryptString: (b) => b.toString().replace(/^ENC:/, '') },

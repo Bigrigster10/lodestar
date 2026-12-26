@@ -83,6 +83,11 @@ Good to know:
 - **Quick search:** Ctrl+K, from anywhere. Initials work, too (gtav). Enter opens a game, Ctrl+Enter plays it.
 - **Your stats:** hours, most played games and genres, and where your games are.
 - **A game's page** has its description, screenshots, reviews and similar games you own.
+- **Emulated games:** if you use ES-DE (EmulationStation Desktop Edition), its games are here too, sorted by console,
+  with the pictures, videos and manuals it downloaded. Play starts them in the emulator ES-DE would use; pick another
+  under **Runs with** on a game's page. They have their own **Consoles** shelf, and join the rest in search, recent
+  games, favorites and collections. Lodestar only reads ES-DE's folder and never changes it. If it isn't found by
+  itself, or you don't want it, see Settings, Your library.
 - **Hidden games** are under Filters, at the bottom.
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.

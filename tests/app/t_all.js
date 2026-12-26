@@ -112,7 +112,7 @@ for (const m of ['hide', 'focus', 'restore', 'loadFile', 'removeMenu', 'flashFra
 Win.prototype.show = function () { if (this.epic) shown++; };
 const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
 const electron = {
-  app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getLoginItemSettings: () => ({}), isPackaged: false, quit: noop }),
+  app: Object.assign(new EE(), { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getLoginItemSettings: () => ({}), isPackaged: false, quit: noop }),
   ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, dialog: { showSaveDialog: async () => ({ filePath: path.join(tmp, 'out.csv') }) }, clipboard: {}, session: { fromPartition: () => ({ setUserAgent: noop }) },
   shell: { openExternal: async () => {}, openPath: async () => '' }, safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t },
   Tray: class extends EE { setToolTip() {} setContextMenu() {} }, Notification: class extends EE { show() { notes++; } static isSupported() { return true; } },

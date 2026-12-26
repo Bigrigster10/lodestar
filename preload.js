@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('api', {
   sgdbDisconnect: inv('sgdb-disconnect'),
   library: inv('library'),
   gameFacts: inv('game-facts'),
+  roms: inv('roms'), romsLook: inv('roms-look'), romsPick: inv('roms-pick'), romMore: inv('rom-more'), romPlay: inv('rom-play'), romOpen: inv('rom-open'),
   steamSync: inv('steam-sync'),
   listSync: inv('list-sync'),
   prefsGet: inv('prefs-get'),

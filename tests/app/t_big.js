@@ -8,7 +8,7 @@ for(const d of [process.env.APPDATA,process.env.LOCALAPPDATA,process.env.USERPRO
 class N extends EE{constructor(o){super();this.o=o}show(){notes.push(this.o)}static isSupported(){return true}}
 const win={webContents:{send:(...a)=>sent.push(a)},on(){},loadFile(){},show(){},focus(){},isMinimized:()=>false,isDestroyed:()=>false,hide(){}};
 let clip='';
-const electron={app:{requestSingleInstanceLock: () => true, setName() {}, setPath() {},on(){},getPath:()=>tmp,whenReady:()=>Promise.resolve(),setAppUserModelId(){},setLoginItemSettings(){},isPackaged:true,getAppPath:()=>'/x'},ipcMain:{handle:(n,f)=>{handlers[n]=f}},BrowserWindow:function(){return win},dialog:{},shell:{openExternal:async()=>{}},
+const electron={app:{commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName() {}, setPath() {},on(){},getPath:()=>tmp,whenReady:()=>Promise.resolve(),setAppUserModelId(){},setLoginItemSettings(){},isPackaged:true,getAppPath:()=>'/x'},ipcMain:{handle:(n,f)=>{handlers[n]=f}},BrowserWindow:function(){return win},dialog:{},shell:{openExternal:async()=>{}},
  safeStorage:{isEncryptionAvailable:()=>false},Tray:function(){this.setToolTip=()=>{};this.on=()=>{};this.setContextMenu=()=>{}},Menu:{buildFromTemplate:t=>t},Notification:N,nativeImage:{createFromPath:()=>({resize:()=>({})})},clipboard:{writeText:t=>{clip=t}}};
 const o=Module._load;Module._load=function(r,...a){return r==='electron'?electron:o.call(this,r,...a)};
 const J=x=>({status:200,text:async()=>JSON.stringify(x)});

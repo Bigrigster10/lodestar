@@ -24,7 +24,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   ok(/Star Shooter.*You were here/.test(await on()), 'the spotlight starts with what you played last: ' + (await on()).slice(0, 60));
   await p.click('[data-dot="1"]'); await rest(); ok(/Picked for you, because you played/.test(await on()), 'then a pick, and why: ' + (await on()).slice(0, 90));
   ok(await $(() => [...document.querySelectorAll('.lslide:not(.on)')].every((s) => s.inert)), "slides you don't see can't be reached");
-  await p.mouse.move(5, 500); await $(() => { document.activeElement.blur(); L.slideAt = Date.now() - 20000; }); await p.waitForTimeout(1200); ok(!/because you played/.test(await on()) || (await $(() => L.slide)) === 2, 'it moves on by itself');
+  await p.mouse.move(5, 500); await $(() => document.activeElement.blur()); await p.waitForFunction(() => !document.querySelector('.lspot').matches('.wait,:hover')); await p.waitForTimeout(600); await $(() => { L.slideAt = Date.now() - 20000; }); ok(await p.waitForFunction(() => L.slide === 2, null, { timeout: 8000 }).then(() => true, () => false), 'it moves on by itself');
   await p.click('.lstill'); await $(() => { document.activeElement.blur(); L.slideAt = 0; }); const at = await $(() => L.slide); await p.mouse.move(5, 500); await p.waitForTimeout(1200); ok(await $(() => L.slide) === at, 'unless you stop it');
 
   // recommendations

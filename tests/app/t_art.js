@@ -4,7 +4,7 @@ const Module = require('module'), fs = require('fs'), os = require('os'), path =
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'am-')), H = {}, sent = [];
 process.env.APPDATA = tmp; process.env.USERPROFILE = tmp;
 const win = { webContents: { send: (...a) => sent.push(a), isLoading: () => false }, on() {}, loadFile() {}, isDestroyed: () => false, isVisible: () => true, isFocused: () => true, hide() {}, show() {}, focus() {}, isMinimized: () => false };
-const electron = { app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true },
+const electron = { app: { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: () => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true },
   ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); } }, BrowserWindow: function () { return win; }, dialog: {}, shell: {}, safeStorage: { isEncryptionAvailable: () => false }, session: { fromPartition: () => ({ setUserAgent() {} }) },
   Tray: function () { this.setToolTip = () => {}; this.on = () => {}; this.setContextMenu = () => {}; }, Menu: { buildFromTemplate: (t) => t },
   Notification: class extends EE { static isSupported() { return false; } }, nativeImage: { createFromPath: () => ({ resize: () => ({}) }) }, clipboard: {}, screen: {} };

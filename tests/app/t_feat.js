@@ -14,7 +14,7 @@ function BW(opts) {
 }
 let clipImg = null, saveTo = null;
 const electron = {
-  app: { requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: (k) => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', quit() {} },
+  app: { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName() {}, setPath() {}, on() {}, getPath: (k) => tmp, whenReady: () => Promise.resolve(), setAppUserModelId() {}, setLoginItemSettings() {}, isPackaged: true, getAppPath: () => '/x', quit() {} },
   ipcMain: { handle: (n, f) => { H[n] = (...a) => f({}, ...a); } }, BrowserWindow: BW,
   dialog: { showSaveDialog: async () => ({ canceled: false, filePath: saveTo }), showOpenDialog: async () => ({ canceled: true }) },
   shell: { openExternal: async (u) => { electron._opened = u; } },

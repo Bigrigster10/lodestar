@@ -11,13 +11,16 @@ const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
-const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts');
+const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
 const APP_NAME = 'Lodestar';
 const APP_ID = 'app.lodestar.desktop';   // Windows taskbar, notifications and start-with-Windows entry
 app.setName(APP_NAME);
+// Lodestar never records video. Chromium still tries the graphics card's encoder when a video starts, and with some NVIDIA
+// drivers that crashes the graphics process, which after three times turns acceleration off for the whole app.
+app.commandLine.appendSwitch('disable-accelerated-video-encode');
 // LODESTAR_DATA_DIR runs Lodestar on a separate data folder (tests and demos); nothing is copied into it.
 const DATA_OVERRIDE = process.env.LODESTAR_DATA_DIR ? path.resolve(process.env.LODESTAR_DATA_DIR) : '';
 app.setPath('userData', DATA_OVERRIDE || path.join(app.getPath('appData'), APP_NAME));
@@ -3008,7 +3011,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 handle('app-info', () => ({ site: commUrl(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
 
@@ -3066,6 +3069,7 @@ handle('prefs-set', (patch) => {
   if ('lookups' in patch) lookupSwitch(!!patch.lookups);
   if ('epicPc' in patch) epicPc();
   if ('foundGames' in patch) foundSwitch();
+  if ('esde' in patch) roms.look().then(() => tellWindow('roms'));
   if ('discordStatus' in patch) { dc.key = '#'; updatePresence().catch(() => {}); }
   saveSettings();
   if (tray) refreshMenu();
@@ -3509,6 +3513,23 @@ handle('play', async (spec, repick) => {
   await run(exe);
   return true;
 });
+// Emulated games, from ES-DE's folder (see disk/roms.js). What you play there and in which emulator is kept in Lodestar's settings.
+const romNotes = Object.assign(() => { const s = settings.roms = settings.roms || {}; s.play = s.play || {}; s.emu = s.emu || {}; return s; }, { save: () => saveSettings() });
+const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', may: () => settings.prefs.esde !== false,
+  reach: (p) => drives.ok(p), shell, changed: () => tellWindow('roms'), notes: romNotes });
+handle('roms', (since) => roms.list(since));
+handle('roms-look', async () => { await roms.look(); return true; });
+handle('rom-more', (id) => roms.more(id));
+handle('rom-play', (id, how) => roms.play(id, how));
+handle('rom-open', (id, what) => roms.open(id, what));
+handle('roms-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: "Choose ES-DE's folder", properties: ['openDirectory'] }), d = !r.canceled && r.filePaths[0];
+  if (!d) return false;
+  if (!(await Promise.all([d, path.join(d, 'ES-DE'), path.join(d, '.emulationstation')].map((x) => roms.isEs(x)))).some(Boolean)) throw new Error("That isn't ES-DE's folder. It's the one with \"gamelists\" and \"settings\" in it.");
+  romNotes().dir = d; settings.prefs.esde = true; saveSettings();
+  await roms.look();
+  return true;
+});
 handle('open-folder', async (root) => {
   root = gameRoot(root);
   if (!root) throw new Error('That folder is not one of your added folders.');
@@ -3554,6 +3575,7 @@ if (!app.requestSingleInstanceLock()) {
   let quitAfterAdder = false;
   app.on('before-quit', (e) => {
     quitting = true;   // from here on a closing window closes, instead of hiding in the tray
+    roms.flush();
     if (!adder.busy()) return;
     e.preventDefault();
     if (quitAfterAdder) return;
@@ -3583,6 +3605,7 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(() => steamSync(), Number(process.env.AM_SYNC_DELAY) || 20000);
     setInterval(() => steamSync(), Number(process.env.AM_SYNC_CHECK_MS) || 1800e3);   // it looks whether half a day is over
     setTimeout(() => listSync(), Number(process.env.AM_LIST_DELAY) || 45000);
+    setTimeout(() => roms.look(), Number(process.env.AM_ROMS_DELAY) || 6000); setInterval(() => roms.look(), Number(process.env.AM_ROMS_MS) || 900000); setInterval(() => roms.flush(), 60000);
     setTimeout(() => epicPc(), 1500); setInterval(() => epicPc(), Number(process.env.AM_EPIC_MS) || 600000);
     const artAll = () => { if (loadConn('sgdb')) for (const e of Object.values(lib())) queueArt(e.key, artAppId(e.source, e.gid, e.appId), e.name); };
     setTimeout(artAll, 60000); setInterval(artAll, 24 * 3600e3);

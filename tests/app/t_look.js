@@ -13,7 +13,7 @@ class Win extends EE {
 for (const m of ['show', 'hide', 'focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setTitleBarOverlay', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
 const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
 const electron = () => ({
-  app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => env.dir, getAppPath: () => env.dir, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0.0.0', quit: noop, isPackaged: false }),
+  app: Object.assign(new EE(), { commandLine: { appendSwitch() {} }, requestSingleInstanceLock: () => true, setName: noop, setPath: noop, getPath: () => env.dir, getAppPath: () => env.dir, whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, getVersion: () => '0.0.0', quit: noop, isPackaged: false }),
   ipcMain: { handle: (n, f) => { env.H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, dialog: {}, clipboard: {}, session: {},
   shell: { openExternal: async () => {}, readShortcutLink: () => { throw new Error('none'); }, writeShortcutLink: () => true },
   safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t, setApplicationMenu: noop },
