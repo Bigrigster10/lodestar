@@ -1511,9 +1511,10 @@ function showWindow() {
   if (win.isMinimized()) win.restore();
   win.show(); win.focus();
 }
-function toast(title, body, onClick = showWindow) {
+// Windows plays its own sound with a notification, unless it's told not to.
+function toast(title, body, onClick = showWindow, silent = settings.prefs.sndWin === false) {
   if (!Notification.isSupported()) return;
-  const n = new Notification({ title, body, icon: ICON });
+  const n = new Notification({ title, body, icon: ICON, silent });
   live.add(n); n.on('close', () => live.delete(n)); n.on('click', onClick);
   n.show();
 }
@@ -1521,10 +1522,11 @@ const isWatched = () => !!win && !win.isDestroyed() && win.isVisible() && win.is
 function notifyUnlocks(game, list) {
   if (!settings.notify) return;
   const style = settings.prefs.notifyStyle || 'overlay';
-  if ((style === 'overlay' || style === 'both') && !isWatched()) { try { showOverlay(game, list); } catch {} }   // in front, the page celebrates it itself
+  let heard = settings.prefs.sound === 'none';   // one sound is enough, however many there are
+  if ((style === 'overlay' || style === 'both') && !isWatched()) { try { showOverlay(game, list); heard = true; } catch {} }   // in front, the page celebrates it itself
   if (style === 'windows' || style === 'both') {
-    if (list.length > 3) return toast(list.length + ' achievements unlocked', game);
-    for (const a of list) toast('Achievement unlocked: ' + a.name, (a.desc ? a.desc + '\n' : '') + game);
+    if (list.length > 3) return toast(list.length + ' achievements unlocked', game, undefined, heard);
+    for (const a of list) { toast('Achievement unlocked: ' + a.name, (a.desc ? a.desc + '\n' : '') + game, undefined, heard); heard = true; }
   }
 }
 
@@ -2169,6 +2171,29 @@ async function pumpSchema() {
     }
   } finally { schemaBusy = false; if (got) tellWindow('meta'); }
 }
+
+/* ---------- What hidden achievements ask for ----------
+   GetSchemaForGame leaves that out. The list Steam's own pages use has it, for anyone. Asked when you open such a game. */
+const wordsFile = () => path.join(app.getPath('userData'), 'hidden-texts.json'), wordsAsked = new Map();
+let words = null;
+handle('ach-texts', async (appId) => {
+  const id = String(appId ?? '');
+  if (!/^\d{1,10}$/.test(id)) return {};
+  if (!words) { try { words = JSON.parse(fs.readFileSync(wordsFile(), 'utf8')) || {}; } catch { words = {}; } }
+  const had = words[id];
+  if (had && Date.now() - had.at < 30 * 864e5) return had.t;
+  if (!lookups()) return had ? had.t : {};
+  if (!wordsAsked.has(id)) {
+    wordsAsked.set(id, steamGet('IPlayerService/GetGameAchievements/v1', { appid: id, language: 'english' }).then((j) => {
+      const l = j.response && j.response.achievements;
+      if (!Array.isArray(l)) return had ? had.t : {};
+      words[id] = { at: Date.now(), t: Object.fromEntries(l.filter((a) => a.hidden && a.localized_desc).map((a) => [String(a.internal_name), String(a.localized_desc)])) };
+      try { fs.writeFileSync(wordsFile(), JSON.stringify(words)); } catch {}
+      return words[id].t;
+    }).catch(() => (had ? had.t : {})).finally(() => wordsAsked.delete(id)));
+  }
+  return wordsAsked.get(id);
+});
 
 /* ---------- Scan report: what was found, and why a game might be missing ---------- */
 // The last things that went wrong since Lodestar started, for the report. They're only kept in memory.
@@ -3025,7 +3050,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- your wishlist: what Steam has on it, and a word when something on it is on sale ---------- */
 handle('steam-wishes', async () => {

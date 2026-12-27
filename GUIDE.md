@@ -182,7 +182,7 @@ games closest to 100%. **Local** shows the games installed on this PC, which Lod
 **RA** (RetroAchievements), **GOG** and the others show one source each.
 
 ## Social (leaderboards and friends)
-**Not running yet:** this part needs a community server, and there is no public one so far. The same goes for the Discord status below.
+**Not running yet:** this part needs a community server, and there is no public one so far, so Lodestar doesn't show the Social tab. The same goes for the Discord status below.
 
 Optional and off until you press **Sign in with Steam** in the Social tab. You sign in on Steam's own
 website in your normal browser; Lodestar never sees your password.
@@ -219,10 +219,16 @@ website in your normal browser; Lodestar never sees your password.
 Star a game to pin it on top, the eye hides it ("Show hidden" brings it back), and sort by name,
 recently played or completion. A green "Playing" badge shows on local games that are running.
 
+## What an achievement asks for
+Every achievement shows its description. Games keep some of them secret: point at such a card and press the eye to see what it
+is, or press **Hidden ones** above the list to show them all, in every game. Steam's texts for these are looked up when you open
+the game. In the Library, click an achievement to read it in full or find a guide.
+
 ## Unlock alerts
 While the app runs (it keeps running in the tray when you close the window) new unlocks pop up in a
-corner over your game with a chime. In Settings, then Achievement alerts, you can pick Windows notifications instead (or both),
-the corner, your own sound file, and the volume, and try it with **Test popup**. The popup shows over
+corner over your game with a chime. In Settings, then Achievement alerts, you can pick Windows notifications instead (or both)
+and the corner, and try it with **Test popup**. **Sounds**, right below, has your own sound file, the volume, and a switch for every other
+sound Lodestar makes. **Only achievements** turns the rest off at once. The popup shows over
 windowed and borderless games; exclusive fullscreen games can hide it.
 Local games launched or running are checked every few seconds, so popups come right away.
 

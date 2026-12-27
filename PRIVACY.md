@@ -11,7 +11,7 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Service | What is sent | Why |
 |---|---|---|
 | GitHub | Lodestar's version number | To see whether there's a new version, shortly after it starts and about twice a day |
-| Steam | Names of games found on your PC or in the other stores you connected, and Steam game numbers | To match a game to its Steam page, and to get game details, its pictures and how rare achievements are |
+| Steam | Names of games found on your PC or in the other stores you connected, and Steam game numbers | To match a game to its Steam page, and to get game details, its pictures, how rare achievements are and what hidden ones ask for |
 | Steam's image servers | Steam game numbers | Pictures of games |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
 | Steam, GOG, Epic Games, Microsoft (Xbox and Game Pass), itch.io and CheapShark | Your country, for prices; what you search for in the Store tab; the Steam numbers and names of games you open there or keep on the wishlist; and a few genre names, such as "RPG", for suggestions | Only while you use the Store tab: games, pictures and prices |

@@ -52,7 +52,7 @@ const eq = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#games .game')].map((g) => ({ gid: g.dataset.gid, name: g.querySelector('b').textContent, sub: [...g.querySelector('small').childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim(), tag: (g.querySelector('.src') || {}).textContent || '', bar: !!g.querySelector('.gbar'), img: !!g.querySelector('img.gthumb'), on: g.classList.contains('on'), fav: g.classList.contains('fav') })));
   const of = (l, n) => l.find((x) => x.name === n) || {}, names = (l) => l.map((x) => x.name);
   const open = async (gid) => { await p.click(`#games .game[data-gid=${JSON.stringify(gid)}]`); await p.waitForTimeout(150); };
-  const calls = () => p.evaluate(() => { const c = window.__f.calls.slice(); window.__f.calls.length = 0; return c; }), prefs = () => p.evaluate(() => window.__calls.filter((c) => c[0] === 'prefs').map((c) => c[1].join()).pop());
+  const calls = () => p.evaluate(() => { const c = window.__f.calls.slice(); window.__f.calls.length = 0; return c; }), prefs = () => p.evaluate(() => window.__calls.filter((c) => c[0] === 'prefs').map((c) => c[1].join()).filter((k) => k !== 'badges').pop());
   const say = async (patch) => { await p.evaluate((s) => { Object.assign(window.__f.state, s); window.__fire('found', { ...window.__f.state, on: window.__f.on, games: window.__f.on ? window.__f.games.length : 0 }); }, patch); await p.waitForTimeout(60); };
   const shot = (n) => p.screenshot({ path: 'found-' + n + '.png' });
 

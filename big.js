@@ -24,9 +24,9 @@
 
   /* ---------- sound: three short, quiet tones, made here ---------- */
   let ac = null, quietAt = 0;
-  const sounds = () => store('bigSound') !== 'off';
+  const sounds = (k) => S.prefs[k] ?? store('bigSound') !== 'off';   // sndBig: the tones, sndVid: videos. 'bigSound' was one switch for both
   function tone(kind) {
-    if (!sounds() || !awake()) return;
+    if (!sounds('sndBig') || !awake()) return;
     try {
       ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
       const t = ac.currentTime + 0.005;
@@ -272,7 +272,8 @@
     const g = find(key); if (!g) return '';
     const a = lArt(g), more = L.more.get(g.key) || {}, ab = lAbout(g) || {}, shots = g.sys ? g.media.shots.map((u) => ({ small: u, big: u })) : more.shots || [], vid = g.sys && g.media.video, play = lPlay(g), like = lAlike(g, 16).filter((x) => !lHid(x));
     const list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0)), next = list.filter((x) => !x.earned && !x.hidden).sort((x, y) => (y.rarity || 0) - (x.rarity || 0));
-    const ach = (x, i) => `<button class="bf bach${x.earned ? '' : ' todo'}" tabindex="-1" data-act="ach" data-id="a/${i}">${x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="lunico">${icon(x.earned ? 'trophy' : 'lock')}</span>`}<span><b>${esc(x.name)}</b><small>${esc(x.desc || '')}</small><em>${x.earned ? (x.time ? esc(ago(x.time)) : 'Unlocked') : x.rarity ? `${Number(x.rarity).toFixed(x.rarity < 10 ? 1 : 0)}% of players have it` : 'Locked'}</em></span></button>`;
+    const ach = (x, i) => `<button class="bf bach${x.earned ? '' : ' todo'}" tabindex="-1" data-act="ach" data-id="a/${i}">${x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="lunico">${icon(x.earned ? 'trophy' : 'lock')}</span>`}<span><b>${esc(x.name)}</b><small>${esc(aDesc(lSteamId(g), x))}</small><em>${x.earned ? (x.time ? esc(ago(x.time)) : 'Unlocked') : x.rarity ? `${Number(x.rarity).toFixed(x.rarity < 10 ? 1 : 0)}% of players have it` : 'Locked'}</em></span></button>`;
+    needTexts(lSteamId(g), list, changed);
     const btn = (act, name, ic, main) => `<button class="bf bbtn${main ? ' main' : ''}" tabindex="-1" data-act="${act}" data-id="b/${act}" data-k="${esc(g.key)}">${ic ? icon(ic) : ''}<span>${esc(name)}</span></button>`;
     return `<div class="bscroll bpage"><section class="bsec bfirst"><div class="binfo2"><div class="bname${a.logo ? ' haslogo' : ''}">${a.logo ? `<img class="llogo" src="${esc(a.logo)}" alt="">` : ''}<span>${esc(g.name)}</span></div><p>${metaHtml(meta(g))}</p>
         ${g.total ? `<i class="bprog"><i style="width:${Math.round((g.earned / g.total) * 100)}%"></i></i>` : ''}</div>
@@ -485,14 +486,14 @@
     sheet('Big picture mode', () => [
       { name: 'Close big picture mode', fn: () => close() }, { name: 'What should I play?', fn: () => spin() }, { name: 'Game night', fn: () => night() }, { name: 'Your stats', fn: () => push('stats') }, { name: `Your ${Year.usual()} in games`, fn: () => Year.open() }, { name: 'Search', fn: () => goTab('find') },
       { name: 'Theme', note: THEMES[document.documentElement.dataset.theme].name, fn: () => sheet('Theme', () => Object.entries(THEMES).map(([k, t]) => ({ name: t.name, on: document.documentElement.dataset.theme === k, stay: true, fn: () => { setPref({ theme: k }); } }))) },
-      { name: 'Sounds', note: sounds() ? 'On' : 'Off', stay: true, fn: () => store('bigSound', sounds() ? 'off' : 'on') },
+      ...[['sndBig', 'Button sounds'], ['sndVid', 'Video sound']].map(([k, name]) => ({ name, note: sounds(k) ? 'On' : 'Off', stay: true, fn: () => { setPref({ [k]: !sounds(k) }); } })),
     ]);
   }
   /** Something to read, as long as it takes. */
   function reading(title, text) { const o = layer('mid', title, `<div class="bread"><h2>${esc(title)}</h2><div class="btxt">${esc(text)}</div><div data-lane="r"><button class="bf bbtn" tabindex="-1" data-act="close" data-id="r/x">Close</button></div></div>`, { key(d) { const t = q('.btxt', o.el); if (d === 'up' || d === 'down') { const g = glides.get(t); glide(t, 'scrollTop', (g ? g.to : t.scrollTop) + (d === 'down' ? 1 : -1) * t.clientHeight * 0.4); } return true; } }); return o; }
   function viewer(g, n) {
     const more = L.more.get(g.key) || {}, l = [...(g.sys && g.media.video ? [{ v: g.media.video }] : []), ...(g.sys ? g.media.shots.map((u) => ({ big: u, small: u })) : (more.shots || []).slice(0, 16))];
-    const show = (i) => { n = Math.max(0, Math.min(l.length - 1, i)); const x = l[n]; o.el.innerHTML = `${x.v ? `<video src="${esc(x.v)}" autoplay loop playsinline ${sounds() ? '' : 'muted'}></video>` : `<img src="${esc(x.big)}" alt="" style="background-image:url('${esc(x.small)}')"${g.sys ? ' class="old"' : ''}>`}<p>${n + 1} of ${l.length}</p>`; };
+    const show = (i) => { n = Math.max(0, Math.min(l.length - 1, i)); const x = l[n]; o.el.innerHTML = `${x.v ? `<video src="${esc(x.v)}" autoplay loop playsinline ${sounds('sndVid') ? '' : 'muted'}></video>` : `<img src="${esc(x.big)}" alt="" style="background-image:url('${esc(x.small)}')"${g.sys ? ' class="old"' : ''}>`}<p>${n + 1} of ${l.length}</p>`; };
     const o = layer('view', 'Pictures of ' + g.name, '', { key(d) { const to = n + (d === 'right' ? 1 : d === 'left' ? -1 : 0); if (to === n) return true; if (!l[to]) tone('no'); else { tone('move'); show(to); if (cur !== was && was && was.isConnected) { const b = byId(top(), l[to].v ? 'p/v' : `p/${to - (l[0].v ? 1 : 0)}`); if (b) was = b; } } return true; } }); show(n);
   }
   let leftAt = 0;
@@ -653,5 +654,5 @@
     if (V.cur === 'lib') renderLib(); if (f && f.isConnected && f !== document.body) f.focus({ preventScroll: true }); watch();
   }
   addEventListener('keydown', key, true); addEventListener('keyup', key, true); addEventListener('resize', resized); addEventListener('blur', away); addEventListener('focus', here);
-  window.Big = { open, close, changed: () => { ready = true; changed(); }, get on() { return on; } };
+  window.Big = { open, close, sounds, changed: () => { ready = true; changed(); }, get on() { return on; } };
 })();

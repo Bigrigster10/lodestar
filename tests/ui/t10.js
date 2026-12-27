@@ -124,7 +124,7 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
 
     // settings
     await p.click('#gear'); await p.waitForTimeout(450);
-    ok(await p.isVisible('#setv') && await p.locator('.set-nav [data-goto]').count() === 9 && await p.evaluate(() => document.getElementById('gear').classList.contains('on')), T + ' settings open with a list of sections');
+    ok(await p.isVisible('#setv') && await p.locator('.set-nav [data-goto]').count() === 10 && await p.evaluate(() => document.getElementById('gear').classList.contains('on')), T + ' settings open with a list of sections');
     ok(await p.locator('#s_acct option').count() === 2, T + ' Steam account picker lists both accounts');
     await p.selectOption('#s_acct', '22202'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => window.__adder.calls.some((c) => c[0] === 'account' && c[1] === '22202')), T + ' choosing another account');

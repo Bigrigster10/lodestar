@@ -138,6 +138,15 @@ const call = async (n, ...a) => { const r = await H[n](...a); if (r && r.ok === 
   // RA unlock while focused: no overlay (app celebrates itself)
   await call('prefs-set', { notifyStyle: 'both' }); wins[0].focused = true; wins[0].visible = true;
   await call('test-overlay'); ok(ov.shown === 2, 'Test popup button works');
+  // sounds: one per unlock, and each kind can be off
+  const unlock = async (prefs, got) => { await call('prefs-set', prefs); await reset({}); w(process.env.APPDATA + '/GSE Saves/500/achievements.json', {}); H['set-dirs']([libd]); await sleep(150); wins[0].focused = false; notes.length = 0; ov.sends.length = 0; w(process.env.APPDATA + '/GSE Saves/500/achievements.json', got); H['set-dirs']([libd]); await sleep(200); return [ov.sends.filter((x) => x[0] === 'show').map((x) => !!x[1].sound), notes.map((n) => !!n.silent)]; };
+  const two = { A: { earned: true }, B: { earned: true } }, is = async (p, want, what) => { const r = JSON.stringify(await unlock(p, two)); ok(r === JSON.stringify(want), `${what} ${r}`); };
+  await is({ notifyStyle: 'both', sound: 'chime' }, [[true], [true, true]], 'popup and Windows notifications: only the chime is heard');
+  await is({ notifyStyle: 'both', sound: 'none' }, [[false], [true, true]], 'with the sound off, neither makes one');
+  await is({ notifyStyle: 'windows', sound: 'chime' }, [[], [false, true]], 'only Windows notifications: two at once, one sound');
+  await is({ notifyStyle: 'windows', sound: 'none' }, [[], [true, true]], 'and none with the sound off');
+  await is({ notifyStyle: 'windows', sound: 'chime', sndWin: false }, [[], [false, true]], 'the switch for other notifications leaves achievements alone');
+  await call('prefs-set', { notifyStyle: 'both' }); wins[0].focused = true;
   // export
   saveTo = path.join(tmp, 'out.csv'); const out = await call('export', 'csv');
   const csv = fs.readFileSync(out, 'utf8');

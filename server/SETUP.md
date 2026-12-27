@@ -107,7 +107,8 @@ The "Get Lodestar" button on Discord links to your server address, so set `COMMU
 
 ## 4. Connect Lodestar
 
-- **To try it now:** open Lodestar, go to the Social tab, paste your server address, press Save, then
+- **To try it now:** the Social tab only shows when Lodestar knows a server. Quit Lodestar, run
+  `setx LODESTAR_COMMUNITY https://YOUR-ADDRESS` in a terminal, open Lodestar again, go to the Social tab and
   Sign in with Steam.
 - **For the version you release:** open `main.js`, find `const COMMUNITY_URL = '';` near the community
   section, put your address between the quotes, and build again (`build.bat`). Everyone who downloads

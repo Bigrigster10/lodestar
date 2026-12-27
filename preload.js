@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('api', {
   openFolder: inv('open-folder'),
   gamePlace: inv('game-place'),
   steamWishes: inv('steam-wishes'),
+  achTexts: inv('ach-texts'),
   localForget: inv('local-forget'),
   provStatus: inv('prov-status'),
   provConnect: inv('prov-connect'),

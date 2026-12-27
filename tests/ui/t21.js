@@ -30,6 +30,13 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   ok(/Halo/.test(await text('#lhome')), 'the first game replaces the message');
   await p.evaluate(() => { L.q = 'zzz'; renderLib(); }); ok(/No games match/.test(await text('#lhome')) && !/empty/.test(await text('#lhome')), 'a search that finds nothing still says no games match');
 
+  // no community server yet: no Social tab, and nobody who had it open last time ends up there
+  await p.evaluate(() => { go('ach'); localStorage.setItem('mode', 'social'); }); await p.reload(); await p.waitForTimeout(1200); await p.evaluate(() => go('ach')); await p.waitForTimeout(400);
+  const tabs = await p.evaluate(() => { const bs = [...document.querySelectorAll('#tabs button')].filter((b) => b.offsetWidth), on = document.querySelector('#tabs button.on'), l = document.querySelector('#tabs button[data-m=home]').getBoundingClientRect(), r = document.querySelector('#tabs button[data-m=epic]').getBoundingClientRect(), box = document.querySelector('#tabs').getBoundingClientRect(); return { names: bs.map((b) => b.dataset.m), on: on && on.dataset.m, mode: S.mode, pill: document.querySelector('#tabpill').offsetWidth, home: l.width, gap: Math.round(box.right - r.right) }; });
+  ok(!tabs.names.includes('social') && tabs.names.length === 9, 'without a server there is no Social tab ' + JSON.stringify(tabs));
+  ok(tabs.mode === 'home' && tabs.on === 'home' && Math.abs(tabs.pill - tabs.home) < 2, 'who had it open last time sees all their games');
+  ok(tabs.gap < 12, 'and the tabs leave no hole');
+  if (process.env.SAVE_PICS) await p.screenshot({ path: require('path').join(process.env.SAVE_PICS, 'nosocial.png') });
   await p.evaluate(async () => { go('ach'); await setMode('social'); }); await p.waitForTimeout(400);
   const s = await text('#main');
   ok(/Leaderboards aren't open yet/.test(s) && !/SETUP\.md/.test(s), 'Social says leaderboards are not open yet, without talking about server files: ' + JSON.stringify(s.slice(0, 200)));
