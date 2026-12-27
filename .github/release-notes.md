@@ -1,14 +1,13 @@
 Lodestar for Windows 10 and 11.
 
-**New in 3.2.0**
+**New in 3.3.0**
 
-- **What an achievement asks for:** read the full description, hidden achievements included, once you choose to see them.
-- **Your plan:** mark games as Playing now, Up next, Finished or Not for me, put Up next in your own order, and keep notes on a game.
-- **Screenshots:** the pictures Steam, Xbox Game Bar, NVIDIA and AMD saved of your games, in one place.
-- **Storage:** how full your drives are, which games take the most room, and which ones you never play.
-- **A switch for every sound,** or only the one for an unlocked achievement.
-- **Achievement names without connecting Steam,** for many games.
-- **Fixed:** a game you move with Change location keeps its collections and player count.
+- **Series knows what your Library knows:** installed games from anywhere on your PC, games you have but didn't install, and how long you played. Most missing covers now come from SteamGridDB, if you connected it.
+- **Switch games:** Lodestar finds Citron and similar emulators, and shows the games you have for them in your Library.
+- **Old games:** DOS games are found and start through DOSBox, if you have it. Games that only have a .bat file are found, too.
+- **Your plan:** drag games to any section, and search all your games there.
+- **175 badges** in eight tiers.
+- **Fixed:** drop-down lists that were white on white, games that Series mixed up (like Need for Speed Payback and Most Wanted), and empty covers on the home menu.
 
 **What Lodestar does**
 
@@ -20,4 +19,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.2.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.3.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
