@@ -64,6 +64,10 @@ eq(show(all([{ ...gog, name: 'Twice' }, { ...gog, how: 'ea', on: 'ea', name: 'Tw
 const APPS = 'C:\\Program Files\\WindowsApps';
 r = all([store('Pinball', 'Maker.Pinball_abcdefgh12345', APPS + '\\Maker.Pinball_1.2.0.0_x64__abcdefgh12345')]);
 eq([show(r), r.games[0].dir, r.games[0].store, r.games[0].on], [[['Pinball', APPS + '\\Maker.Pinball_abcdefgh12345']], APPS + '\\Maker.Pinball_1.2.0.0_x64__abcdefgh12345', 'Maker.Pinball_abcdefgh12345!App', 'store'], 'it keeps its place in your library when it is updated');
+{ const e = { how: 'epic', on: 'epic', id: '5', name: 'Ball Cars', dir: 'E:\\Games\\ballcars', exe: 'E:\\Games\\ballcars\\g.exe', args: '', cwd: '', run: 'n:i:a' }, own = (o) => ({ how: 'steam', name: 'Ball Cars', exe: e.exe, args: '', cwd: '', last: 0, art: {}, ...o });
+  const runs = (...l) => decide(l, { roots: ['C:\\', 'E:\\'] }).games.map((g) => g.run || '').join();
+  ok(runs(e) === 'n:i:a' && runs(own(), e) === 'n:i:a', "Epic's launcher starts its games, also those you added to Steam");
+  ok(runs(own({ args: '-mods' }), e) === '', 'unless you start it with options of your own'); }
 const fish = { how: 'xbox', on: 'xbox', id: '77', name: 'Big Fish', dir: 'D:\\XboxGames\\Big Fish\\Content', store: 'Big.Fish_8wekyb3d8bbwe!Game' };
 r = all([store('Fishy', 'big.fish_8wekyb3d8bbwe', APPS + '\\Big.Fish_1.0_x64__8wekyb3d8bbwe'), fish]);
 eq([show(r), r.games[0].on, r.games[0].id, r.games[0].dir], [[['Fishy', 'D:\\XboxGames\\Big Fish']], 'xbox', '77', 'D:\\XboxGames\\Big Fish\\Content'], 'from the Xbox app and your shortcut: one game');

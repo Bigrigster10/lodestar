@@ -235,6 +235,8 @@ adds up the time.
   Profile, Privacy Settings).
 - Games you played without owning them, such as on a free weekend, keep their achievements here too.
 - Games you marked as private in Steam don't show up in Lodestar, and neither do copies of them that it finds on this PC.
+- The first start shows **Connect your games**, a list of every account you can connect. It's also on the home menu, on the
+  Library page while Steam is missing, and in Settings, Your library. Steam fills in the account that's signed in on this PC.
 - Connecting Steam also syncs your games in the background (about twice a day), so the All tab and history
   include them. "Sync now" is in Settings.
 - If a local game has the same App ID as one on your Steam account, achievements earned in either
@@ -263,6 +265,8 @@ Games you added to Steam have the cover and banner here that they have there, wi
 ## What the All tab shows
 Every game you have, installed or not, played or not:
 - **Steam:** your own games and your Steam family's.
+- **Epic's games start through its launcher**, so an update that's due comes first. If you move one to another place in the
+  launcher, Lodestar finds it there, with your name for it and your playtime.
 - **Epic:** every game the Epic launcher on this PC lists, even if you haven't connected Epic. Connect it to see
   achievements. You can leave the launcher's games out in Settings, then Your library.
 - **GOG:** every game on your public profile.

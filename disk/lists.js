@@ -162,14 +162,35 @@ async function ea(pc) {
 
 async function epic(pc) {
   if (pc && pc.none) return [];
-  const dir = path.join(process.env.PROGRAMDATA || 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests'), games = [];
+  const dir = path.join(process.env.PROGRAMDATA || 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests'), { games, apps } = await epicNew();
   for (const n of (await fs.readdir(dir).catch(() => [])).filter((x) => /\.item$/i.test(x)).sort()) {
     const m = await json(path.join(dir, n)), home = m && tidy(m.InstallLocation);
     const kinds = (m && Array.isArray(m.AppCategories) && m.AppCategories) || ['games'];
-    if (!home || m.bIsIncompleteInstall || !kinds.includes('games') || kinds.includes('addons') || (m.MainGameAppName && m.MainGameAppName !== m.AppName)) continue;
-    games.push({ how: 'epic', on: 'epic', id: text(m.CatalogNamespace), name: text(m.DisplayName), dir: home, exe: text(m.LaunchExecutable) ? path.join(home, text(m.LaunchExecutable)) : '', args: text(m.LaunchCommand), cwd: '' });
+    if (!home || m.bIsIncompleteInstall || !kinds.includes('games') || kinds.includes('addons') || (m.MainGameAppName && m.MainGameAppName !== m.AppName) || apps.has(text(m.AppName))) continue;
+    games.push({ how: 'epic', on: 'epic', id: text(m.CatalogNamespace), name: text(m.DisplayName), dir: home, exe: text(m.LaunchExecutable) ? path.join(home, text(m.LaunchExecutable)) : '', args: text(m.LaunchCommand), cwd: '', ...epicRun(m.CatalogNamespace, m.CatalogItemId, m.AppName) });
   }
   return games;
+}
+/** What Epic's launcher starts a game by, the way its own desktop shortcuts do. It updates the game first when that's due. */
+const epicRun = (...ids) => (ids.every((x) => /^[\w.-]+$/.test(text(x))) ? { run: ids.map(text).join(':') } : {});
+/** The new launcher writes a line for whatever happens to a game: installed, updated, moved, taken off. The last one counts. */
+const epicBase = () => path.join(process.env.LOCALAPPDATA || '', 'com.epicgames.eglv2'), epicJournal = () => path.join(epicBase(), 'installations.jsonl');
+async function epicNew() {
+  const now = new Map(), games = [], apps = new Set();
+  for (const l of (await fs.readFile(epicJournal(), 'utf8').catch(() => '')).split('\n')) {
+    let x; try { x = JSON.parse(l); } catch { continue; }   // empty, or just being written
+    if (!x || !x.installationId) continue;
+    if (x.deleted) now.delete(x.installationId); else now.set(x.installationId, x);
+  }
+  if (!now.size) return { games, apps };
+  const titles = ((await json(path.join(epicBase(), 'cache', 'prod', 'catalog-cache.json'))) || {}).items || {};
+  for (const x of now.values()) {
+    apps.add(text(x.artifactId));
+    const home = tidy(x.dir), exe = text(x.launchExecutable), it = (titles[x.itemId] || {}).item, kinds = it ? (it.categories || []).map((k) => String(k && k.path)) : ['games'];
+    if (!home || !exe || x.parentInstallationId || !kinds.includes('games') || kinds.includes('addons') || (!x.complete && x.pendingVersion === x.version)) continue;   // the last: its first download isn't done
+    games.push({ how: 'epic', on: 'epic', id: text(x.namespace), name: text(it && it.title), dir: home, exe: path.join(home, exe), args: text(x.launchCommand), cwd: '', ...epicRun(x.namespace, x.itemId, x.artifactId) });
+  }
+  return { games, apps };
 }
 
 async function xbox(pc) {
@@ -224,7 +245,7 @@ async function pcGames() {
   const quietly = (p, none) => p.catch(() => none);
   const [mine, list, ...rest] = await Promise.all([quietly(shortcuts(storeFolders(pc)), { games: [], files: [] }), quietly(listed(pc), { games: [], ubisoft: new Map() }),
     quietly(gog(pc), []), quietly(ea(pc), []), quietly(epic(pc), []), quietly(xbox(pc), [])]);
-  return { games: [...mine.games, ...rest.flat(), ...await quietly(ubisoft(pc, list.ubisoft), []), ...list.games], files: mine.files, roots: await quietly(localDrives(pc), []) };
+  return { games: [...mine.games, ...rest.flat(), ...await quietly(ubisoft(pc, list.ubisoft), []), ...list.games], files: [...mine.files, ...(!(pc && pc.none) && await fs.access(epicJournal()).then(() => true, () => false) ? [epicJournal()] : [])], roots: await quietly(localDrives(pc), []) };
 }
 
 module.exports = { pcGames };

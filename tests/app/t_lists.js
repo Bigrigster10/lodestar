@@ -62,7 +62,7 @@ const { pcGames } = require('../../disk/lists');
   // ---- the launchers
   await writeShortcuts(steamDir, '22', []); await writeShortcuts(steamDir, '11', []);
   const manifest = (n, o) => w(at('pd', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests', n + '.item'), { FormatVersion: 0, bIsIncompleteInstall: false, AppCategories: ['public', 'games', 'applications'], ...o });
-  manifest('A', { DisplayName: 'Sail Away', InstallLocation: 'D:\\Epic Games\\SailAway', LaunchExecutable: 'Sail/Sail.exe', LaunchCommand: '-epic', CatalogNamespace: 'a'.repeat(32), AppName: 'sail', MainGameAppName: 'sail' });
+  manifest('A', { DisplayName: 'Sail Away', InstallLocation: 'D:\\Epic Games\\SailAway', LaunchExecutable: 'Sail/Sail.exe', LaunchCommand: '-epic', CatalogNamespace: 'a'.repeat(32), CatalogItemId: 'b'.repeat(32), AppName: 'sail', MainGameAppName: 'sail' });
   manifest('B', { DisplayName: 'Sail Away Extra Boats', InstallLocation: 'D:\\Epic Games\\SailAway', LaunchExecutable: '', CatalogNamespace: 'a'.repeat(32), AppName: 'boats', MainGameAppName: 'sail' });
   manifest('C', { DisplayName: 'Unreal Engine', InstallLocation: 'D:\\Epic Games\\UE_5.3', LaunchExecutable: 'x.exe', CatalogNamespace: 'ue', AppCategories: ['public', 'engines'], AppName: 'UE_5.3' });
   manifest('D', { DisplayName: 'Half Downloaded', InstallLocation: 'D:\\Epic Games\\Half', LaunchExecutable: 'h.exe', CatalogNamespace: 'c'.repeat(32), AppName: 'half', MainGameAppName: 'half', bIsIncompleteInstall: true });
@@ -85,9 +85,26 @@ const { pcGames } = require('../../disk/lists');
   ok(by('Space & Time').dir === 'D:\\Amazon Games\\Library\\Space & Time' && by('Space & Time').on === 'amazon', 'Amazon');
   ok(by('Valor').dir === 'C:\\Riot Games\\Valor\\live' && by('Valor').on === 'riot' && by('Over There').on === 'battlenet', 'Riot and Battle.net');
   ok(!by('Paint Program'), "programs that don't come from a games launcher stay out");
-  eq(by('Sail Away'), { how: 'epic', on: 'epic', id: 'a'.repeat(32), name: 'Sail Away', dir: 'D:\\Epic Games\\SailAway', exe: 'D:\\Epic Games\\SailAway\\Sail\\Sail.exe', args: '-epic', cwd: '' }, 'Epic: with the id its library uses');
+  eq(by('Sail Away'), { how: 'epic', on: 'epic', id: 'a'.repeat(32), name: 'Sail Away', dir: 'D:\\Epic Games\\SailAway', exe: 'D:\\Epic Games\\SailAway\\Sail\\Sail.exe', args: '-epic', cwd: '', run: `${'a'.repeat(32)}:${'b'.repeat(32)}:sail` }, 'Epic: with the id its library uses, and what its launcher starts it by');
   ok(!by('Sail Away Extra Boats') && !by('Unreal Engine') && !by('Half Downloaded'), 'without extras, engines and downloads that are still running');
   eq(by('Big Fish'), { how: 'xbox', on: 'xbox', id: String(0x7f1d2c3b), name: 'Big Fish', dir: 'D:\\XboxGames\\Big Fish\\Content', store: 'Big.Fish_8wekyb3d8bbwe!Game' }, "Xbox: with the number your profile uses, and what starts it");
+
+  // ---- Epic's new launcher keeps another list: one line for whatever happened, and the last one about a game counts
+  const v2 = at('la', 'com.epicgames.eglv2'), N = 'c'.repeat(32), line = (id, o) => JSON.stringify({ installationId: id, complete: true, namespace: N, itemId: 'i' + id, artifactId: 'app' + id, version: '1', launchCommand: '', launchExecutable: 'bin/g.exe', ...o });
+  process.env.LOCALAPPDATA = at('la');
+  const item = (title, cats = ['games', 'applications'], main = null) => ({ item: { title, categories: cats.map((p) => ({ path: p })), mainGameItem: main } });
+  w(path.join(v2, 'cache', 'prod', 'catalog-cache.json'), { items: { i1: item('Ball Cars'), i2: item('Ball Cars Hats', ['addons']), i3: item('Paint Tool', ['software']), i4: item('Never Finished'), i5: item('Being Updated'), i6: item('Taken Off'), i8: item('Still In The Old List') } });
+  const journal = path.join(v2, 'installations.jsonl');
+  fs.writeFileSync(journal, [JSON.stringify({ version: 1, entries: 3 }), line('1', { dir: 'C:\\Epic\\ballcars' }), line('2', { dir: 'C:\\Epic\\ballcars', parentInstallationId: '1', launchExecutable: '' }), line('3', { dir: 'C:\\Epic\\paint' }),
+    line('4', { dir: 'C:\\Epic\\never', complete: false, pendingVersion: '1' }), line('5', { dir: 'C:\\Epic\\updating', complete: false, pendingVersion: '2', launchCommand: '-x' }), line('6', { dir: 'C:\\Epic\\off' }), line('7', { dir: 'C:\\Epic\\No Title Known' }),
+    line('8', { dir: 'C:\\Epic\\Sail', artifactId: 'sail' }), line('1', { dir: 'E:\\Games\\ballcars' }), JSON.stringify({ installationId: '6', deleted: true }), '{"installationId":"1","dir":"half a li'].join('\n'));
+  r = await pcGames();
+  eq(by('Ball Cars'), { how: 'epic', on: 'epic', id: N, name: 'Ball Cars', dir: 'E:\\Games\\ballcars', exe: 'E:\\Games\\ballcars\\bin\\g.exe', args: '', cwd: '', run: `${N}:i1:app1` }, "Epic's new launcher: a game you moved is where it is now");
+  ok(!by('Ball Cars Hats') && !by('Paint Tool') && !by('Never Finished') && !by('Taken Off'), 'without extras, programs, what never finished downloading and what you took off');
+  ok(by('Being Updated') && by('Being Updated').args === '-x', 'a game stays while it is being updated');
+  ok(r.games.some((g) => g.dir === 'C:\\Epic\\No Title Known' && !g.name), 'one without a known title goes by its folder');
+  ok(!by('Sail Away') && by('Still In The Old List'), 'and what both lists have is taken from the new one');
+  ok(r.files.includes(journal), 'and Lodestar notices when it changes');
 
   // ---- Steam on a drive that isn't answering
   const there = at('drive', 'Steam');

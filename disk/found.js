@@ -38,7 +38,7 @@ const nameOf = (r) => (r.guess && r.in && r.in.name) || r.name;   // named after
 function view(r) {
   const i = r.in || {}, on = r.on && r.on !== 'store' ? r.on : i.on || r.on || '', from = r.exe ? r : i;
   return { root: r.root, name: nameOf(r), how: r.how, on, id: r.on === on && r.id ? r.id : (i.on === on && i.id) || '', exe: from.exe || '', args: from.args || '', cwd: from.cwd || '',
-    store: r.store || '', dir: r.dir || '', only: !!r.only, last: r.last || 0, art: r.art || {}, exes: i.exes || (r.exe ? [low(path.basename(r.exe))] : []), emu: i.emu || null, was: r.was || [],
+    store: r.store || '', run: r.run || '', dir: r.dir || '', only: !!r.only, last: r.last || 0, art: r.art || {}, exes: i.exes || (r.exe ? [low(path.basename(r.exe))] : []), emu: i.emu || null, was: r.was || [],
     unread: !r.only && !r.read && !(r.hung > 1) };
 }
 
@@ -217,6 +217,8 @@ function finder({ file, off = () => ({}), busy = () => false, onNews = () => {},
       const k = low(r.root), exe = programOf(r);
       if (moved.has(r)) continue;
       if (awayOf(r.root)) { next.set(k, r); continue; }
+      // Its launcher moved it, and left something behind
+      if (r.on === 'epic' && r.id && exe && !there(exe) && is.games.some((g) => g.on === 'epic' && g.id === r.id && low(path.basename(g.exe)) === low(path.basename(exe)))) continue;
       // You hid it, or it was never a game
       if (is.out.some((x) => /^(hidden|tool|emulator|shared|file)$/.test(x.why) && x.where && ((exe && low(x.where) === low(exe)) || (x.why === 'hidden' && inside(r.root, x.where))))) continue;
       if (r.how === 'folder' && is.games.some((g) => nested(g.root, r.root))) continue;

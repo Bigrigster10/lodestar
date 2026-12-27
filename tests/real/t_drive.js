@@ -16,7 +16,7 @@ const REAL = process.argv[2], PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcS
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-drive-')), drive = path.join(base, 'drive'), flag = path.join(base, 'silent'), data = path.join(base, 'data');
   const folder = REAL || path.join(drive, 'Games'), letter = REAL ? REAL.slice(0, 2).toUpperCase() : 'Q:';
   fs.mkdirSync(data);
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, adderMotion: true, toldTray: true, prefs: { startIn: 'achievements', motion: 'reduced' } }));
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, adderMotion: true, toldTray: true, prefs: { connectSeen: true, startIn: 'achievements', motion: 'reduced' } }));
   if (!REAL) {
     const w = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof c === 'object' && !Buffer.isBuffer(c) ? JSON.stringify(c) : c); };
     const g = path.join(folder, 'Alpha Quest');

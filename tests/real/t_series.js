@@ -5,7 +5,7 @@ const packSource = require('./pack.js'), H = require('../adder/helpers.js');
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
 (async () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-series-')), data = path.join(base, 'data'), games = path.join(base, 'Games');
-  fs.mkdirSync(data); fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ toldTray: true, prefs: { startIn: 'hub' } }));
+  fs.mkdirSync(data); fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ toldTray: true, prefs: { connectSeen: true, startIn: 'hub' } }));
   fs.mkdirSync(path.join(games, 'SNES'), { recursive: true }); fs.writeFileSync(path.join(games, 'SNES', 'Mortal Kombat II (USA).sfc'), Buffer.alloc(1024));
   for (let i = 0; i < 210; i++) fs.writeFileSync(path.join(games, 'SNES', `Homebrew ${i}.sfc`), 'x');   // it tells its progress every 200 game files
   const steamDir = H.makeSteam(base, { 2039000011: 'Nova' });

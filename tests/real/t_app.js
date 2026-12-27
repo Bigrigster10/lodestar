@@ -21,7 +21,7 @@ const NAMES_IN = (t) => NAMES.every((n) => t.includes(n));
   const data = path.join(base, 'data');
   fs.mkdirSync(data);
   const look = process.argv[2] || 'galaxy';
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, toldTray: true, prefs: { theme: look, startIn: 'hub', jumpKey: 'Control+Alt+Shift+F11' } }));
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, toldTray: true, prefs: { connectSeen: true, theme: look, startIn: 'hub', jumpKey: 'Control+Alt+Shift+F11' } }));
   const login = '"users"\n{\n\t"76561199999265739"\n\t{\n\t\t"AccountName"\t\t"nova_main"\n\t\t"PersonaName"\t\t"Nova"\n\t\t"MostRecent"\t\t"1"\n\t\t"timestamp"\t\t"1796875940"\n\t}\n\t"76561197960287930"\n\t{\n\t\t"AccountName"\t\t"couch"\n\t\t"PersonaName"\t\t"Couch Co-op"\n\t\t"timestamp"\t\t"1790000000"\n\t}\n}\n';
   const steamDir = H.makeSteam(base, { 2039000011: 'Nova', 22202: 'Couch Co-op' }, login);
   const games = path.join(base, 'Games');

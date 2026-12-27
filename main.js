@@ -3017,8 +3017,8 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
-handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
+const PREF_KEYS = ['connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- the Store page: see disk/shops.js. Asked only while the page is open. ---------- */
 const shops = shopList({
   file: () => path.join(app.getPath('userData'), 'store.json'), may: () => lookups(), country: () => (app.getLocaleCountryCode ? app.getLocaleCountryCode() : 'US'),
@@ -3537,6 +3537,8 @@ async function playGame(spec, repick) {
   // A found game starts the way Steam or its launcher starts it. Only a program you picked yourself counts more.
   const f = !exe && !repick && foundFor(root);
   if (f && f.store) { await run(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), `shell:AppsFolder\\${f.store}`); return true; }
+  // Epic's games don't start by themselves when an update is due. Through its launcher they get that first.
+  if (f && f.run) { try { await shell.openExternal(`com.epicgames.launcher://apps/${f.run.split(':').map(encodeURIComponent).join('%3A')}?action=launch&silent=true`); return 'epic'; } catch { /* there's no launcher: maybe it starts all the same */ } }
   if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await run(f.exe, f.args, f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }
   if (!exe && !repick) exe = bestExe(root);
   if (!exe) {

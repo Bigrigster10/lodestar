@@ -1,0 +1,27 @@
+/* Connect your games (connect.js) */
+.mbox.cnbox{width:min(640px,92vw);padding:24px 30px 18px}
+.mbox.cnbox h2{font-size:24px}
+.cnlede{margin-top:4px;color:var(--dim);font-size:14px;line-height:1.55}
+.cnlist{margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.cnlist li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;padding:11px 0;border-bottom:1px solid var(--line)}
+.cnlist b{display:block;font-size:15px}
+.cnlist span{display:block;margin-top:2px;color:var(--dim);font-size:13px;line-height:1.45}
+.cnlist em{display:block;margin-top:3px;color:var(--gold1);font-size:13px;font-style:normal}
+.cnlist strong{display:inline-flex;align-items:center;gap:6px;color:var(--gold1);font-size:13.5px}
+.cnlist strong svg{width:16px;height:16px}
+.cnlist .pick{min-width:104px;text-align:center}
+.cnend{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:14px}
+.cnend p{color:var(--dim);font-size:13px}
+.cnback{display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;background:none;color:var(--dim);font-size:13.5px}
+.cnback:hover{color:var(--text)}
+.cnback svg{width:16px;height:16px}
+.form.cnform{max-width:none;margin:10px 0 0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;animation:none}
+.cnstrip{display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:14px 16px 14px 18px;border:1px solid var(--line2);border-radius:var(--r2);background:var(--glass)}
+.cnstrip span{flex:1}
+.cnstrip b{display:block;font-size:15px}
+.cnstrip small{display:block;margin-top:2px;color:var(--dim);font-size:13px;line-height:1.45}
+.cnx{width:30px;height:30px;border:0;border-radius:var(--r4);background:none;color:var(--dim);font-size:20px;line-height:1}
+.cnx:hover{color:var(--text)}
+.hub-foot #hub-connect{padding:7px 14px;border:1px solid var(--line2);border-radius:var(--r3);color:var(--text);text-decoration:none}
+.hub-foot #hub-connect:hover{border-color:var(--gold2)}
+@media (max-width:620px){.cnlist li{grid-template-columns:1fr}.cnstrip{flex-wrap:wrap}}

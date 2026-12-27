@@ -16,7 +16,7 @@ const STARTS = [   // theme, start screen, the screen it should open on, and whe
   for (const [i, [theme, startIn, view, tray]] of STARTS.entries()) {
     const data = path.join(base, 'data' + i), log = path.join(data, 'open.json');
     fs.mkdirSync(data);
-    fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, adderMotion: true, toldTray: true, prefs: { theme, startIn, motion: 'full' } }));
+    fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, adderMotion: true, toldTray: true, prefs: { connectSeen: true, theme, startIn, motion: 'full' } }));
     const env = { ...process.env, ...require('./home')(data), LODESTAR_OPEN_LOG: log, LODESTAR_DATA_DIR: data, LODESTAR_STEAM_DIR: path.join(data, 'no-steam'), LODESTAR_FAKE_STEAM: 'stopped',
       LODESTAR_LEGACY_ADDER_CONFIG: path.join(data, 'none.json'), AM_SYNC_DELAY: '999999999', LODESTAR_COMMUNITY: '', LODESTAR_DISCORD_ID: '' };
     delete env.ELECTRON_RUN_AS_NODE;

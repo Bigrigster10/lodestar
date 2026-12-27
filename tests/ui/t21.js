@@ -17,10 +17,10 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   await lib(); await p.waitForTimeout(300);
   ok(/Your library is empty/.test(await text('#lhome')) && !/No games match/.test(await text('#libv')), 'the empty Library says so, and not that nothing matches: ' + JSON.stringify(await text('#lhome')));
   ok(!(await p.$('#lsortsel')), 'with nothing to sort');
-  ok(await p.evaluate(() => [...document.querySelectorAll('#lhome button')].map((x) => x.textContent).join() === 'Add game folders,Connect Steam'), 'and two ways on');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#lhome button')].map((x) => x.textContent).join() === 'Connect accounts,Add game folders'), 'and two ways on');
   if (await p.$('#l_local')) {
     await p.click('#l_local'); ok(await p.evaluate(() => document.body.dataset.view === 'ach' && S.mode === 'local'), 'Add game folders opens the Local tab');
-    await lib(); await p.click('#l_steam'); await p.waitForTimeout(200); ok(await p.evaluate(() => document.body.dataset.view === 'ach' && S.mode === 'steam'), 'Connect Steam opens the Steam tab');
+    await lib(); await p.click('#l_steam'); await p.waitForTimeout(200); ok(await p.isVisible('.cnlist'), 'Connect accounts opens the list of them'); await p.keyboard.press('Escape');
   } else ok(false, 'the buttons work');
   await p.evaluate(() => { window.__st = S.found.state; S.found.state = { ...(S.found.state || {}), on: true, busy: true, step: 'folders', at: 0 }; }); await lib();
   ok(!(await p.evaluate(() => pcLooking())) || /Looking for the games on this PC/.test(await text('#lhome')), 'while it is still looking, it says that instead');

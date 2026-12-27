@@ -1539,6 +1539,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="year.css">
 <link rel="stylesheet" href="night.css">
+<link rel="stylesheet" href="connect.css">
 </head>
 <body>
 <canvas id="sky-static" aria-hidden="true"></canvas>
@@ -1631,6 +1632,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="store.js"></script>
 <script src="year.js"></script>
 <script src="night.js"></script>
+<script src="connect.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2574,17 +2576,17 @@ async function loadGame(id, key, silent) {
   if (S.mode === id && r.sel === key && !S.settings) renderAll();
 }
 
-async function connect(id) {
-  const P = PROV[id], r = R[id], vals = {};
-  for (const n of P.names) vals[n] = $('f_' + n).value.trim();
-  const msg = $('formmsg'), btn = $('go');
+async function connect(id, box) {   // box: where its form is
+  const P = PROV[id], r = R[id], vals = {}, at = (s) => box.querySelector(s);
+  for (const n of P.names) vals[n] = at('#f_' + n).value.trim();
+  const msg = at('#formmsg'), btn = at('#go');
   if (P.names.some((n) => !vals[n])) { msg.textContent = 'Fill in every field.'; return; }
-  if (P.ack && !$('f_ack').checked) { msg.textContent = 'Tick the box to confirm you understand the warning.'; return; }
+  if (P.ack && !at('#f_ack').checked) { msg.textContent = 'Tick the box to confirm you understand the warning.'; return; }
   btn.disabled = true; btn.textContent = 'Connecting…'; msg.textContent = '';
   try {
     const d = await call(window.api.provConnect(id, vals));
     Object.assign(r, fresh(), { checked: true, connected: true, label: d.label, note: d.note || '', games: d.games, at: Date.now() });
-    afterGames(id);
+    afterGames(id); Connect.done(id);
   } catch (e) { msg.textContent = e.message; btn.disabled = false; btn.textContent = 'Connect'; }
 }
 async function disconnect(id) {
@@ -3047,21 +3049,28 @@ function renderMain() {
 }
 
 function renderConnect(id) {
-  const P = PROV[id], want = R[id].sel && libEntry(id + ':' + R[id].sel);
+  const want = R[id].sel && libEntry(id + ':' + R[id].sel);
   S.viewKey = null;
-  $('main').innerHTML = `<div class="form">
-    <h2>Connect ${esc(P.title)}</h2>
+  $('main').innerHTML = `<div class="form">${connectForm(id, want)}</div>`;
+  wireConnect(id, $('main'));
+}
+/** What it takes to connect an account: here, and in the window with all of them (connect.js). */
+function connectForm(id, want) {
+  const P = PROV[id];
+  return `<h2>Connect ${esc(P.title)}</h2>
     ${want ? `<p><b>Connect ${esc(SRC_FULL[id])} to see what you can unlock in ${esc(want.name)}.</b></p>` : ''}
     <p>${P.intro}</p>
     ${P.warn || ''}
     ${P.form}
     <div class="err" id="formmsg"></div>
-    <div><button class="pick" id="go">Connect</button></div>
-  </div>`;
-  $('go').onclick = () => connect(id);
-  document.querySelectorAll('.form input').forEach((i) => i.onkeydown = (e) => { if (e.key === 'Enter') connect(id); });
+    <div><button class="pick" id="go">Connect</button></div>`;
+}
+function wireConnect(id, box) {
+  box.querySelector('#go').onclick = () => connect(id, box);
+  box.querySelectorAll('.form input').forEach((i) => i.onkeydown = (e) => { if (e.key === 'Enter') connect(id, box); });
   bindExt();
-  if ($('epicwin')) $('epicwin').onclick = (e) => { e.preventDefault(); window.api.epicWindow(); };
+  if (id === 'steam') Connect.fill(box);
+  if (box.querySelector('#epicwin')) box.querySelector('#epicwin').onclick = (e) => { e.preventDefault(); window.api.epicWindow(); };
 }
 
 /* =====================================================================
@@ -3113,9 +3122,9 @@ function renderHome() {
   if (!games.length && pcLooking()) { $('main').innerHTML = loading('Looking for the games on this PC… they appear here by themselves.'); return; }
   if (!games.length) {
     $('main').innerHTML = emptyState('Your vault is empty', 'Add a folder in the Local tab, or connect Steam, RetroAchievements or GOG. Everything you unlock shows up here.',
-      '<br><div class="row" style="justify-content:center"><button class="pick inline" id="h_local">Add game folders</button><button class="pick alt inline" id="h_steam">Connect Steam</button></div>');
+      '<br><div class="row" style="justify-content:center"><button class="pick inline" id="h_steam">Connect accounts</button><button class="pick alt inline" id="h_local">Add game folders</button></div>');
     $('h_local').onclick = () => setMode('local');
-    $('h_steam').onclick = () => setMode('steam');
+    $('h_steam').onclick = () => Connect.open();
     return;
   }
   const events = [];
@@ -3376,7 +3385,7 @@ function renderDash(g0, key) {
   };
   if (play) $('play').onclick = async (e) => {
     const m = $('playmsg'); m.textContent = '';
-    try { await call(window.api.play(play, e.shiftKey)); m.textContent = 'Launching…'; } catch (err) { m.textContent = err.message; }
+    try { m.textContent = (await call(window.api.play(play, e.shiftKey))) === 'epic' ? 'Epic is starting it. An update comes first if it needs one.' : 'Launching…'; } catch (err) { m.textContent = err.message; }
   };
   if ($('gboard')) $('gboard').onclick = () => { const k = cBoardKey(key); openGameBoard(k[0], k[1], g.name); };
   if ($('share')) $('share').onclick = async () => {
@@ -3732,14 +3741,16 @@ function renderHubFoot() {
   const foot = $('hub-foot');
   if (!foot) return;
   const ask = S.prefs.motion === 'system' && sysRM.matches && document.documentElement.dataset.theme === 'galaxy';
-  const year = !ask && Year.season() && Year.enough(), now = `${ask}${year}`;
+  const year = !ask && Year.season() && Year.enough(), link = !!S.lib.rev && !Connect.any(), now = `${ask}${year}${link}`;
   if (foot.dataset.ask === now) return;
   const focused = foot.contains(document.activeElement);
   foot.dataset.ask = now;
-  foot.innerHTML = ask ? `<span>Windows has animations turned off, so the stars stand still.</span><button type="button" id="hub-wake">Turn on shooting stars</button><button type="button" id="hub-calm">Keep them still</button>`
-    : `${year ? `<button type="button" id="hub-year">Your ${Year.usual()} in games is ready</button>` : ''}<span>Press 1 to 5 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button><button type="button" id="hub-big">Big picture mode</button>`;
+  const way = link ? '<button type="button" id="hub-connect">Connect Steam, Xbox and your other accounts</button>' : '';
+  foot.innerHTML = ask ? `${way}<span>Windows has animations turned off, so the stars stand still.</span><button type="button" id="hub-wake">Turn on shooting stars</button><button type="button" id="hub-calm">Keep them still</button>`
+    : `${way}${year ? `<button type="button" id="hub-year">Your ${Year.usual()} in games is ready</button>` : ''}<span>Press 1 to 5 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button>${link ? '' : '<button type="button" id="hub-accts">Your accounts</button>'}<button type="button" id="hub-big">Big picture mode</button>`;
   if (ask) { $('hub-wake').onclick = () => setPref({ motion: 'full' }); $('hub-calm').onclick = () => setPref({ motion: 'reduced' }); }
-  else { $('hub-start').onclick = () => go('settings', { section: 'set-start' }); $('hub-big').onclick = () => Big.open(); if (year) $('hub-year').onclick = () => Year.open(); }
+  else { if (!link) $('hub-accts').onclick = () => Connect.open(); $('hub-start').onclick = () => go('settings', { section: 'set-start' }); $('hub-big').onclick = () => Big.open(); if (year) $('hub-year').onclick = () => Year.open(); }
+  if (link) $('hub-connect').onclick = () => Connect.open();
   if (focused) foot.querySelector('button').focus();
 }
 // A folder or a game's .exe dropped on the Add to Steam door goes straight to the adder.
@@ -3890,6 +3901,7 @@ function renderSettings(section) {
           <div class="srow"><div><b>Try it</b><small>Shows a sample popup in the corner you picked</small></div><span class="okmsg" id="s_okmsg"></span><button class="pick inline" id="s_test">Test popup</button></div>
         </section>
         <section class="sgroup" id="set-steam"><h2>Your library</h2>
+          <div class="srow"><div><b>Your accounts</b><small>Steam, Xbox, Epic, PlayStation, GOG and RetroAchievements. Lodestar shows the games of the ones you connect.</small></div><button class="pick alt inline" id="s_accts">Connect accounts</button></div>
           <div class="srow"><div><b>Count Steam progress on local copies</b><small>If a local game has the same App ID as one on your Steam account, achievements earned in either place count</small></div>${sw('mergeSteam', P.mergeSteam)}</div>
           <div class="srow"><div><b>Show each game once</b><small>A game you have in several places, like Steam and Xbox, is one game in your library, and its page lists your copies. Turn it off to see every copy.</small></div>${sw('oneEach', P.oneEach !== false)}</div>
           <div id="set-once"></div>
@@ -3939,6 +3951,7 @@ function renderSettings(section) {
   $('s_vol').onchange = (e) => setPref({ volume: Number(e.target.value) });
   $('s_pick').onclick = async () => { try { const f = await call(window.api.pickSound()); if (f) { S.prefs.soundFile = f; S.prefs.sound = 'custom'; renderSettings(); } } catch {} };
   $('s_test').onclick = async () => { await window.api.testOverlay(); $('s_okmsg').textContent = 'Look in the corner'; };
+  $('s_accts').onclick = () => Connect.open();
   $('s_sync').onclick = async () => { window.api.listSync(); await window.api.steamSync(); $('s_sync').textContent = 'Syncing…'; setTimeout(async () => { await loadLibrary(); if (S.settings) renderSettings(); }, 1500); };
   const exp = (f) => async () => { try { const p = await call(window.api.exportData(f)); $('s_expmsg').textContent = p ? 'Saved to ' + base(p) : ''; } catch (e) { $('s_expmsg').textContent = e.message; } };
   $('s_csv').onclick = exp('csv'); $('s_json').onclick = exp('json');
@@ -4268,7 +4281,7 @@ const lFind1 = (key) => lEvery().find((g) => g.key === key || g.keys.includes(ke
 async function lLaunch(g, other) {
   const p = lPlay(g);
   if (!p) return toastMsg(`Lodestar can't start ${g.name} from here`);
-  try { await lStart(p, other); toastMsg((lVerb(g) === 'Install' ? 'Asking Steam to install ' : 'Starting ') + g.name); } catch (e) { toastMsg(e.message); }
+  try { const by = await lStart(p, other); toastMsg(by === 'epic' ? `Epic is starting ${g.name}. If it needs an update, that comes first.` : (lVerb(g) === 'Install' ? 'Asking Steam to install ' : 'Starting ') + g.name); } catch (e) { toastMsg(e.message); }
 }
 $('libv').addEventListener('click', (e) => {
   const at = (s) => e.target.closest(s), play = at('[data-play]'), fold = at('[data-fold]'), col = at('[data-col]'), tag = at('[data-tag]'), el = at('[data-k]');
@@ -4355,13 +4368,14 @@ function lHome(every, all, fav) {
   if (!lEvery().length) {   // nothing to filter or sort yet: say how to get games in here
     if (!lDraw('lhome', pcLooking() ? loading('Looking for the games on this PC… they appear here by themselves.')
       : emptyState('Your library is empty', 'Add a folder with your games, or connect Steam or another platform. Every game you have shows up here.',
-        '<br><div class="row" style="justify-content:center"><button class="pick inline" id="l_local">Add game folders</button><button class="pick alt inline" id="l_steam">Connect Steam</button></div>'))) return;
-    if ($('l_local')) { $('l_local').onclick = () => { go('ach'); setMode('local'); }; $('l_steam').onclick = () => { go('ach'); setMode('steam'); }; }
+        '<br><div class="row" style="justify-content:center"><button class="pick inline" id="l_steam">Connect accounts</button><button class="pick alt inline" id="l_local">Add game folders</button></div>'))) return;
+    if ($('l_local')) { $('l_local').onclick = () => { go('ach'); setMode('local'); }; $('l_steam').onclick = () => Connect.open(); }
     return;
   }
   const calm = lCalm(), list = [], used = new Set();
   const shelf = (id, title, cards, note = '') => list.push([id, `<div class="lshelf ${id.split(':')[0]}"><div class="lshead"><h2>${title}</h2>${note}<span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${cards}</div></div>`]);
   if (calm) list.push(['tabs', `<div class="ltabs" role="group" aria-label="Library pages">${[['home', 'Home'], ['you', 'For you'], ['browse', 'Browse']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${L.page === k}" class="${L.page === k ? 'on' : ''}">${n}</button>`).join('')}</div>`]);
+  const strip = calm && Connect.strip(); if (strip) list.push(['cn', strip]);
   if (calm && L.page !== 'home') {
     if (L.page === 'you') {
       const l = lForYou(); for (const s of l) shelf(s.id, esc(s.title), s.games.map((g) => lCard(g, s.say(g))).join(''));
@@ -4405,6 +4419,7 @@ function lSysCard(s) {
 }
 function lWire(el, name) {
   if (name === 'tabs') el.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { L.page = b.dataset.tab; renderLib(); $('lmain').scrollTo({ top: 0, behavior: 'instant' }); const n = document.querySelector(`.ltabs [data-tab="${L.page}"]`); if (n) n.focus({ preventScroll: true }); });
+  if (name === 'cn') Connect.wire(el);
   if (name === 'year') el.querySelector('.lyear').onclick = () => Year.open();
   if (name === 'sys') el.querySelector('[data-tagless]').onclick = () => lBrowse({ f: { from: ['rom'] }, panel: true });
   const on = (f, fn) => { const b = el.querySelector(`[data-f="${f}"]`); if (b) b.onclick = fn; };
@@ -4895,7 +4910,8 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderTabs
   window.api.setDirs(S.dirs);
   refreshArt().then(renderFoot);
   await loadLibrary(); loadRoms();
-  if (V.cur === 'hub') { renderHubAch(); renderHubLib(); }
+  if (V.cur === 'hub') { renderHubAch(); renderHubLib(); renderHubFoot(); }
+  Connect.first();
   if (S.mode === 'local' || S.mode === 'home') await showSeen(); else if (S.mode === 'emu') { renderAll(); await emuLoad(); } else if (S.mode === 'social') { renderAll(); await socialLoad(true); } else { renderAll(); await provInit(S.mode); }
   commLoad().catch(() => {});   // so game pages know whether to offer a leaderboard
 })();

@@ -1,6 +1,6 @@
 {
   "name": "lodestar",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Lodestar: add any game to Steam with real artwork, and track every achievement on every platform",
   "license": "MIT",
   "main": "main.js",
@@ -38,6 +38,8 @@
       "year.css",
       "night.js",
       "night.css",
+      "connect.js",
+      "connect.css",
       "big.css",
       "icon.png",
       "icon.ico",

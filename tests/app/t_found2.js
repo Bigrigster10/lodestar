@@ -21,7 +21,7 @@ setInterval(() => {}, 1000);
   let cuts = [{ name: 'Alpha', exe: G('Alpha', 'Alpha.exe'), last: now() - 100 }, { name: 'Beta', exe: G('Beta', 'beta.exe'), options: '-windowed -path "two words"', dir: `"${G('Beta', 'data')}"` }, { name: 'Batch', exe: G('Batch', 'run it.bat') },
     { name: 'Admin', exe: G('Admin', 'admin.exe'), options: '-x' }, { name: 'Gamma', exe: G('Gamma', 'gamma.exe'), last: now() - day }, { name: 'Echo', exe: G('Echo', 'echo.exe') }];
   const pc = entry.xbox('Studio.Epsilon_1.0.0.0_x64__8wekyb3d8bbwe', D('XboxGames', 'Epsilon', 'Content'), 777, 'Epsilon');
-  await has(cuts, pc); await start(); await call('prefs-set', { notifyStyle: 'windows' });
+  await has(cuts, pc); await start(); eq((await call('prefs-get')).firstConnect, true, 'on the first start the window offers to connect your accounts'); await call('prefs-set', { notifyStyle: 'windows' });
   await until(async () => (await list()).length >= 7); await quiet();
   eq(names(await list()), ['Admin', 'Alpha', 'Batch', 'Beta', 'Echo', 'Epsilon', 'Gamma'], 'seven games were found');
   const play = async (n, ...more) => { S.launched.length = 0; Object.assign(S.app(), { opened: [], links: {} }); return fails('play', { type: 'local', root: (await one(n)).root }, ...more); };
@@ -95,8 +95,24 @@ setInterval(() => {}, 1000);
   const to = 'local:' + D('Elsewhere'), set = json('settings.json'), P = await call('prefs-get');
   eq([set.exes, set.playtime, set.artOverride], [{ [D('Elsewhere')]: D('Elsewhere', 'other.exe') }, { [D('Elsewhere')]: time }, { [to]: '77' }], 'its program, your time and your picture for it');
   eq([P.favs, P.hiddenGames, P.chase], [['steam:1', to], [to], { [to + '|A1']: { chase: true, gk: to, src: 'local', gid: D('Elsewhere'), id: 'A1' } }], 'and whether you like it, hide it or chase something in it');
+  await call('prefs-set', { connectSeen: true }); eq((await call('prefs-get')).firstConnect, false, 'once');
   ok(S.app().told.some((t) => t.source === 'prefs'), 'the window, which has those as well, is told');
   await quiet(); eq((await inLib('My Gamma')).map((e) => [e.gid, e.gone]), [[D('Elsewhere'), undefined]], 'it is in the library once');
+
+  // ---- Epic's launcher: it starts its games, so an update comes first, and it says where one is when you move it there
+  const v2 = (...p) => S.at('local', 'com.epicgames.eglv2', ...p), line = (dir) => JSON.stringify({ installationId: 'X1', complete: true, namespace: 'ns1', itemId: 'it1', artifactId: 'app1', version: '1', launchCommand: '', launchExecutable: 'cars.exe', dir }) + '\n';
+  exe(D('Epic Games', 'ballcars', 'cars.exe')); w(v2('cache', 'prod', 'catalog-cache.json'), { items: { it1: { item: { title: 'Ball Cars', categories: [{ path: 'games' }] } } } }); w(v2('installations.jsonl'), line(D('Epic Games', 'ballcars'))); await call('found-look');
+  ok(await until(async () => one('Ball Cars')), "a game from Epic's new launcher is found"); await quiet();
+  eq([await play('Ball Cars'), S.launched, S.app().opened], ['', [], ['com.epicgames.launcher://apps/ns1%3Ait1%3Aapp1?action=launch&silent=true']], 'its launcher starts it');
+  eq(await call('play', { type: 'local', root: (await one('Ball Cars')).root }), 'epic', 'and the window hears that');
+  const shell = S.app().electron.shell, really = shell.openExternal; shell.openExternal = async () => { throw new Error('no such program'); };
+  eq([await play('Ball Cars'), S.launched.map((l) => l.cmd)], ['', [D('Epic Games', 'ballcars', 'cars.exe')]], "without the launcher the game's own program has a go"); shell.openExternal = really;
+  S.running = ['cars.exe']; const at1 = (await one('Ball Cars')).root; ok(await until(async () => ((await call('library')).playtime[at1] || {}).secs > 0.1), 'your time in it counts'); S.running = []; await until(async () => !(await call('library')).playing.length);
+  const mine = (await call('library')).playtime[at1]; await call('rename', at1, 'My Cars'); await quiet();
+  exe(D('Moved', 'ballcars', 'cars.exe')); fs.rmSync(D('Epic Games', 'ballcars', 'cars.exe')); w(D('Epic Games', 'ballcars', 'left behind.log'), 'x'); fs.appendFileSync(v2('installations.jsonl'), line(D('Moved', 'ballcars')));
+  ok(await until(async () => ((await one('My Cars')) || {}).root === D('Moved', 'ballcars')), 'moved to another place, it is found there by itself, also when something stays behind'); await quiet();
+  eq([(await call('library')).playtime[D('Moved', 'ballcars')], (await inLib('My Cars')).map((e) => [e.gid, e.gone])], [mine, [[D('Moved', 'ballcars'), undefined]]], 'with your time in it, and once');
+  fs.rmSync(D('Moved'), { recursive: true }); fs.rmSync(v2(), { recursive: true }); await call('found-look'); await until(async () => !(await one('My Cars'))); await quiet(); { const set2 = (await call('library')).playtime; delete set2[D('Moved', 'ballcars')]; }
 
   // ---- you add the folder they are in
   const echo = (await one('Echo')).root; eq(rel(echo), 'D\\Games\\Echo', 'a game with its emulator further inside');

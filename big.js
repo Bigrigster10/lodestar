@@ -503,7 +503,7 @@
     if (lVerb(g) === 'Install') { try { await lStart(p); note(`Asking Steam to install ${g.name}`); } catch (e) { reading("That didn't work", e.message); } return; }
     const a = lArt(g), o = layer('start', 'Starting ' + g.name, `<div class="bname${a.logo ? ' haslogo' : ''}">${a.logo ? `<img class="llogo" src="${esc(a.logo)}" alt="">` : ''}<span>${esc(g.name)}</span></div><p>Starting</p><i class="bload"></i>`, { key: () => true, starting: true, gone: () => clearTimeout(o.t) });
     o.t = setTimeout(() => o.close(), 15000); hero(g, 0); leftAt = 0;
-    try { if (g.sys) await call(window.api.romPlay(g.gid, (L.with || {})[g.gid])); else await lStart(p); } catch (e) { o.close(); if (on) reading("That didn't work", e.message); }
+    try { if (g.sys) await call(window.api.romPlay(g.gid, (L.with || {})[g.gid])); else if (await lStart(p) === 'epic') q('p', o.el).textContent = 'Epic is starting it. An update comes first if it needs one'; } catch (e) { o.close(); if (on) reading("That didn't work", e.message); }
   }
   /* What should I play? The covers run by and stop on one. */
   function spin() {

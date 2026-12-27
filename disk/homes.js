@@ -164,8 +164,9 @@ function decide(claims, { roots = [], there = () => ({}), had = [], off = {} } =
   const games = [];
   const add = (root, all, only = false) => {
     const start = all.find((c) => c.exe) || {}, store = all.find((c) => c.store), from = all.find((c) => c.on && c.on !== 'store') || {}, seen = all.find((c) => c.art && (c.art.cover || c.art.hero));
+    const by = all.find((c) => c.run), own = start.how === 'steam' && by && (start.args || low(start.exe) !== low(by.exe));   // your own way to start it counts more than its launcher's
     games.push({ root, name: nameFor(all, root, only), how: all[0].how, on: from.on || (store ? 'store' : ''), id: from.id || '', exe: start.exe || '', args: start.args || '', cwd: start.cwd || '',
-      store: store ? store.store : '', dir: store && low(store.dir) !== low(root) ? store.dir : '', only, last: Math.max(0, ...all.map((c) => c.last || 0)), art: seen ? seen.art : {}, ...(named(all) ? {} : { guess: true }), at: claims.indexOf(all[0]) });
+      store: store ? store.store : '', dir: store && low(store.dir) !== low(root) ? store.dir : '', only, last: Math.max(0, ...all.map((c) => c.last || 0)), art: seen ? seen.art : {}, ...(by && !own ? { run: by.run } : {}), ...(named(all) ? {} : { guess: true }), at: claims.indexOf(all[0]) });
   };
   for (const { root, claims: all } of groups.values()) {
     const first = all.find((c) => c.how === 'steam') || all[0], rest = all.filter((c) => !c.hidden);
