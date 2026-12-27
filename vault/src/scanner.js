@@ -33,8 +33,21 @@ function seriesFor(name) {
 const looksLikeGame = (name) => seriesFor(name).length > 0;
 
 // Every (series, game) reading of a name on a platform. Returns game keys like "mk/mk2".
+// Unofficial PC versions have names of their own: { 'spirited drive': 'nfs/tnfs' }
+const bare = (s) => normalize(s).replace(/ (v|x|win|windows|setup|port|pc|native)(?= )/g, ' ').replace(/[^a-z]+/g, '');
+const FAN = new Map(SERIES.flatMap((s) => s.games.flatMap((g) => (g.fan || []).map((n) => [bare(n), `${s.id}/${g.id}`]))));
+/** The game this can only mean, or null when it's a guess: the last rule of a series takes what is left. */
+function identifySure(name, platform) {
+  for (const s of seriesFor(name)) {
+    let n = normalize(name);
+    if (s.prepare) n = s.prepare(n);
+    const at = s.rules.findIndex(([re]) => re.test(n));
+    if (at >= 0 && at < s.rules.length - 1) { const [, id] = s.rules[at]; return `${s.id}/${typeof id === 'function' ? id(platform) : id}`; }
+  }
+  return null;
+}
 function identifyAll(name, platform) {
-  const out = [];
+  const out = platform === 'pc' && FAN.has(bare(name)) ? [FAN.get(bare(name))] : [];
   for (const s of seriesFor(name)) {
     let n = normalize(name);
     if (s.prepare) n = s.prepare(n);
@@ -47,7 +60,7 @@ function identifyAll(name, platform) {
 // Best reading: one that was released on this platform, else the first.
 function identifyTitle(name, platform) {
   const all = identifyAll(name, platform);
-  return all.find(k => GAME_BY_ID[k].platforms.includes(platform)) || all[0] || null;
+  return all.find(k => GAME_BY_ID[k].platforms.includes(platform) || (platform === 'pc' && GAME_BY_ID[k].fan)) || all[0] || null;
 }
 
 function identifyMameSet(base) {
@@ -381,6 +394,8 @@ async function readText(f) { try { return await fsp.readFile(f, 'utf8'); } catch
 
 const STEAM_IDS = {};
 for (const s of SERIES) for (const g of s.games) for (const id of (g.steam || [])) STEAM_IDS[id] = `${s.id}/${g.id}`;
+/** What an earlier scan found, with the Steam numbers as they're known today. */
+const corrected = (list) => list.map((v) => { const id = v.steam && STEAM_IDS[v.steam.appid]; return id && id !== v.gameId ? { ...v, gameId: id } : v; });
 
 async function scanSteam(steamPath) {
   const found = [];
@@ -520,6 +535,6 @@ async function scanLibrary({ folders = [], steamPath, overrides = {}, onProgress
 }
 
 module.exports = {
-  normalize, seriesFor, looksLikeGame, identifyAll, identifyTitle, identifyMameSet, identifyByFileName,
+  normalize, seriesFor, looksLikeGame, corrected, identifyAll, identifySure, identifyTitle, identifyMameSet, identifyByFileName,
   platformHint, sniffDisc, zipEntries, exeKind, identifyFile, scanSteam, matchXboxApps, findEmulators, scanLibrary,
 };

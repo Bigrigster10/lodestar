@@ -40,7 +40,8 @@ const g = (keys, name, o = {}) => ({ keys: [].concat(keys), name, from: 'Steam',
   await call('vault:scan'); await get(); ok(v('fh/fh5').length === 1 && v('fh/fh5')[0].steam && v('fh/fh4').length === 1 && !v('fh/fh4')[0].lode, 'what a scan finds as well is there once: ' + R.versions.map((x) => x.gameId).join());
   list[1] = { ...list[1], pc: false }; await call('series-have', list); await get(); ok(!v('fh/fh5').length && own('fh/fh5'), "a game you uninstalled since the scan isn't installed any more");
   await call('vault:update-config', { folders: [] }); await call('vault:scan'); await get(); const p = v('mk/mk2')[0].path; await call('vault:remove-version', p); await get(); ok(!v('mk/mk2').length, 'one can be removed'); await call('series-have', [...list]); await get(); ok(!v('mk/mk2').length, 'for good');
-  await S.start(); await get(); ok(v('fh/fh4').length === 1 && own('fh/fh6'), 'the next start knows them at once');
+  const lf = path.join(S.data, 'vault', 'library.json'), lib = JSON.parse(fs.readFileSync(lf, 'utf8')); lib.matched.push({ path: 'steam://rungameid/1262560', gameId: 'nfs/payback', platform: 'pc', steam: { appid: '1262560', name: 'Need for Speed Most Wanted' } }); S.w(lf, lib);
+  await S.start(); await get(); ok(v('nfs/mw2012').length === 1 && !v('nfs/payback').length, 'a scan from before a correction is put right'); ok(v('fh/fh4').length === 1 && own('fh/fh6'), 'the next start knows them at once');
 
   // covers for the rest
   ok(await call('vault:art', 'fh/fh1') === null, 'no covers are looked up without SteamGridDB'); S.conn('sgdb', { key: 'k' }); await S.start();

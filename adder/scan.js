@@ -8,7 +8,7 @@ const { cleanName, norm } = require('./names');
 // Programs that are never the game itself.
 const SKIP_EXE = new RegExp('^(?:' + [
   'unins\\d*', 'uninstall(?:er)?', '.*setup.*', '.*installer.*', '.*redist.*', 'vc_?redist.*',
-  'dxwebsetup', 'dxsetup', 'dotnet.*', 'ndp\\d+.*', 'oalinst', 'physx.*',
+  'dos4gw', 'dos32a', 'cwsdpmi', 'univbe', 'svtest\\d*', 'vbetest', 'dxwebsetup', 'dxsetup', 'dotnet.*', 'ndp\\d+.*', 'oalinst', 'physx.*',
   '.*crash(?:report(?:er|client)?|handler(?:32|64)?|pad(?:_handler)?|sender|uploader|dump(?:er)?).*',
   '.*bug(?:report|splat).*', '.*prereq.*', 'easyanticheat.*', 'eac(?:launcher)?', 'battleye.*',
   'be(?:launcher|service).*', '.*cefsharp.*', '.*webhelper.*', '.*helper', '.*updater', 'update',
@@ -29,7 +29,7 @@ const SKIP_DIR = new RegExp('^(?:' + [
 const SYSTEM_DIR = /^(?:\$.*|system volume information|recovery|config\.msi|msocache|perflogs|windows\.old)$/i;
 // Sub-folder names that mean "part of one game", not "a separate game".
 const GENERIC_DIRS = new Set([
-  'bin', 'bin32', 'bin64', 'binaries', 'x64', 'x86', 'win64', 'win32', 'game', 'data', 'engine',
+  'game files', 'gamefiles', 'bin', 'bin32', 'bin64', 'binaries', 'x64', 'x86', 'win64', 'win32', 'game', 'data', 'engine',
   'tools', 'utils', 'utilities', 'support', 'redist', 'launcher', 'system', 'program', 'app',
   'release', 'build', 'retail', 'patch', 'crack', 'update', 'dlc', 'mods', 'plugins', 'bonus',
   'extras', 'soundtrack', 'ost', 'manual', 'docs', 'content', 'common', 'windows', 'win',
@@ -37,7 +37,7 @@ const GENERIC_DIRS = new Set([
 ]);
 const MARKER_FILES = new Set(['unityplayer.dll', 'steam_api.dll', 'steam_api64.dll', 'data.win', 'package.nw',
   'nw.dll', 'game.rgssad', 'game.rgss3a', 'game.rgss2a', 'gameassembly.dll', 'steamclient.dll', 'steamclient64.dll']);
-const PENALTY_WORDS = /config|settings|setup|benchmark|server|editor|tool|modmanager|mod_manager|patch|trainer|cheat|dedicated|sdk|uninst|register|activation|readme|manual/i;
+const PENALTY_WORDS = /config|settings|setup|benchmark|server|editor|tool|modmanager|mod_manager|patch|trainer|cheat|dedicated|sdk|uninst|register|activation|readme|manual|sound$/i;
 const MAX_DEPTH = 4;
 const MAX_ENTRIES = 40000;
 
@@ -45,6 +45,8 @@ class ScanError extends Error {}
 
 const hidden = (name) => name.startsWith('.') || SYSTEM_DIR.test(name);
 const isGameExe = (name) => name.toLowerCase().endsWith('.exe') && !SKIP_EXE.test(name);
+// A game may only have a .bat to start it. Those that set something up, or switch something, aren't that.
+const isStarter = (name) => /\.(bat|cmd)$/i.test(name) && !/install|setup|uninst|helper|cra?c?k|vesa|config|redist|patch|fix|update|regist|server|editor|readme|dx ?1[12]|opengl|vulkan|_vr|msg|remove|clean|sound|restrict|mode|backup|build|test/i.test(name);
 const stemOf = (p) => path.basename(p, path.extname(p));
 const sameFile = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 // Folder entries with dir/file resolved. Links (symlinks and junctions, e.g. a game moved to another drive)
@@ -86,6 +88,7 @@ async function collect(folder, maxDepth = MAX_DEPTH) {
   return found;
 }
 
+const initials = (name) => cleanName(name).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((x) => x[0]).join('');
 function score(f, home, allStems) {
   const stem = stemOf(f.file), sNorm = norm(stem), homeName = path.basename(home);
   const homeNorm = norm(homeName), nameNorm = norm(cleanName(homeName));
@@ -93,6 +96,7 @@ function score(f, home, allStems) {
   if (f.unity) s += 50;
   if (sNorm && (sNorm === homeNorm || sNorm === nameNorm)) s += 40;
   else if (sNorm && sNorm.length >= 3 && (homeNorm.includes(sNorm) || nameNorm.includes(sNorm) || (nameNorm && sNorm.includes(nameNorm)))) s += 30;
+  else if (sNorm.length >= 3 && initials(homeName).startsWith(sNorm)) s += 30;   // TNFS.EXE
   const low = stem.toLowerCase();
   if (low.includes('shipping')) s += 8;
   if (low.includes('launcher')) s -= 12;
@@ -192,4 +196,4 @@ async function gameFromExe(exe) {
   return { name: cleanName(path.basename(named)), folder: named, exes: [exe, ...others.slice(0, 11)], loose: false };
 }
 
-module.exports = { scanFolder, gameFromExe, collect, rankExes, readDir, ScanError, GENERIC_DIRS, SKIP_DIR, MARKER_FILES, isGameExe, hidden };
+module.exports = { scanFolder, gameFromExe, collect, rankExes, readDir, ScanError, GENERIC_DIRS, SKIP_DIR, MARKER_FILES, isGameExe, isStarter, initials, hidden };

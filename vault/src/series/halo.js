@@ -51,7 +51,7 @@ module.exports = {
       platforms: ['pc', 'xone'] },
     { id: 'h5', title: 'Halo 5: Guardians', year: 2015, era: '343',
       blurb: 'Fireteam Osiris hunts Master Chief. Warzone and Spartan abilities.',
-      platforms: ['xone'] },
+      platforms: ['xone'], fan: ['Halo5OnPC'] },
     { id: 'infinite', title: 'Halo Infinite', year: 2021, era: '343', steam: [1240440],
       blurb: 'The open Zeta Halo, the Grappleshot and free-to-play multiplayer.',
       platforms: ['pc', 'xone', 'xsx'] },

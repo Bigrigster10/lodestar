@@ -64,7 +64,9 @@ function smartTitle(s) {
 /** Best-effort game title from a folder or file name. */
 function cleanName(raw) {
   const original = String(raw || '').trim();
-  let s = original.replace(BRACKETS_RE, ' ');
+  // "Game_DOS_RIP_EN", "Game_Win_Preinstalled_EN"
+  const plain = original.replace(/[ _-]+(?:DOS|Win(?:dows)?)(?:[ _-]+(?:RIP|ISO|Pre-?installed|Installed|Files|Portable))+(?:[ _-]+[A-Z]{2})?$/i, '');
+  let s = (plain || original).replace(BRACKETS_RE, ' ');
   for (let i = 0; i < 3; i++) {
     const stripped = s.trim().replace(SCENE_SUFFIX_RE, '');
     if (stripped === s.trim()) break;

@@ -20,6 +20,7 @@ const { looks } = require('./games');
 const { cleanName, norm } = require('../adder/names');
 
 const VERSION = 1;              // of the file. Another one, and everything is found anew
+const RULES = 2;                // raised when more folders count as games: those that didn't are looked at again
 const AT_ONCE = 10;             // games per process
 const OLD = 14 * 864e5, OLD_AT_ONCE = 25;   // after two weeks a game is read again, a few with every look
 const DAY = 864e5;
@@ -70,7 +71,7 @@ function finder({ file, off = () => ({}), placed = () => [], busy = () => false,
       const j = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (j.v === VERSION && Array.isArray(j.games)) {
         for (const r of j.games) if (r && typeof r.root === 'string' && r.root && typeof r.name === 'string') records.set(low(r.root), r);
-        others = j.others || {}; stuck = j.stuck || {}; gone = j.gone || []; lastLook = j.at || 0; whole = !!j.whole;
+        others = j.rules === RULES ? j.others || {} : {}; stuck = j.stuck || {}; gone = j.gone || []; lastLook = j.at || 0; whole = !!j.whole;
       }
     } catch { /* nothing was found yet, or nobody can read it any more */ }
     told = JSON.stringify(listed().map(view));
@@ -79,7 +80,7 @@ function finder({ file, off = () => ({}), placed = () => [], busy = () => false,
 
   let saved = '', saving = null, dirty = false;
   async function write() {
-    const data = JSON.stringify({ v: VERSION, at: lastLook, whole, games: [...all().values()], others, stuck, gone });
+    const data = JSON.stringify({ v: VERSION, rules: RULES, at: lastLook, whole, games: [...all().values()], others, stuck, gone });
     if (data === saved) return;
     const next = file + '.tmp';
     try {

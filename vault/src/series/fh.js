@@ -20,7 +20,7 @@ module.exports = {
   games: [
     { id: 'fh1', title: 'Forza Horizon', year: 2012, era: '360',
       blurb: 'The first festival, in Colorado. Open roads, street races and Forza\'s physics let loose.',
-      platforms: ['x360'] },
+      platforms: ['x360'], fan: ['Pinyon Shift', 'FH1 ReImagined', 'Forza Horizon 1 ReImagined'] },
     { id: 'fh2', title: 'Forza Horizon 2', year: 2014, era: '360',
       blurb: 'Southern France and northern Italy, with dynamic weather and road trips between festival sites.',
       platforms: ['x360', 'xone'] },

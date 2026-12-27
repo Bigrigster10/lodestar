@@ -2,7 +2,7 @@
    emulator), those you have but didn't install, when you played them, and their pictures. The Library page hands over its list, because only it
    knows every game once. Games of no series are dropped at once; the rest is kept in have.json, so the tab is right as soon as it opens. */
 const fs = require('fs'), path = require('path');
-const { SERIES, GAME_BY_ID } = require('./src/series'), { identifyAll, identifyMameSet } = require('./src/scanner');
+const { SERIES, GAME_BY_ID } = require('./src/series'), { identifyAll, identifySure, identifyMameSet } = require('./src/scanner');
 const STEAM = new Map(SERIES.flatMap((s) => s.games.flatMap((g) => (g.steam || []).map((id) => [String(id), `${s.id}/${g.id}`]))));
 // ES-DE's names for consoles, where The Vault has others
 const SYS = { psx: 'ps1', megadrive: 'genesis', megadrivejp: 'genesis', sfc: 'snes', snesna: 'snes', famicom: 'nes', n3ds: '3ds', psvita: 'vita', xbox360: 'x360', sega32x: 's32x', sega32xna: 's32x', gamegear: 'gg', mastersystem: 'sms', dreamcast: 'dc', megacd: 'segacd', pcengine: 'pce', tg16: 'pce', msx2: 'msx', atarijaguar: 'jaguar', mame: 'arcade', fbneo: 'arcade', fba: 'arcade' };
@@ -16,6 +16,9 @@ function which(g) {
   for (const k of g.keys) { const id = k.startsWith('steam:') && STEAM.get(k.slice(6)); if (id) return [id, 'pc']; }
   const on = g.sys ? [Object.prototype.hasOwnProperty.call(SYS, g.sys) ? SYS[g.sys] : g.sys] : FROM[g.source] || ['pc'];
   if (on[0] === 'arcade') { const id = identifyMameSet(base(g.keys[0]).replace(/\.\w+$/, '')); if (id) return [id, 'arcade']; }
+  // A shortcut's name can be vague ("Need for Speed Hot Pursuit"), where the folder isn't ("NFS III")
+  const at = !g.sys && g.keys.find((k) => k.startsWith('local:')), dir = at && base(at.slice(6).replace(/[\\/]+$/, ''));
+  if (dir && !/trilogy|collection|anthology|compilation/i.test(dir)) { const id = identifySure(dir, 'pc'); if (id && !(GAME_BY_ID[id].hosts || []).length && identifyAll(g.name, 'pc').some((x) => x.split('/')[0] === id.split('/')[0]) && (g.pc || GAME_BY_ID[id].platforms.includes('pc'))) return [id, 'pc']; }
   for (const p of on) { const id = identifyAll(g.name, p).find((k) => GAME_BY_ID[k].platforms.includes(p)); if (id) return [id, p]; }
   // It isn't out for the PC, but it's on this one all the same: some games get here in other ways
   if (!g.sys && g.pc) { const id = identifyAll(g.name, 'pc')[0]; if (id) return [id, 'pc']; }

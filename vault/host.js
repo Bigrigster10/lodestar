@@ -15,6 +15,7 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
   const writeJson = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(d, null, 2)); };
   let config = { folders: [], emulatorFolder: '', emulators: {}, platforms: {}, steamPath: '', overrides: {}, manual: [], art: {}, lastPlayed: {}, preferred: {}, ...readJson(configFile, {}) };
   let library = readJson(libraryFile, { matched: [], unmatched: [], scannedAt: null });
+  library.matched = [...scanner.corrected(library.matched.filter((v) => !(config.overrides[v.path] || {}).gameId)), ...library.matched.filter((v) => (config.overrides[v.path] || {}).gameId)];   // one you assigned yourself stays
   const saveConfig = () => writeJson(configFile, config);
   let steamAsked = null;
   const steam = async () => { if (!config.steamPath && !steamAsked) steamAsked = Promise.resolve(steamDir()).then((d) => { if (d && !config.steamPath) config.steamPath = d; }, () => {}); await steamAsked; };
@@ -105,5 +106,5 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
   on('title-bar', () => {});   // Lodestar keeps its own title bar
   on('open-external', (url) => web(url));
   on('show-in-folder', (p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); });
-  return { take: have.take };
+  return { take: have.take, emulator: (id) => { const e = config.emulators && config.emulators[id]; return typeof e === 'string' ? e : (e && e.path) || ''; } };
 };

@@ -2903,7 +2903,7 @@ async function trackPlaying() {
   const now = Date.now();
   let changed = false;
   for (const [root, list] of exes) {
-    if (!idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
+    if (!inBox.has(root) && !idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
     const p = settings.playtime[root] || (settings.playtime[root] = { secs: 0, last: 0 });
     const prev = playing.get(root);
     if (prev) p.secs += Math.min(120, (now - prev) / 1000); else changed = true;
@@ -3655,16 +3655,27 @@ function bestExe(root) {
 /** Starts a program. Options are passed on exactly as Steam or a launcher has written them down. */
 async function run(exe, args = '', cwd = '') {
   const at = cwd || path.dirname(exe);
+  let child = null;
   try {
-    const child = spawn(exe, args ? [args] : [], { cwd: at, detached: true, stdio: 'ignore', ...(args ? { argv0: `"${exe}"`, windowsVerbatimArguments: true } : {}) });
+    child = spawn(exe, args ? [args] : [], { cwd: at, detached: true, stdio: 'ignore', ...(args ? { argv0: `"${exe}"`, windowsVerbatimArguments: true } : {}) });
     await new Promise((res, rej) => { child.once('error', rej); child.once('spawn', res); });
-    child.unref();
+    child.unref(); return child;
   } catch {   // e.g. the game asks for admin rights: let Windows handle that prompt. It takes options and a folder only from a shortcut
     let what = exe;
     if (args || at !== path.dirname(exe)) { what = path.join(app.getPath('userData'), 'play.lnk'); if (!shell.writeShortcutLink(what, 'create', { target: exe, args, cwd: at })) what = exe; }
     const err = await shell.openPath(what);
     if (err) throw new Error(err);
   }
+}
+// DOS games run inside of DOSBox, so its window says how long you play: folder -> DOSBox
+const dos = require('./disk/dos'), inBox = new Map();
+async function begin(root, exe, args = '', cwd = '') {
+  if (!(await dos.isDos(exe))) return run(exe, args, cwd);
+  const box = dos.dosbox([series.emulator('dosbox')]);
+  if (!box) throw new Error("This is a DOS game, and Windows can't start those by itself. Install DOSBox Staging (it's free, from dosbox-staging.org), then press Play again.");
+  const child = await run(box, `"${exe}" -fullscreen -exit`, path.dirname(exe));
+  if (child) { inBox.set(root, child); child.once('exit', () => { if (inBox.get(root) === child) inBox.delete(root); }); }
+  return child;
 }
 const reach = async (p) => { const why = p && await drives.why(p); if (why) throw new Error(`${drives.says(p, why)}. ${drives.advice(p, why)}, then try again.`); };
 async function playGame(spec, repick) {
@@ -3684,15 +3695,15 @@ async function playGame(spec, repick) {
   if (f && f.store) { await run(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), `shell:AppsFolder\\${f.store}`); return true; }
   // Epic's games don't start by themselves when an update is due. Through its launcher they get that first.
   if (f && f.run) { try { await shell.openExternal(`com.epicgames.launcher://apps/${f.run.split(':').map(encodeURIComponent).join('%3A')}?action=launch&silent=true`); return 'epic'; } catch { /* there's no launcher: maybe it starts all the same */ } }
-  if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await run(f.exe, f.args, f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }
+  if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await begin(root, f.exe, f.args, f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }
   if (!exe && !repick) exe = bestExe(root);
   if (!exe) {
-    const r = await dialog.showOpenDialog(win, { title: 'Choose the game .exe', defaultPath: root, properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe'] }] });
+    const r = await dialog.showOpenDialog(win, { title: 'Choose the file that starts the game', defaultPath: root, properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe', 'bat', 'cmd', 'com'] }] });
     if (r.canceled || !r.filePaths[0]) throw new Error('No game file chosen.');
     exe = r.filePaths[0];
   }
   settings.exes[root] = exe; saveSettings();
-  await run(exe);
+  await begin(root, exe);
   return true;
 }
 handle('play', playGame);

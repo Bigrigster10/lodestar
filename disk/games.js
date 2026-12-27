@@ -6,7 +6,7 @@
 const fsp = require('fs/promises');
 const path = require('path');
 const { isRoot, EMU_INIS, SKIP_DIRS, ROOT_DEPTH } = require('./roots');
-const { readDir, rankExes, isGameExe, hidden, GENERIC_DIRS, SKIP_DIR, MARKER_FILES } = require('../adder/scan');
+const { readDir, rankExes, isGameExe, isStarter, initials, hidden, GENERIC_DIRS, SKIP_DIR, MARKER_FILES } = require('../adder/scan');
 const { cleanName, norm } = require('../adder/names');
 const { isShelfName } = require('./homes');
 const files = require('./gamefiles')();
@@ -57,13 +57,13 @@ const looks = (file, dir) => (file ? [file.size, file.at, file.around, dir || 0]
 // What a game's folder has and other programs' folders don't.
 const MARK = /^(eossdk-win64-shipping\.dll|.*-win(64|32|gdk)-shipping\.exe|goggame-\d+\.info|fuel\.json|microsoftgame\.config)$/;
 const ALIEN_PAK = /^(resources|chrome_\d+_percent|[a-z]{2,3}(-[a-z0-9]{2,4})?)\.pak$/;   // every program with a web page in it has these
-const isMark = (n) => MARKER_FILES.has(n) || MARK.test(n) || EMU_INIS.includes(n) || (n.endsWith('.pak') && !ALIEN_PAK.test(n));
+const isMark = (n) => MARKER_FILES.has(n) || /^(dos4gw|dos32a)\.exe$/.test(n) || MARK.test(n) || EMU_INIS.includes(n) || (n.endsWith('.pak') && !ALIEN_PAK.test(n));
 const PLATFORM = /^(goggame-\d+\.info|fuel\.json|microsoftgame\.config)$/;
 const PROGRAM_DEPTH = 5, MOST = 60000;
 
 /** Reads through a folder once: its programs, the folders with emulator or Steam files, and whose game it is. `skip`: not in there. */
 async function walk(dir, skip = []) {
-  const got = { programs: [], emus: [], told: [], marks: false, top: null };
+  const got = { programs: [], starters: [], emus: [], told: [], marks: false, top: null };
   let level = [[dir, 0, true]], budget = MOST;
   while (level.length) {
     const next = [];
@@ -81,6 +81,7 @@ async function walk(dir, skip = []) {
         if (e.isFile) {
           if (isMark(n)) got.marks = true;
           if (PLATFORM.test(n) && depth < 2) got.told.push({ d, file: e.name });
+          if (programs && depth < 2 && isStarter(e.name)) got.starters.push({ file: path.join(d, e.name), depth, unity: false });
           if (programs && isGameExe(e.name)) { const unity = names.has(n.slice(0, -4) + '_data'); if (unity) got.marks = true; got.programs.push({ file: path.join(d, e.name), depth, unity }); }
         } else if (e.isDir && !hidden(e.name) && !(skip.length && skip.includes(low(path.join(d, e.name))))) {
           const more = programs && depth < PROGRAM_DEPTH && !SKIP_DIR.test(e.name);
@@ -93,6 +94,7 @@ async function walk(dir, skip = []) {
   }
   got.programs.sort((a, b) => a.depth - b.depth || (a.file < b.file ? -1 : 1));
   got.programs = (await each(got.programs.slice(0, 200), async (p) => ({ ...p, size: ((await stat(p.file)) || {}).size || 0 }))).filter((p) => p.size >= 4096);
+  if (!got.programs.length) got.programs = got.starters.sort((a, b) => a.depth - b.depth || (a.file < b.file ? -1 : 1)).map((p) => ({ ...p, size: 1, bat: true }));
   return got;
 }
 
@@ -231,7 +233,8 @@ async function gamesIn(d) {
       if (each.every((x) => x.marks)) return own.map((k) => ({ dir: path.join(d, k) }));
     }
   }
-  const name = norm(cleanName(path.basename(d))), named = got.programs.some((p) => { const s = norm(path.basename(p.file, path.extname(p.file))); return s.length >= 3 && name.length >= 3 && (s === name || s === norm(path.basename(d))); });
+  // Old games are often called by their initials (TNFS.EXE), and a .bat says what it's for ("Run Me!.bat")
+  const name = norm(cleanName(path.basename(d))), first = initials(path.basename(d)), named = got.programs.some((p) => { const s = norm(path.basename(p.file, path.extname(p.file))); return s.length >= 3 && name.length >= 3 && (s === name || s === norm(path.basename(d)) || (first.length >= 3 && first === s)) || (p.bat && /^(run|start|play|launch)/i.test(path.basename(p.file))); });
   return got.marks || named ? [whole] : [];
 }
 

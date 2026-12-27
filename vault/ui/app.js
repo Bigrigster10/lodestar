@@ -161,7 +161,7 @@ function cardHtml(game, opts = {}) {
     <div class="card-meta">${vs.length
       ? plats.map(p => `<span class="tag owned">${esc(p)}</span>`).join('') + (broken ? '<span class="tag warn">Needs setup</span>' : '')
       : away.length ? `<span class="tag">${esc(away[0].from)}</span><span>not installed</span>`
-      : `<span>${game.year} &middot; ${consoleOnly ? 'console only' : 'not found'}</span>`}</div>
+      : `<span>${game.year} &middot; ${consoleOnly && !game.fan ? 'console only' : 'not found'}</span>`}</div>
   </button>`;
 }
 
@@ -283,7 +283,7 @@ function pick(key, { smooth, focus } = {}) {
   $('#now').innerHTML = `<div class="now-meta"><span>${g.year}</span><span>${esc(eraOf(g).name)}</span>${[...new Set(vs.map(verShort))].map(p => `<span class="tag owned">${esc(p)}</span>`).join('')}${progOf(g) ? `<span class="tag">${progOf(g)[0]} of ${progOf(g)[1]} achievements</span>` : ''}${playedText(key).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
     <p>${esc(g.blurb)}</p>
     <div class="now-acts">${best ? `<button class="btn btn-primary btn-play" data-act="play" data-path="${esc(best.path)}">Play</button>` : installOf(key) ? `<button class="btn btn-primary" data-act="play" data-path="${esc(installOf(key).path)}">Install</button>` : ''}<button class="btn" data-act="details" data-key="${key}">Details</button>
-      ${best ? '' : `<span class="sub">${vs.length ? 'Found, but it needs setting up first' : awayNote(key) ? esc(awayNote(key)) : consoleOnly ? 'Only on consoles' : 'Not found on this PC'}</span>`}</div>`;
+      ${best ? '' : `<span class="sub">${vs.length ? 'Found, but it needs setting up first' : awayNote(key) ? esc(awayNote(key)) : consoleOnly && !g.fan ? 'Only on consoles' : 'Not found on this PC'}</span>`}</div>`;
   clearTimeout(backTimer);
   const art = (g.steam || [])[0] || SER[g.series].hero;
   if (smooth) backTimer = setTimeout(() => showBack(art), 220); else showBack(art);   // not for every game you pass
@@ -384,7 +384,8 @@ function renderDrawer() {
       <div class="d-year">${g.year} &middot; ${esc(SER[g.series].name)}</div>
       <h1 class="d-title display">${esc(g.title)}</h1>
       <p class="d-blurb">${esc(g.blurb)}</p>
-      ${consoleOnly && !vs.length ? `<div class="note">Console exclusive (${g.platforms.map(platName).join(', ')}). There's no PC version or working emulator yet, so it's listed to keep the collection complete.</div>` : ''}
+      ${g.fan && !g.platforms.includes('pc') && !vs.some(v => v.platform === 'pc') ? `<div class="note">There's no official PC version, but fans got it running on PC (${esc(g.fan[0])}). You need your own copy of the game. Once it's on this PC, Lodestar finds it like any other game.</div>` : ''}
+      ${consoleOnly && !vs.length && !g.fan ? `<div class="note">Console exclusive (${g.platforms.map(platName).join(', ')}). There's no PC version or working emulator yet, so it's listed to keep the collection complete.</div>` : ''}
       ${base ? `<div class="note">An add-on WAD: it runs on top of <b>${esc(base.title)}</b>, so that game's WAD needs to be in your library too.</div>` : ''}
       ${consoleOnly && !vs.length && !awayNote(g.key) ? '' : `<div class="d-play">
         ${best ? `<button class="btn btn-primary btn-play" data-act="play" data-path="${esc(best.path)}">Play</button>
@@ -394,7 +395,7 @@ function renderDrawer() {
                : '<span class="sub">Not in your library yet. Add a folder in Setup and scan, or point to the file below.</span>'}
       </div>`}
       ${vs.length ? `<h3 class="sec">Your versions</h3><div class="versions">${vs.map(v => verHtml(v, best)).join('')}</div>` : ''}
-      ${notFound.length ? `<h3 class="sec">${vs.length ? 'Also released on' : 'Released on'}</h3><div class="missing-list">${notFound.map(p => `<span class="tag">${esc(platName(p))}</span>`).join('')}</div>` : ''}
+      ${notFound.length ? `<h3 class="sec">${vs.length ? 'Also released on' : 'Released on'}</h3><div class="missing-list">${notFound.map(p => `<span class="tag">${esc(platName(p))}</span>`).join('')}${g.fan && !g.platforms.includes('pc') ? '<span class="tag">PC, unofficial</span>' : ''}</div>` : ''}
       <h3 class="sec">Options</h3>
       <div class="d-actions">
         ${addable.length ? '<button class="btn btn-sm" data-act="toggle-add">Add a file for this game</button>' : ''}
