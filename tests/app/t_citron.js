@@ -59,6 +59,7 @@ const time = (l) => { const b = Buffer.alloc(l.length * 16); l.forEach(([id, s],
   // you can point to it yourself
   fs.rmSync(es(), { recursive: true }); S.registry = null; await S.start({ AM_ROMS_DELAY: '10' }); await until(async () => !(await get()).games.length, 4000); fs.renameSync(C(), S.D('Eden')); fs.renameSync(S.D('Eden', 'citron.exe'), S.D('Eden', 'eden.exe'));
   await call('roms-look'); await get(); ok(!R.games.length && !R.sw, "without it, there's nothing: " + names());
+  const lists = process.env.LODESTAR_PC_LISTS; let peeked = 0; S.registry = () => { peeked++; return ''; }; delete process.env.LODESTAR_PC_LISTS; await call('roms-look'); process.env.LODESTAR_PC_LISTS = lists; S.registry = null; ok(!peeked, 'a test with a pretend Steam never searches the real PC');
   S.picks = w(S.D('other', 'thing.exe')); let bad = ''; try { await call('switch-pick'); } catch (e) { bad = e.message; } ok(/Citron/.test(bad), 'another program is turned down: ' + bad);
   S.picks = S.D('Eden', 'eden.exe'); await call('switch-pick'); await get(); ok(R.sw && R.sw.name === 'Eden' && R.games.length === 3, 'you can choose it yourself, and those like Citron work the same: ' + names());
   process.exit(process.exitCode || 0);

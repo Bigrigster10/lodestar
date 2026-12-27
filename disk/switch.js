@@ -19,7 +19,8 @@ module.exports = ({ home, env, reach, match, exec }) => {
   const list = async (d) => { try { return await fsp.readdir(d, { withFileTypes: true }); } catch { return []; } };
   /** Where these emulators are: the one you chose, those Windows remembers having started, and the usual places. */
   async function programs(picked, app) {
-    const out = [picked], keys = await Promise.all(STARTED.map((k) => new Promise((res) => exec('reg', ['query', k], { windowsHide: true, timeout: 5000, maxBuffer: 1 << 25 }, (err, t) => res(err ? '' : String(t))))));
+    const out = [picked], pretend = env.LODESTAR_STEAM_DIR && !env.LODESTAR_PC_LISTS;   // a test with a pretend Steam never looks at the real PC (as in lists.js)
+    const keys = await Promise.all((pretend ? [] : STARTED).map((k) => new Promise((res) => exec('reg', ['query', k], { windowsHide: true, timeout: 5000, maxBuffer: 1 << 25 }, (err, t) => res(err ? '' : String(t))))));
     for (const l of keys.join('\n').split(/\r?\n/)) { const m = l.match(/^\s+(.+?\.exe)(?:\.\w+)?\s+REG_/i); if (m) out.push(m[1]); }
     for (const n of Object.keys(NAMES)) {
       out.push(...[env.LOCALAPPDATA, env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs'), home].filter(Boolean).map((d) => path.join(d, n, n + '.exe')));
