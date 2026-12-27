@@ -46,6 +46,7 @@ async function setup(version, extra) {
   const one = await setup('1.0.0', 'only-in-1.txt'), two = await setup('2.0.0', 'only-in-2.txt');
   ok(/^Lodestar-Setup-1\.0\.0\.exe$/.test(path.basename(one)), 'the file has a clear name: ' + path.basename(one));
 
+  fs.rmSync(OFF, { force: true });   // left behind when a run was stopped halfway
   fs.mkdirSync(data, { recursive: true }); fs.writeFileSync(path.join(data, 'settings.json'), 'mine');
   const r = spawnSync(one, ['/S'], { windowsHide: true, timeout: 120000 });
   ok(r.status === 0 && read('resources/version.txt') === '1.0.0' && has(NAME + '.exe'), 'it installs');

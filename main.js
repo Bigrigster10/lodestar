@@ -1461,6 +1461,7 @@ const DEFAULT_PREFS = {
   jumpKey: jumpBack.KEY,   // opens the Jump back in pop-up from anywhere. '' = none
   wishes: [],   // the Store page: games you want
   oneEach: true, splitGames: [],   // a game on two platforms is shown once, except these
+  party: {},   // how many can play a game, when you know better
   collections: [], libSkip: [],   // the Library tab: your collections, and the games it shouldn't recommend
   foundGames: true, localShow: 'all',   // look for installed games without being told where they are
   startIn: 'hub',   // what Lodestar opens to: hub (the home menu), adder, achievements or last
@@ -3016,7 +3017,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- the Store page: see disk/shops.js. Asked only while the page is open. ---------- */
 const shops = shopList({

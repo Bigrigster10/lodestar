@@ -583,7 +583,9 @@ body.compact .gthumb,body.compact .gmono{width:30px;height:42px}
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-400-normal.woff2) format('woff2');font-weight:400 500}
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600 700}
 
-[data-theme]{--gold:linear-gradient(135deg,var(--gold1),var(--gold2) 50%,var(--gold3))}
+[data-theme]{--gold:linear-gradient(135deg,var(--gold1),var(--gold2) 50%,var(--gold3));
+  --sale:var(--gold2);--sale-in:#14100a;--sale-bg:color-mix(in srgb,var(--gold2) 20%,var(--ink));--sale-text:var(--text);--sale-old:color-mix(in srgb,var(--text) 72%,var(--sale-bg))}   /* lower prices in the Store */
+[data-theme=steam]{--sale:#4c6b22;--sale-in:#d2fb3d;--sale-bg:#24331a;--sale-text:#c9f23b;--sale-old:#a9b59b}   /* as Steam has them */
 #tfx{position:fixed;inset:0;z-index:1;pointer-events:none}
 .sky{opacity:var(--skyop,1)}
 
@@ -1470,10 +1472,10 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .door:hover .door-art.series i,.door:focus-visible .door-art.series i{transform:translateX(-5px)}
 .door:hover .door-art.series i:nth-child(3),.door:focus-visible .door-art.series i:nth-child(3){transform:scale(1.07)}
 /* store: price tags */
-.door-art.deals{display:flex;align-items:center;justify-content:center;background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,#7bbf3a 28%,transparent),transparent 70%)}
+.door-art.deals{display:flex;align-items:center;justify-content:center;background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,var(--sale) 28%,transparent),transparent 70%)}
 .door-art.deals i{position:relative;width:62px;height:88px;margin:0 -7px;flex:none;display:grid;align-items:end;justify-items:center;padding-bottom:10px;border-radius:var(--r4);border:1px solid rgba(255,255,255,.14);background:linear-gradient(165deg,hsl(var(--h) 45% 42%),var(--ink2) 85%);box-shadow:0 14px 26px -12px #000;transition:transform .45s var(--ease);transform:rotate(-9deg);--h:205}
 .door-art.deals i:nth-child(2){--h:95;z-index:1;width:72px;height:102px;transform:none}.door-art.deals i:nth-child(3){--h:330;transform:rotate(9deg)}
-.door-art.deals b{padding:3px 6px;border-radius:4px;background:#4c6b22;color:#d2fb3d;font:700 12.5px/1.2 var(--body);font-style:normal}
+.door-art.deals b{padding:3px 6px;border-radius:4px;background:var(--sale);color:var(--sale-in);font:700 12.5px/1.2 var(--body);font-style:normal}
 .door:hover .door-art.deals i:nth-child(1),.door:focus-visible .door-art.deals i:nth-child(1){transform:rotate(-13deg) translateX(-7px)}
 .door:hover .door-art.deals i:nth-child(3),.door:focus-visible .door-art.deals i:nth-child(3){transform:rotate(13deg) translateX(7px)}
 .hub.intro .hub-foot{animation:paneIn .8s .5s ease both}
@@ -1536,6 +1538,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <link rel="stylesheet" href="big.css">
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="year.css">
+<link rel="stylesheet" href="night.css">
 </head>
 <body>
 <canvas id="sky-static" aria-hidden="true"></canvas>
@@ -1550,6 +1553,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
     <symbol id="i-trophy" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3Zm10 4v3a2 2 0 0 0 1-1.7V7h-1ZM6 7v1.3A2 2 0 0 0 7 10V7H6Z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3Zm0 9a2 2 0 0 0-1 3.7V18h2v-1.3A2 2 0 0 0 12 13Z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path fill="currentColor" d="M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4 0 7 2 7 5v1H2v-1c0-3 3-5 7-5Zm7.5-9.5a3.5 3.5 0 0 1 0 7 6 6 0 0 0 0-7Zm1.5 9c2.4.5 4 2 4 4.5v1h-4v-1c0-1.8-.8-3.4-2-4.5Z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></g><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
@@ -1626,6 +1630,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="big.js"></script>
 <script src="store.js"></script>
 <script src="year.js"></script>
+<script src="night.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2167,7 +2172,7 @@ function romGames() {
   if (romMemo && romMemo.of === S.roms) return romMemo.rows;
   const { media, play, games } = S.roms, at = (p) => (p ? media + p : null);
   const rows = games.map((g) => { const p = g.pic || {}, t = play[g.id] || {}, key = 'rom:' + g.id; return { key, keys: [key], source: 'rom', gid: g.id, sys: g.sys, name: g.name, total: 0, earned: 0, last: Math.max(g.last || 0, t.last || 0), played: !!(g.last || t.last), thumb: at(p.cover), pic: { cover: at(p.cover), hero: at(p.hero), logo: at(p.logo) }, media: { video: at(p.video), shots: [p.shot, p.title].filter(Boolean).map(at) },
-    about: { tags: g.tags || [], can: g.can || [], released: g.year ? Date.UTC(g.year, 6, 1) / 1000 : 0 }, year: g.year }; });
+    about: { tags: g.tags || [], can: g.can || [], ...(g.most ? { party: ['couch'], most: [0, g.most, 0] } : {}), released: g.year ? Date.UTC(g.year, 6, 1) / 1000 : 0 }, year: g.year }; });
   romMemo = { of: S.roms, rows, by: new Map(rows.map((g) => [g.key, g])) };
   return rows;
 }
@@ -4372,7 +4377,7 @@ function lHome(every, all, fav) {
   if (calm) {
     const t = lTaste(), spots = lSpots(t, every), recent = every.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 16);
     if (spots.length) list.push(['spot', lSpotHtml(spots)]);
-    list.push(['acts', `<div class="lacts2"><button class="lact main" data-f="spin">${icon('dice')}<span>What should I play?</span></button><button class="lact" data-f="filters">${icon('filter')}<span>Filters</span></button><button class="lact" data-f="stats">${icon('chart')}<span>Your stats</span></button><button class="lact" data-f="find">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button></div>`]);
+    list.push(['acts', `<div class="lacts2"><button class="lact main" data-f="spin">${icon('dice')}<span>What should I play?</span></button><button class="lact" data-f="night">${icon('users')}<span>Game night</span></button><button class="lact" data-f="filters">${icon('filter')}<span>Filters</span></button><button class="lact" data-f="stats">${icon('chart')}<span>Your stats</span></button><button class="lact" data-f="find">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button></div>`]);
     if (Year.season() && Year.enough()) list.push(['year', `<button class="lyear"><span><b>Your ${Year.usual()} in games</b><small>Your top games, your rarest achievements, and a picture to share</small></span><em>Look back</em></button>`]);
     if (recent.length) shelf('recent', 'Recent games', recent.map((g) => lCard(g, ago(g.last))).join(''));
     if (S.roms.systems.length) shelf('sys', 'Consoles', lSys().map(lSysCard).join(''), `<button class="llink" data-tagless="rom">Show all ${S.roms.games.length.toLocaleString()} games</button>`);
@@ -4408,7 +4413,7 @@ function lWire(el, name) {
     if (el.querySelector('.lstill')) el.querySelector('.lstill').onclick = () => { L.still = !L.still; lSlide(L.slide); };
     lSlide(L.slide);
   }
-  on('spin', () => lSpin()); on('spin2', () => lSpin(lGames())); on('stats', lStats); on('find', lFindAny); on('filters', () => lBrowse({ panel: true }));
+  on('spin', () => lSpin()); on('night', () => Night.open()); on('spin2', () => lSpin(lGames())); on('stats', lStats); on('find', lFindAny); on('filters', () => lBrowse({ panel: true }));
   if (name === 'panel') lWirePanel(el);
   const sort = el.querySelector('#lsortsel'), size = el.querySelector('#lsizer');
   if (sort) sort.onchange = (e) => { L.sort = e.target.value; localStorage.setItem('libSort', L.sort); renderLib(); };
@@ -4555,7 +4560,7 @@ function lMenu(g, x, y, from) {
     ${item(lIsFav(g) ? 'Remove from favorites' : 'Add to favorites', () => lFlip('favs', g, !lIsFav(g)))}
     ${lCols().filter((c) => !c.f).map((c) => { const inn = lIn(c)(g); return item(`${inn ? 'In' : 'Add to'} ${c.name}`, () => { lSaveCols(lCols().map((y) => (y.id !== c.id ? y : { ...y, keys: inn ? y.keys.filter((k) => !g.keys.includes(k)) : [...y.keys, g.key] }))); toastMsg(inn ? `Took ${g.name} out of ${c.name}` : `Added ${g.name} to ${c.name}`); }, `aria-checked="${inn}"`); }).join('')}
     ${item('Add to a new collection…', () => lNewCol({ g }))}<hr>${g.sys ? item('Show the file', () => call(window.api.romOpen(g.gid)).catch((e) => toastMsg(e.message))) + item(`All ${sysName(g.sys)} games`, () => lBrowse({ f: { sys: [g.sys] } })) : ''}${l ? item('Open folder', () => call(window.api.openFolder(l.gid)).catch((e) => toastMsg(e.message))) : ''}${svKey(g) ? item('Save backups…', () => lSaves(g)) : ''}${id ? item('Store page', () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); }) : ''}
-    ${lNew(g) && !g.sys && !(S.prefs.libSkip || []).includes(g.key) ? item("Don't recommend this", () => { lFlip('libSkip', g, true); toastMsg(`Lodestar won't recommend ${g.name} any more`); }) : ''}${g.copies ? item('Show copies separately', () => lApart(g)) : ''}${item(lHid(g) ? 'Show in library again' : 'Hide from library', () => { const h = !lHid(g); lFlip('hiddenGames', g, h); if (h && L.sel) lOpen(null); toastMsg(h ? `${g.name} is hidden. Filters has the games you hid` : `${g.name} is back in your library`); })}`;
+    ${g.gone ? '' : item('How many can play\u2026', () => Night.ask(g))}${lNew(g) && !g.sys && !(S.prefs.libSkip || []).includes(g.key) ? item("Don't recommend this", () => { lFlip('libSkip', g, true); toastMsg(`Lodestar won't recommend ${g.name} any more`); }) : ''}${g.copies ? item('Show copies separately', () => lApart(g)) : ''}${item(lHid(g) ? 'Show in library again' : 'Hide from library', () => { const h = !lHid(g); lFlip('hiddenGames', g, h); if (h && L.sel) lOpen(null); toastMsg(h ? `${g.name} is hidden. Filters has the games you hid` : `${g.name} is back in your library`); })}`;
   document.body.append(m);
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
   const top = $('lmain').scrollTop, moved = () => { if (Math.abs($('lmain').scrollTop - top) > 20) m.close(); }, off = (e) => { if (!m.contains(e.target)) m.close(); }, key = (e) => {
@@ -4597,7 +4602,7 @@ function lSpin(from) {
 /* Quick search, from anywhere with Ctrl+K */
 function lFindAny() {
   if (document.querySelector('.lfind')) return;
-  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
+  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Game night', () => Night.open()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
   const games = lAll().map((g) => { const n = g.name.toLowerCase(), w = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { g, n, w, short: w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') }; });
   const m = lModal('lfind', 'Quick search', `<input type="search" role="combobox" aria-expanded="true" aria-controls="lfound" placeholder="Find a game, or go somewhere" aria-label="Find a game, or go somewhere"><div id="lfound" role="listbox" aria-label="Results"></div><p class="lkeys"><kbd>Enter</kbd> opens it, <kbd>Ctrl Enter</kbd> plays it</p>`), i = m.querySelector('input'), box = m.querySelector('#lfound');
   let hits = [], at = 0;

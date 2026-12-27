@@ -4,6 +4,7 @@
    kept for an hour or more, and a shop that doesn't answer keeps what it had. `get(url, 'json' | 'text')` does the asking. */
 const fs = require('fs');
 const API = 'https://api.steampowered.com/', ART = 'https://shared.steamstatic.com/store_item_assets/', CLIP = 'https://video.akamai.steamstatic.com/store_trailers/', SHARK = 'https://www.cheapshark.com/', MS = 'https://displaycatalog.mp.microsoft.com/v7.0/';
+const { mostIn, waysOf } = require('./party');
 const HOUR = 3600e3, DAY = 24 * HOUR, PAGE = 48;
 const CURRENCY = { US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', PL: 'PLN', CH: 'CHF', NO: 'NOK', SE: 'SEK', DK: 'DKK', BR: 'BRL', CN: 'CNY', ...Object.fromEntries('AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ').map((c) => [c, 'EUR'])) };
 const ADULT = /\b(hentai|nsfw|porn\w*|sex|sexy|sexual|erotic\w*|lewd|futanari|milf|boobs|strip poker|adults? only|yandere|ecchi|eroge|nudity|naked)\b|\b18\s?\+|\br18\b/i, ADULT_TAG = /^(nsfw|hentai|erotic|sexual-content|nudity|adult)$/;
@@ -53,6 +54,16 @@ module.exports = ({ file, get, may, country, clock = Date.now }) => {
     if (!r.store_items) throw new Error('no answer'); return { items: clean(r.store_items.map((x) => fromSteam(x, names))), more: (page + 1) * count < ((r.metadata || {}).total_matching_records || 0) };
   });
   const byApp = (ids) => once('items/' + ids.join(), HOUR, async () => { const names = await tags(), r = (await steam('IStoreBrowseService/GetItems/v1', { ids: ids.map((id) => ({ appid: Number(id) })), context: context(), data_request: WANT })).response || {}; return clean((r.store_items || []).map((x) => fromSteam(x, names))); });
+  /* What Steam knows on top of that, for a game's own page. */
+  const FEATURES = { 2: 'Single-player', 38: 'Online co-op', 39: 'Co-op on one screen', 48: 'LAN co-op', 36: 'Online PvP', 37: 'PvP on one screen', 47: 'LAN PvP', 20: 'MMO', 27: 'Cross-platform multiplayer', 44: 'Remote Play Together', 28: 'Full controller support', 18: 'Partial controller support', 53: 'VR supported', 54: 'VR only', 22: 'Achievements', 23: 'Cloud saves', 30: 'Steam Workshop', 62: 'Family Sharing', 61: 'HDR' }, ORDER = [2, 38, 39, 48, 36, 37, 47, 20, 27, 44, 28, 18, 53, 54, 22, 23, 30, 62, 61], AGES = { e: 'Everyone', e10: 'Everyone 10+', t: 'Teen', m: 'Mature 17+' };
+  /** A description without its marks and pictures, as paragraphs. */
+  const paras = (t) => String(t || '').replace(/\[(img|video|previewyoutube|table)\b[^\]]*\][\s\S]*?\[\/\1\]/gi, ' ').replace(/\[\*\]/g, '\n• ').replace(/\[\/?(p|h\d|list|olist|br|quote|hr)\b[^\]]*\]/gi, '\n').replace(/\[\/?[a-z*][^\]]*\]/gi, '').replace(/\{STEAM_[A-Z_]+\}\S*/g, '').split('\n').map(plain).filter((s) => s && s !== '•').join('\n').slice(0, 5000);
+  const pageOf = (id) => once('page/' + id, DAY, async () => {
+    const x = ((await steam('IStoreBrowseService/GetItems/v1', { ids: [{ appid: Number(id) }], context: context(), data_request: { include_basic_info: true, include_platforms: true, include_supported_languages: true, include_ratings: true, include_full_description: true, include_tag_count: 20 } })).response || {}).store_items || []; const y = x[0]; if (!y || !y.appid) return null;
+    const c = y.categories || {}, ids = [...(c.supported_player_categoryids || []), ...(c.feature_categoryids || []), ...(c.controller_categoryids || [])], b = y.basic_info || {}, party = waysOf(ids), a = mostIn(b.short_description), z = mostIn(y.full_description_bbcode), most = Math.max(a.all, a.couch, a.online, z.all, z.couch, z.online), r = y.game_rating || {}, p = y.platforms || {}, first = (l) => plain(((l || [])[0] || {}).name), text = paras(y.full_description_bbcode);
+    return { pub: first(b.publishers), series: (((l) => l.find((n) => same(y.name).includes(same(n))) || l.find((n) => !/^EA (Originals|Play)$/i.test(n)))((b.franchises || []).map((f) => plain(f.name)).filter((n) => same(n)))) || '', text: text === plain(b.short_description) ? '' : text, can: Object.keys(FEATURES).filter((k) => ids.includes(Number(k))).sort((m, n) => ORDER.indexOf(Number(m)) - ORDER.indexOf(Number(n))).map((k) => FEATURES[k]), most: party.length && most ? most : 0,
+      deck: { 3: 'Verified', 2: 'Playable' }[p.steam_deck_compat_category] || '', langs: (y.supported_languages || []).filter((l) => l.supported).length, age: AGES[r.rating] || (/^\d+$/.test(r.rating) && Number(r.rating) ? r.rating + '+' : '') };
+  });
   /** The same game on Steam, which has more to show than most shops. */
   const steamFind = (q) => once('find/' + q.toLowerCase(), HOUR, async () => { const names = await tags(), r = (await steam('IStoreQueryService/SearchSuggestions/v1', { search_term: q, max_results: 24, filters: { type_filters: { include_games: true } }, context: context(), data_request: WANT })).response || {}; return clean((r.store_items || []).map((x) => fromSteam(x, names))); });
   const tagIds = async (names) => { const t = Object.entries(await tags()); return names.map((n) => (t.find(([, x]) => x === n) || [])[0]).filter(Boolean); };
@@ -149,7 +160,7 @@ module.exports = ({ file, get, may, country, clock = Date.now }) => {
     const [twin, g, x, pass] = await Promise.all([item.app ? null : soft(search(name).then((r) => r.items.find((y) => y.app && same(y.name) === key))), soft(gog('q:' + name.toLowerCase(), 'order=desc:score&query=like:' + encodeURIComponent(name), 8)), soft(suggest(name).then((l) => { const p = l.find((y) => same(y.name) === key); return p ? products([p.id]) : []; })), soft(sigl(ALL_PASS))]);
     if (twin && !item.app) item = { ...twin, ...Object.fromEntries(Object.entries(item).filter(([k, v]) => k === 'until' || (k === 'price' && v))), id: twin.id, app: twin.app, at: twin.at };
     const offers = [], add = (shop, y, more = {}) => { if (y && !offers.some((o) => o.shop === shop)) offers.push({ shop, url: y.url, price: y.price || null, ...more }); };
-    const own = item.app ? (await soft(byApp([item.app])) || [])[0] : null; if (own) { add('Steam', own); if (!item.shots.length) item = { ...own, ...item, shots: own.shots, clip: own.clip }; }
+    const about = item.app ? soft(pageOf(item.app)) : null, own = item.app ? (await soft(byApp([item.app])) || [])[0] : null; if (own) { add('Steam', own); if (!item.shots.length) item = { ...own, ...item, shots: own.shots, clip: own.clip }; }
     if (known && known.until && linkOk(known.url)) add('Epic', known, { until: known.until });
     add('GOG', g && g.items.find((y) => same(y.name) === key)); const ms = x && x[0]; if (ms) add('Xbox', ms, { pass: !!pass && pass.includes(ms.id.slice(5)) });
     let low = null;
@@ -158,10 +169,11 @@ module.exports = ({ file, get, may, country, clock = Date.now }) => {
       for (const d of (s && s.deals) || []) if (at[d.storeID] && !/^(1|7)$/.test(d.storeID)) add(at[d.storeID], { url: dealUrl(d.dealID), price: Number(d.price) ? dollars(d) : { free: true, now: 'Free', n: 0 } });
       const c = s && s.cheapestPriceEver; if (c && Number(c.price) > 0) low = { now: money(Number(c.price), 'USD'), at: c.date, ...(cc() === 'US' ? {} : { usd: true }) };
     }
+    const more = item.app ? await about : null;
     if (!offers.length) add(item.at[0], item);
     const cost = (o) => (!o.price ? 1e9 : o.price.usd ? 1e6 + o.price.n : o.price.n); offers.sort((a, b) => cost(a) - cost(b));
     if (offers.length > 1 && cost(offers[0]) < 1e6 && cost(offers[1]) > cost(offers[0])) offers[0].best = true;
-    return { item, offers: offers.filter((o) => linkOk(o.url)), low };
+    return { item, offers: offers.filter((o) => linkOk(o.url)), low, ...(more ? { more } : {}) };
   }
   return { front, list, search, game };
 };

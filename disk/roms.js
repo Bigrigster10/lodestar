@@ -118,7 +118,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
         const id = sys.id + '/' + rel, pic = art.get(low(as)), players = tag(b, 'players'), most = Math.max(0, ...(players.match(/\d+/g) || []).map(Number));
         const g = { id, sys: sys.id, name: tag(b, 'name') || path.basename(as).replace(/\s*[([][^)\]]*[)\]]/g, '').trim() || path.basename(as) };
         const put = (k, v) => { if (v && (!Array.isArray(v) || v.length)) g[k] = v; };
-        put('tags', tagsOf(tag(b, 'genre'))); put('can', most ? (most > 1 ? ['single', 'couch'] : ['single']) : null); put('year', Number(tag(b, 'releasedate').slice(0, 4)) || 0);
+        put('tags', tagsOf(tag(b, 'genre'))); put('can', most ? (most > 1 ? ['single', 'couch'] : ['single']) : null); if (most > 1) g.most = Math.min(most, 16); put('year', Number(tag(b, 'releasedate').slice(0, 4)) || 0);
         put('last', timeOf(tag(b, 'lastplayed'))); put('pic', pic);
         out.games.push(g); n++;
         const m = { file: path.join(root, rel) }, tell = (k, v) => { if (v) m[k] = v; };

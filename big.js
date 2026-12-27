@@ -151,7 +151,7 @@
         put('near', 'Almost finished', near, (g) => `Only ${count(g.total - g.earned, 'achievement')} to go`);
         for (const c of lCols()) { const l = all.filter(lIn(c)).sort(lName); if (l.length) rows.push(shelf('col:' + c.id, c.name, l.slice(0, 20).map((g) => card(g, 'col:' + c.id)).join('') + (l.length > 20 ? tile('list', 'all:' + c.id, `All ${l.length}`, c.name, '', `data-col="${esc(c.id)}"`) : ''))); }
         const can = (k) => pc.filter((g) => ((lAbout(g) || {}).can || []).includes(k)).length, ways = [['new', 'Never played', pc.filter(lNew).length, 'star', 'data-show="new"'], ['couch', 'Same couch', can('couch'), 'play', 'data-can="couch"'], ['coop', 'Co-op', can('coop'), 'play', 'data-can="coop"'], ['pad', 'Made for a controller', can('pad'), 'target', 'data-can="pad"']].filter((w) => w[2]);
-        rows.push(shelf('ways', 'Find something', tile('spin', 'ways/spin', 'What should I play?', 'Let Lodestar choose', 'dice') + tile('stats', 'ways/stats', 'Your stats', 'Your library in numbers', 'chart') + tile('year', 'ways/year', `Your ${Year.usual()} in games`, 'Look back on the year', 'trophy') + ways.map(([k, n, c, ic, more]) => tile('list', 'ways/' + k, n, count(c), ic, more)).join('')));
+        rows.push(shelf('ways', 'Find something', tile('spin', 'ways/spin', 'What should I play?', 'Let Lodestar choose', 'dice') + tile('night', 'ways/night', 'Game night', 'For two or more players', 'users') + tile('stats', 'ways/stats', 'Your stats', 'Your library in numbers', 'chart') + tile('year', 'ways/year', `Your ${Year.usual()} in games`, 'Look back on the year', 'trophy') + ways.map(([k, n, c, ic, more]) => tile('list', 'ways/' + k, n, count(c), ic, more)).join('')));
         return !all.length ? empty() : `<div class="binfo logo"></div><div class="bscroll bshelves">${rows.join('')}</div>`;
       },
     },
@@ -196,11 +196,11 @@
     shopg: {
       html(a) {
         const r = a.r, x = r ? r.item : Shop.get(a.id); if (!x) return a.err ? `<div class="bempty"><h2>That didn't load</h2><p>${esc(a.err)}</p></div>` : '<div class="bempty"><div class="loader"></div></div>';
-        const g = Shop.mine(x), facts = [x.score ? `${x.score}% liked it` : '', x.soon ? `Coming ${/^\w+ \d+, /.test(x.soon) ? 'on ' : ''}${x.soon === 'Coming soon' ? 'soon' : x.soon}` : x.out ? `Released ${new Date(x.out * 1000).getFullYear()}` : '', x.dev, x.tags.slice(0, 4).join(', ')].filter(Boolean);
+        const g = Shop.mine(x), facts = [x.score ? `${x.score}% liked it` : '', x.soon ? `Coming ${/^\w+ \d+, /.test(x.soon) ? 'on ' : ''}${x.soon === 'Coming soon' ? 'soon' : x.soon}` : x.out ? `Released ${new Date(x.out * 1000).getFullYear()}` : '', x.dev, x.tags.slice(0, 4).join(', ')].filter(Boolean), m = (r && r.more) || {}, has = [m.most > 1 ? (m.most >= 99 ? 'Very many players' : `Up to ${m.most} players`) : '', ...(m.can || [])].filter(Boolean);
         return `<div class="bscroll bpage"><div class="bfirst"><div class="binfo2"><div class="bname"><span>${esc(x.name)}</span></div><p>${metaHtml(facts)}</p></div>${x.text ? `<p class="bsays">${esc(x.text)}</p>` : ''}
           <div class="bacts" data-lane="acts">${r && r.offers[0] ? `<button class="bf bbtn main" tabindex="-1" data-act="shopbuy" data-u="${esc(r.offers[0].url)}" data-id="b/first">${r.offers[0].until ? `Get it free on ${esc(r.offers[0].shop)}` : `Open on ${esc(r.offers[0].shop)}`}</button>` : ''}${g ? `<button class="bf bbtn" tabindex="-1" data-act="game" data-k="${esc(g.key)}" data-id="b/mine">${icon('check')}In your library</button>` : ''}<button class="bf bbtn" tabindex="-1" data-act="shopwish" data-g="${esc(a.id)}" data-id="b/wish">${icon('star')}${Shop.wished(a.id) ? 'On your wishlist' : 'Put on your wishlist'}</button></div></div>
           ${r ? `<section class="bsec"><h2>Where to get it${r.low ? `<small class="blowp">Lowest price ever: ${esc(r.low.now)}${r.low.usd ? ' US' : ''}</small>` : ''}</h2><div class="blane" data-lane="offers">${r.offers.map((o, i) => `<button class="bf btile boffer" tabindex="-1" data-act="shopbuy" data-u="${esc(o.url)}" data-id="o/${i}"><b>${esc(o.shop)}</b><small>${esc(o.best ? 'Lowest price' : o.pass ? 'Included with Game Pass' : o.until ? 'Free until ' + Shop.when(o.until) : 'Opens in your browser')}</small>${o.price ? Shop.price(o.price) : ''}</button>`).join('')}</div></section>` : a.err ? `<p class="bnone">${esc(a.err)}</p>` : '<div class="loader"></div>'}
-          ${x.shots && x.shots.length ? `<section class="bsec"><h2>Pictures</h2><div class="blane" data-lane="shots">${x.shots.map((u, i) => `<button class="bf bshot" tabindex="-1" data-act="shopshot" data-n="${i}" data-id="s/${i}" aria-label="Picture ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div></section>` : ''}</div>`;
+          ${x.shots && x.shots.length ? `<section class="bsec"><h2>Pictures</h2><div class="blane" data-lane="shots">${x.shots.map((u, i) => `<button class="bf bshot" tabindex="-1" data-act="shopshot" data-n="${i}" data-id="s/${i}" aria-label="Picture ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div></section>` : ''}${m.text || has.length ? `<section class="bsec"><h2>About this game</h2>${has.length ? `<p class="bfacts">${metaHtml(has)}</p>` : ''}${m.text ? `<div data-lane="text"><button class="bf btext" tabindex="-1" data-act="shoptext" data-id="t/t"><span>${esc(m.text.slice(0, 700))}</span></button></div>` : ''}</section>` : ''}</div>`;
       },
       async after(scr) { const a = scr.args; hero({ shop: a.r ? a.r.item : Shop.get(a.id) || {} }, 0); if (a.r || a.err) return; try { a.r = await Shop.game(a.id); } catch (e) { a.err = e.message; } if (on && stack.includes(scr)) { const first = scr.focus; redraw(scr); if (scr === top() && !over() && first === 'b/wish' && a.r && !scr.moved) foc(byId(scr, 'b/first'), true); } },
     },
@@ -231,24 +231,25 @@
   /* A list: the whole library, a console, a collection, or a way to play. a = { show, sort, sys, col, can: [], tags: [] } */
   function listOf(a) {
     const col = a.col && lCol(a.col), test = (SHOWS.find((s) => s[0] === a.show) || SHOWS[0])[2], inn = col && lIn(col);
-    const l = (a.sys ? romGames().filter((g) => g.sys === a.sys && !lHid(g)) : inn ? every().filter(inn) : every().filter((g) => !g.sys));
-    return l.filter((g) => test(g) && a.tags.every((t) => lTags(g).includes(t)) && a.can.every((c) => ((lAbout(g) || {}).can || []).includes(c)) && (!a.score || lScore(g) >= a.score) && (!a.from.length || a.from.some((f) => lOpt('from', f)[2](g))));
+    const l = (a.sys ? romGames().filter((g) => g.sys === a.sys && !lHid(g)) : inn ? every().filter(inn) : every().filter((g) => a.night || !g.sys));
+    return l.filter((g) => test(g) && a.tags.every((t) => lTags(g).includes(t)) && a.can.every((c) => ((lAbout(g) || {}).can || []).includes(c)) && (!a.score || lScore(g) >= a.score) && (!a.from.length || a.from.some((f) => lOpt('from', f)[2](g))) && (!a.night || Night.fits(g, a.night)));
   }
   function sorted(l, how) {
     if (how === 'name') return l.sort(lName);
     const f = { done: (g) => (g.total ? g.earned / g.total : -1), time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0 }[how] || ((g) => g.last || 0), m = new Map(l.map((g) => [g, f(g)]));
     return l.sort((x, y) => m.get(y) - m.get(x) || lName(x, y));
   }
-  const listName = (a) => (a.sys ? sysName(a.sys) : a.col ? (lCol(a.col) || {}).name || '' : '');
+  const listName = (a) => (a.sys ? sysName(a.sys) : a.col ? (lCol(a.col) || {}).name || '' : a.night ? Night.title(a.night) : '');
   function listHtml(a) {
     const chip = (act, name, val, lit) => `<button class="bf bchip${lit ? ' lit' : ''}" tabindex="-1" data-act="${act}" data-id="c/${act}">${name ? `<small>${name}</small>` : ''}<b>${esc(val)}</b></button>`, n = a.tags.length + a.can.length + a.from.length + !!a.score, quick = SHOWS.filter(([k]) => !a.sys || /^(all|favs|new)$/.test(k));
-    return `<div class="binfo side"></div><div class="bchips"><h2>${esc(listName(a))}<span class="bcount"></span></h2><div data-lane="chips">${chip('sort', 'Sort', SORTS.find((s) => s[0] === a.sort)[1])}${chip('filter', 'Filter', n ? [...a.can.map((c) => LCAN[c]), ...a.tags, ...(a.score ? [`${a.score}% and up`] : []), ...a.from.map((f) => lOpt('from', f)[1])].join(', ') : 'None', n)}</div></div>
+    return `<div class="binfo side"></div><div class="bchips"><h2>${esc(listName(a))}<span class="bcount"></span></h2><div data-lane="chips">${a.night ? chip('night', 'Players', Night.say(a.night), true) : ''}${chip('sort', 'Sort', SORTS.find((s) => s[0] === a.sort)[1])}${chip('filter', 'Filter', n ? [...a.can.map((c) => LCAN[c]), ...a.tags, ...(a.score ? [`${a.score}% and up`] : []), ...a.from.map((f) => lOpt('from', f)[1])].join(', ') : 'None', n)}</div></div>
       <div class="bquick" data-lane="quick">${quick.map(([k, name]) => `<button class="bf bchip${a.show === k ? ' lit' : ''}" tabindex="-1" data-act="quick" data-show="${k}" data-id="q/${k}" aria-pressed="${a.show === k}"><b>${name}</b></button>`).join('')}</div>
       <div class="bscroll bunder blow"><div class="bgrid" data-lane="grid"></div></div>`;
   }
   function listAfter(scr) {
-    const a = scr.args, l = sorted(listOf(a), a.sort), host = q('.bgrid', scr.el);
-    q('.bcount', scr.el).textContent = count(l.length);
+    const a = scr.args, l = a.night ? Night.order(sorted(listOf(a), a.sort), a.night) : sorted(listOf(a), a.sort), host = q('.bgrid', scr.el);
+    const might = a.night ? l.filter((g) => Night.fits(g, a.night) === 1).length : 0;
+    q('.bcount', scr.el).textContent = might ? `${count(l.length - might)}, then ${might} that might fit` : count(l.length);
     if (!l.length) { host.removeAttribute('data-lane'); host.innerHTML = '<p class="bnone">No games fit. Try another filter.</p>'; return; }
     scr.grid = new Grid(scr, host, l, { cols: cols(8), tall: !a.sys || TALL.has(a.sys) });
   }
@@ -399,9 +400,10 @@
     play: (el) => launch(find(el.dataset.k)), fav: (el) => fav(find(el.dataset.k)), opts: (el) => options(find(el.dataset.k)),
     text: () => { const g = find(top().args.key); reading(g.name, L.more.get(g.key).text); }, ach: (el) => reading(q('b', el).textContent, [q('small', el).textContent, q('em', el).textContent].filter(Boolean).join('\n\n')),
     shot: (el) => viewer(find(top().args.key), Number(el.dataset.n)),
-    quick: (el) => set({ show: el.dataset.show }), tag: (el) => push('lib', newList({ tags: [el.dataset.tag] })), stats: () => push('stats'), year: () => Year.open(), copy: (el) => { const g = find(top().args.key), c = g.copies[el.dataset.n]; if (lPc(c) && lPlay(c)) launch(c); else note(`The copy on ${srcOf(c)} isn't installed`); },
+    quick: (el) => set({ show: el.dataset.show }), tag: (el) => push('lib', newList({ tags: [el.dataset.tag] })), stats: () => push('stats'), year: () => Year.open(), night: () => night(), copy: (el) => { const g = find(top().args.key), c = g.copies[el.dataset.n]; if (lPc(c) && lPlay(c)) launch(c); else note(`The copy on ${srcOf(c)} isn't installed`); },
     typed: () => over().done(),
     shop: (el) => push('shopg', { id: el.dataset.g }), shopwish: () => fav(null), shopagain: () => { top().err = null; top().html = ''; draw(top()); land(top()); }, shopwishes: () => push('shopl', { wish: true }), shoplist: (el) => push('shopl', { kind: el.dataset.kind, tag: el.dataset.tag || '' }),
+    shoptext: () => { const r = top().args.r; reading(r.item.name, r.more.text); },
     shopfind: () => ask('Search the store', 'Search', (t) => (t.length < 2 ? tone('no') : push('shopl', { q: t }))),
     shopbuy: (el) => { window.api.openExternal(el.dataset.u); note('Opened in your browser'); },
     async shopmore() { const scr = top(), a = scr.args; if (a.busy) return; a.busy = true; try { const r = await Shop.list(a.kind, a.tag, a.page + 1), had = new Set(a.items.map((x) => x.id)), next = r.items.find((x) => !had.has(x.id)); a.page++; a.more = r.more; a.items = [...a.items, ...r.items.filter((x) => !had.has(x.id))]; if (next && scr === top() && !over()) { unlight(); redraw(scr); foc(byId(scr, 'l/' + next.id), true); } } catch (e) { note(e.message); } a.busy = false; },
@@ -428,6 +430,12 @@
     const o = layer('side', title, html(), { pick(n) { const x = l[n]; if (!x.stay) { o.close(); x.fn(); return; } x.fn(); l = items(); const y = q('.bitems', o.el).scrollTop, id = cur.dataset.id; o.el.innerHTML = html(); q('.bitems', o.el).scrollTop = y; foc(q(`[data-id="${CSS.escape(id)}"]`, o.el) || q('.bf', o.el), true); } });
     const at = q('.bitem.set', o.el); if (at && !l.some((x) => x.stay)) foc(at, true);
     return o;
+  }
+  /** Game night: how many, then where. */
+  function night() {
+    const a = top().args, had = a && a.night;
+    const plain = (x) => ({ ...Night.now(x), how: 'any', pc: false });   // there are filters for those here
+    sheet('How many of you?', () => Night.COUNTS.map(([n, name]) => ({ name: name + ' players', note: String(Night.list({ ...plain(), n }, every()).sure.length), on: (had || Night.now()).n === n, fn: () => sheet('Where?', () => Object.entries(Night.WHERE).map(([k, w]) => ({ name: w.name, note: String(Night.list({ ...plain(), n, where: k }, every()).sure.length), on: (had || Night.now()).where === k, fn: () => { const x = plain({ n, where: k }); if (had) set({ night: x }); else push('lib', newList({ night: x })); } }))) })));
   }
   function filters() {
     sheet('Filter', () => {
@@ -475,7 +483,7 @@
   }
   function menu() {
     sheet('Big picture mode', () => [
-      { name: 'Close big picture mode', fn: () => close() }, { name: 'What should I play?', fn: () => spin() }, { name: 'Your stats', fn: () => push('stats') }, { name: `Your ${Year.usual()} in games`, fn: () => Year.open() }, { name: 'Search', fn: () => goTab('find') },
+      { name: 'Close big picture mode', fn: () => close() }, { name: 'What should I play?', fn: () => spin() }, { name: 'Game night', fn: () => night() }, { name: 'Your stats', fn: () => push('stats') }, { name: `Your ${Year.usual()} in games`, fn: () => Year.open() }, { name: 'Search', fn: () => goTab('find') },
       { name: 'Theme', note: THEMES[document.documentElement.dataset.theme].name, fn: () => sheet('Theme', () => Object.entries(THEMES).map(([k, t]) => ({ name: t.name, on: document.documentElement.dataset.theme === k, stay: true, fn: () => { setPref({ theme: k }); } }))) },
       { name: 'Sounds', note: sounds() ? 'On' : 'Off', stay: true, fn: () => store('bigSound', sounds() ? 'off' : 'on') },
     ]);

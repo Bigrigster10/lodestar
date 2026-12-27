@@ -4,7 +4,7 @@ const S = require('./stage')('facts', { AM_STEAMART_MS: '10' }), { D, w, web, un
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
 const entry = (source, gid, name) => [`${source}:${gid}`, { key: `${source}:${gid}`, source, gid: String(gid), appId: source === 'steam' ? String(gid) : null, name, thumb: null, total: 0, earned: 0, achievements: null, last: 0 }];
 const inner = global.fetch; let asked = [], lists = 0, down = false;
-const item = (appid, more = {}) => ({ appid, tags: [{ tagid: 1663, weight: 9 }, { tagid: 19, weight: 5 }, { tagid: 777777, weight: 1 }], categories: { supported_player_categoryids: [2, 38], controller_categoryids: [28] },
+const item = (appid, more = {}) => ({ appid, full_description_bbcode: '[p]Online for up to 8 players.[/p][p]Two-player split-screen.[/p]', tags: [{ tagid: 1663, weight: 9 }, { tagid: 19, weight: 5 }, { tagid: 777777, weight: 1 }], categories: { supported_player_categoryids: [2, 38, 39], controller_categoryids: [28] },
   reviews: { summary_filtered: { review_count: 5000, percent_positive: 95, review_score_label: 'Overwhelmingly Positive' } }, basic_info: { short_description: 'Rip &amp; tear.', developers: [{ name: 'id Software' }], publishers: [{ name: 'Bethesda' }], franchises: [{ name: 'DOOM' }] }, release: { steam_release_date: 1463112000 },
   screenshots: { all_ages_screenshots: [{ filename: `steam/apps/${appid}/ss_abc.jpg?t=1`, ordinal: 1 }, { filename: 'https://evil.example/x.jpg', ordinal: 0 }], mature_content_screenshots: [{ filename: `steam/apps/${appid}/ss_def.jpg?t=1`, ordinal: 2 }] }, ...more });
 const items = { 10: item(10), 60: item(60), 30: item(30, { content_descriptorids: [3] }) };
@@ -25,7 +25,8 @@ global.fetch = async (url) => {
   await until(async () => { await lib(); return L['steam:10'].about && L['epic:e1'].about; });
   const a = L['steam:10'].about || {};
   ok(JSON.stringify(a.tags) === '["FPS","Action"]', 'its genres by name, the most fitting first: ' + JSON.stringify(a.tags));
-  ok(JSON.stringify(a.can) === '["single","coop","pad"]', 'how it can be played: ' + JSON.stringify(a.can));
+  ok(JSON.stringify(a.can) === '["single","coop","couch","pad"]', 'how it can be played: ' + JSON.stringify(a.can));
+  ok(JSON.stringify(a.party) === '["couch","online","coop"]' && JSON.stringify(a.most) === '[0,2,8]', 'how many can play it together: ' + JSON.stringify([a.party, a.most]));
   ok(a.score === 95 && a.votes === 5000 && a.series === 'DOOM' && a.released === 1463112000, 'what players think of it, its series and when it came out');
   ok(L['epic:e1'].about.score === 95, 'an Epic game that Steam sells, too, has them as well');
   ok(!L['steam:40'].about && !L['ra:7'].about, "one the store doesn't know has none");

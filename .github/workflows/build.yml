@@ -1,5 +1,5 @@
 # Tests Lodestar and builds its setup file from the code in this repository.
-# The setup file is attached to the run as "Lodestar-Setup". Nothing is published by itself.
+# The setup file is attached to the run as "Lodestar-Setup". A version tag (like v3.0.0) also puts it on the releases page.
 name: Build
 
 on:
@@ -57,3 +57,22 @@ jobs:
           path: dist/Lodestar-Setup-*.exe
           if-no-files-found: error
           compression-level: 0
+
+  # Only for a version tag, and only when every test and the build passed.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: gh run download "$GITHUB_RUN_ID" --name Lodestar-Setup --dir out
+      - run: gh release create "$GITHUB_REF_NAME" out/Lodestar-Setup-*.exe --verify-tag --title "Lodestar ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

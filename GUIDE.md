@@ -100,6 +100,18 @@ Good to know:
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.
 
+## Game night
+
+Finds games for the people you have. Open **Game night** in the Library, with quick search (Ctrl+K), or in big picture mode under **Find something**. Say how many you are and where you play:
+
+- **Same couch:** everyone on this PC or TV. Your emulated games count, too.
+- **Online:** everyone on their own PC, usually with their own copy.
+- **Online, one copy:** only you need the game. Friends join over the internet with Steam's Remote Play Together.
+
+You can also choose to play together or against each other, show only games on this PC, or let Lodestar pick one.
+
+How many can play comes from the words on a game's Steam page, and not every page says it. Those games are listed under **These might**. If you know, press the people button on a game, or right-click it in the Library and choose **How many can play**.
+
 ## Your year in games
 
 A look back at your year, in a few full screens: how many achievements you unlocked and in which months, your top games, your rarest achievements, the games you finished, when you play, and your favorite genres. The last screen has a picture you can save and share.
@@ -115,6 +127,9 @@ Games from Steam, GOG, Epic, Xbox, itch.io and smaller shops on one page. Lodest
 
 - **The front page** has what's free right now, special offers, suggestions for the genres you play, what's new on PC Game Pass, low prices in smaller shops, games without copy protection on GOG, and lists by genre.
 - **A game's page** shows pictures, reviews and **Where to get it**: each shop's price, the lowest one marked, whether Game Pass has it, and the lowest price there has ever been. Games you have say so.
+- **A game's page** has its banner and cover, reviews, who made and published it, how many can play, languages, Steam Deck and
+  age ratings, what it has (co-op, controller, cloud saves), and the shop's own description. These come from Steam, so a game
+  Steam doesn't sell shows less.
 - **Search** looks in Steam, GOG and Xbox at once. From anywhere, Ctrl+K has **Search the store** too.
 - **Wishlist:** the star on a game. It's kept on your PC and shows today's prices for games on Steam.
 - Prices are for your country. The ones from smaller shops are in US dollars, and marked with "US" if you pay with something else.
