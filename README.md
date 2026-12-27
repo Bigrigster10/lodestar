@@ -81,3 +81,5 @@ Lodestar's files aren't signed yet.
 Lodestar's code is under the [MIT License](LICENSE). The fonts it includes are under the [SIL Open Font License](fonts/OFL.txt).
 
 Lodestar isn't made or endorsed by Valve, SteamGridDB or any of the platforms and game companies it mentions. Their names belong to them.
+
+file:///C:/Users/gersh/Downloads/temp_image_068099A7-2E53-480D-8982-E4E5F6742380.JPEG
