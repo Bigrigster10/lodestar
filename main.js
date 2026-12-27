@@ -3112,7 +3112,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['plan', 'gameNotes', 'achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['plan', 'gameNotes', 'achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'switchGames', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- your wishlist: what Steam has on it, and a word when something on it is on sale ---------- */
 handle('steam-wishes', async () => {
@@ -3211,7 +3211,7 @@ handle('prefs-set', (patch) => {
   if ('lookups' in patch) lookupSwitch(!!patch.lookups);
   if ('epicPc' in patch) epicPc();
   if ('foundGames' in patch) foundSwitch();
-  if ('esde' in patch) roms.look().then(() => tellWindow('roms'));
+  if ('esde' in patch || 'switchGames' in patch) roms.look().then(() => tellWindow('roms'));
   if ('discordStatus' in patch) { dc.key = '#'; updatePresence().catch(() => {}); }
   saveSettings();
   if (tray) refreshMenu();
@@ -3676,7 +3676,8 @@ async function playGame(spec, repick) {
 handle('play', playGame);
 // Emulated games, from ES-DE's folder (see disk/roms.js). What you play there and in which emulator is kept in Lodestar's settings.
 const romNotes = Object.assign(() => { const s = settings.roms = settings.roms || {}; s.play = s.play || {}; s.emu = s.emu || {}; return s; }, { save: () => saveSettings() });
-const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', may: () => settings.prefs.esde !== false,
+const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', es: () => settings.prefs.esde !== false, sw: () => settings.prefs.switchGames !== false,
+  art: (id, name) => { const gk = 'rom:' + id, a = artOut(artFor(gk, null, name)); if (!a) queueArt(gk, null, name); return a && (a.cover || a.thumb || a.hero) ? { cover: a.cover, thumb: a.thumb, hero: a.hero } : null; },
   reach: (p) => drives.ok(p), shell, changed: () => tellWindow('roms'), notes: romNotes, ended: (exe) => { const id = keeper.emuOf(exe); if (id) keeper.played('emu:' + id); } });
 // "Jump back in", the pop-up with your recent games (see disk/jump.js)
 const jump = jumpBack({
@@ -3694,6 +3695,14 @@ handle('roms-look', async () => { await roms.look(); return true; });
 handle('rom-more', (id) => roms.more(id));
 handle('rom-play', (id, how) => roms.play(id, how));
 handle('rom-open', (id, what) => roms.open(id, what));
+handle('switch-pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose Citron', properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe'] }] }), f = !r.canceled && r.filePaths[0];
+  if (!f) return false;
+  if (!roms.isSwitch(f)) throw new Error("That isn't Citron. It's the file called \"citron.exe\" (Eden, yuzu, Suyu and Sudachi work, too).");
+  romNotes().sw = f; settings.prefs.switchGames = true; saveSettings();
+  await roms.look();
+  return true;
+});
 handle('roms-pick', async () => {
   const r = await dialog.showOpenDialog(win, { title: "Choose ES-DE's folder", properties: ['openDirectory'] }), d = !r.canceled && r.filePaths[0];
   if (!d) return false;

@@ -2186,7 +2186,7 @@ function mergeAch(local, steam) {
 const gameSays = (g) => (g.total ? `${g.earned} of ${g.total}` : g.earned ? `${g.earned} unlocked` : (g.found && !g.gone) || (g.also || []).includes('local') ? 'Installed' : Array.isArray(g.achievements) ? 'No achievements' : g.played === false ? 'Not played' : g.played ? 'Played' : 'Not opened yet');
 const srcOf = (g) => (g.sys ? sysName(g.sys) : '') || [g.family ? 'Steam family' : SRC[g.source] || g.source, ...(g.also || []).map((x) => SRC[x] || x)].join(' + ');
 
-/* Emulated games, from ES-DE's folder (see disk/roms.js). They are in the Library only: ES-DE knows nothing about achievements. */
+/* Emulated games, from ES-DE's folder (see disk/roms.js) and from Citron (disk/switch.js). They are in the Library only: neither knows anything about achievements. */
 const SYS = { snes: 'Super Nintendo', sfc: 'Super Famicom', nes: 'NES', famicom: 'Famicom', n64: 'Nintendo 64', gb: 'Game Boy', gbc: 'Game Boy Color', gba: 'Game Boy Advance', nds: 'Nintendo DS', n3ds: 'Nintendo 3DS', gc: 'GameCube', wii: 'Wii', wiiu: 'Wii U', switch: 'Nintendo Switch', psx: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', psp: 'PSP', psvita: 'PS Vita', xbox: 'Xbox', xbox360: 'Xbox 360',
   genesis: 'Sega Genesis', megadrive: 'Mega Drive', mastersystem: 'Master System', gamegear: 'Game Gear', segacd: 'Sega CD', megacd: 'Mega-CD', sega32x: 'Sega 32X', saturn: 'Sega Saturn', dreamcast: 'Dreamcast', tg16: 'TurboGrafx-16', 'tg-cd': 'TurboGrafx-CD', pcengine: 'PC Engine', neogeo: 'Neo Geo', arcade: 'Arcade', mame: 'MAME', atari2600: 'Atari 2600', atarilynx: 'Atari Lynx', dos: 'DOS', scummvm: 'ScummVM' };
 const TALL = new Set(['nes', 'genesis', 'megadrive', 'mastersystem', 'sega32x', 'segacd', 'megacd', 'atari2600', 'gc', 'wii', 'wiiu', 'switch', 'ps2', 'ps3', 'ps4', 'psp', 'psvita', 'xbox', 'xbox360', 'dos', 'scummvm']);   // boxes that fill a cover. Others are wide or square
@@ -2195,8 +2195,8 @@ const sysName = (id) => SYS[id] || (S.roms.systems.find((s) => s.id === id) || {
 let romMemo = null;
 function romGames() {
   if (romMemo && romMemo.of === S.roms) return romMemo.rows;
-  const { media, play, games } = S.roms, at = (p) => (p ? media + p : null);
-  const rows = games.map((g) => { const p = g.pic || {}, t = play[g.id] || {}, key = 'rom:' + g.id; return { key, keys: [key], source: 'rom', gid: g.id, sys: g.sys, name: g.name, total: 0, earned: 0, last: Math.max(g.last || 0, t.last || 0), played: !!(g.last || t.last), thumb: at(p.cover), pic: { cover: at(p.cover), hero: at(p.hero), logo: at(p.logo) }, media: { video: at(p.video), shots: [p.shot, p.title].filter(Boolean).map(at) },
+  const { media, play, games, art = {} } = S.roms, at = (p) => (p ? media + p : null);
+  const rows = games.map((g) => { const p = g.pic || {}, t = play[g.id] || {}, a = art[g.id] || {}, key = 'rom:' + g.id; return { key, keys: [key], source: 'rom', gid: g.id, sys: g.sys, name: g.name, total: 0, earned: 0, last: Math.max(g.last || 0, t.last || 0), played: !!(g.last || t.last || g.played), thumb: at(p.cover) || a.thumb || a.cover || null, pic: { cover: at(p.cover) || a.cover || null, hero: at(p.hero) || a.hero || null, logo: at(p.logo) }, media: { video: at(p.video), shots: [p.shot, p.title].filter(Boolean).map(at) },
     about: { tags: g.tags || [], can: g.can || [], ...(g.most ? { party: ['couch'], most: [0, g.most, 0] } : {}), released: g.year ? Date.UTC(g.year, 6, 1) / 1000 : 0 }, year: g.year }; });
   romMemo = { of: S.roms, rows, by: new Map(rows.map((g) => [g.key, g])) };
   return rows;
@@ -3988,6 +3988,7 @@ function renderSettings(section) {
           <div class="srow"><div><b>Find installed games</b><small>Looks at the games you added to Steam, at what other launchers installed, and into folders full of games, and lists them in the Local tab. Only names and App IDs are looked up online, for covers and achievements.</small></div>${sw('foundGames', P.foundGames !== false)}</div>
           <div id="set-found"></div>
           <div class="srow"><div><b>Emulated games from ES-DE</b><small id="s_romsay"></small></div><div class="row"><button class="pick alt inline" id="s_romdir">Choose folder</button>${sw('esde', P.esde !== false)}</div></div>
+          <div class="srow"><div><b>Switch games from Citron</b><small id="s_swsay"></small></div><div class="row"><button class="pick alt inline" id="s_swpick">Choose Citron</button>${sw('switchGames', P.switchGames !== false)}</div></div>
         </section>
         <section class="sgroup" id="set-saves"><h2>Save backups</h2><div id="set-saves-body"></div></section>
         <section class="sgroup" id="set-data"><h2>Your data</h2>
@@ -4039,6 +4040,7 @@ function renderSettings(section) {
   renderSetAdder();
   renderSetArt();
   renderSetFound(); renderSetOnce(); renderSetRoms(); renderSetSaves();
+  $('s_swpick').onclick = async () => { try { if (await call(window.api.switchPick())) { await loadPrefs(); await loadRoms(); if (S.settings) renderMain(); } } catch (e) { toastMsg(e.message); } };
   $('s_romdir').onclick = async () => { try { if (await call(window.api.romsPick())) { await loadPrefs(); await loadRoms(); if (S.settings) renderMain(); } } catch (e) { toastMsg(e.message); } };
   if (!S.found.state) readFound().then(renderSetFound);
   box.scrollTop = keepY;
@@ -4083,8 +4085,9 @@ function renderSetAdder() {
 }
 // The games you took out of the Local tab
 function renderSetRoms() {
-  const el = $('s_romsay'), r = S.roms; if (!el) return;
-  el.textContent = `Shows the games in ES-DE's folder in the Library, with its pictures and videos, and starts them in the emulator it would use. Nothing in there is changed. ${S.prefs.esde === false ? '' : r.games.length ? `${plural(r.games.length, 'game')} on ${plural(r.systems.length, 'console')}, from ${r.dir}` : r.dir ? `ES-DE is in ${r.dir}, but no games were found.` : "ES-DE wasn't found by itself. If you have it, choose its folder."}`;
+  const el = $('s_romsay'), r = S.roms, w = r.sw; if (!el) return;
+  $('s_swsay').textContent = `Shows the games of Citron, the Switch emulator, in the Library, with the time you played them there, and starts them in it. It uses the game folders you chose in Citron. Eden, yuzu, Suyu and Sudachi work, too. ${S.prefs.switchGames === false ? '' : !w ? "None of them was found by itself. If you have one, choose its .exe." : w.n ? `${plural(w.n, 'game')}, from ${w.name}.` : `${w.name} was found, but no games in its folders.`}`;
+  el.textContent = `Shows the games in ES-DE's folder in the Library, with its pictures and videos, and starts them in the emulator it would use. Nothing in there is changed. ${S.prefs.esde === false ? '' : r.dir && r.games.some((g) => !g.own) ? `${plural(r.games.filter((g) => !g.own).length, 'game')} on ${plural(new Set(r.games.filter((g) => !g.own).map((g) => g.sys)).size, 'console')}, from ${r.dir}` : r.dir ? `ES-DE is in ${r.dir}, but no games were found.` : "ES-DE wasn't found by itself. If you have it, choose its folder."}`;
 }
 function renderSetOnce() {
   const el = $('set-once'), l = S.prefs.oneEach === false ? [] : S.prefs.splitGames || []; if (!el) return;
@@ -4994,6 +4997,7 @@ window.api.onChanged(async ({ source, data }) => {   // the background tracker s
     return;
   }
   if (source === 'games') { rereadGames(data); return; }
+  if (source === 'meta' && S.roms.sw) loadRoms();   // covers for Switch games
   if (source === 'meta' && !document.hidden) { refreshArtInPlace().then(() => { if (S.settings) renderSetArt(); }); return; }
   if (source === 'community') {
     const d = data || {};

@@ -96,6 +96,10 @@ Good to know:
   under **Runs with** on a game's page. They have their own **Consoles** shelf, and join the rest in search, recent
   games, favorites and collections. Lodestar only reads ES-DE's folder and never changes it. If it isn't found by
   itself, or you don't want it, see Settings, Your library.
+- **Switch games:** if you use Citron (or Eden, yuzu, Suyu or Sudachi), its games are here by themselves, from the
+  folders you chose in it, with the time you played them there. Play starts them in it, full screen. Covers come from
+  SteamGridDB, if you connected it. Updates and extra content aren't listed, and neither are games you installed inside
+  of the emulator. Lodestar never changes its files.
 - **Hidden games** are under Filters, at the bottom.
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.

@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last changed: December 26, 2026*
+*Last changed: December 27, 2026*
 
 Lodestar is a free Windows app. It has no account, no ads and no usage tracking, and its developer doesn't receive any data from it. Your library, history and settings are kept on your PC.
 
@@ -43,6 +43,7 @@ A link you click opens in your browser. The Store tab's links to smaller shops g
 
 - Your files, and the folders they're in.
 - The achievements and progress of the games and emulators on your PC, and backups of their saves.
+- Where your Switch emulator is, and its games. To find it, Lodestar looks for its name in Windows' own list of programs you've started. Only the names of the games go to SteamGridDB, for covers, if you connected it.
 - Your year in games: how long you had played each game at the end of each year, and the picture you can save.
 - Your history, settings, wishlist and exports, and the list of games for the Jump back in window.
 - Reports made with **Show report**. They only go somewhere if you post them yourself.

@@ -47,7 +47,7 @@ contextBridge.exposeInMainWorld('api', {
   gameFacts: inv('game-facts'),
   saves: inv('saves'), savesNow: inv('saves-now'), savesAll: inv('saves-all'), savesBack: inv('saves-back'), savesKeep: inv('saves-keep'), savesOn: inv('saves-on'), savesDir: inv('saves-dir'), savesOpen: inv('saves-open'),
   shopFront: inv('shop-front'), shopList: inv('shop-list'), shopFind: inv('shop-find'), shopGame: inv('shop-game'),
-  roms: inv('roms'), romsLook: inv('roms-look'), romsPick: inv('roms-pick'), romMore: inv('rom-more'), romPlay: inv('rom-play'), romOpen: inv('rom-open'),
+  roms: inv('roms'), romsLook: inv('roms-look'), romsPick: inv('roms-pick'), switchPick: inv('switch-pick'), romMore: inv('rom-more'), romPlay: inv('rom-play'), romOpen: inv('rom-open'),
   jumpList: inv('jump-list'), jumpOpen: inv('jump-open'), jumpKey: inv('jump-key'),
   yearHours: inv('year-hours'),
   steamSync: inv('steam-sync'),

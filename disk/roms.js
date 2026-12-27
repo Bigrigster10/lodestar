@@ -23,8 +23,9 @@ const DISC = /\s*\((?:disc|disk|cd)\s*\w+(?:\s+of\s+\d+)?\)/i, PARTS = new Set([
 const BIOS = /^((neogeo|neocdz?|aes|pgm|qsound|naomi|awbios|decocass|skns|konamigx|isgsm|midssio|nmk004|ym2608)\.(zip|7z)|.*\[bios\].*)$/i;   // what emulators need next to the games
 const VERSION = 1;
 
-module.exports = ({ file, home, env = process.env, picked, may, reach, shell, changed, notes, ended }) => {
+module.exports = ({ file, home, env = process.env, picked, es, sw, art, reach, shell, changed, notes, ended }) => {
   let state = null, looking = null, again = false, paths = null;
+  const may = () => es() || sw(), OWN = 'SWITCH-EMU';
   const found = new Map(), playing = new Map();
   const none = () => ({ v: VERSION, dir: '', app: '', roms: '', media: '', systems: [], games: [], more: {} });
   const known = () => { if (!state) { try { state = JSON.parse(fs.readFileSync(file(), 'utf8')); } catch { /* none yet */ } if (!state || state.v !== VERSION) state = none(); state.rev = 1; } return state; };
@@ -129,6 +130,21 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     }
     return out;
   }
+  /** The Switch games of Citron and the like (see switch.js), next to what ES-DE has. */
+  async function withSwitch(out) {
+    const was = known(), s = await switches.find(notes().sw || '', out.app, was.sw && { ...was.sw, games: was.games.filter((g) => g.own).map((g) => ({ key: g.id.slice(7), file: was.more[g.id].file, name: g.name, secs: g.secs || 0 })) });
+    if (!s) return out;
+    let sys = out.systems.find((x) => x.id === 'switch'); const by = new Map();
+    for (const g of out.games) if (g.sys === 'switch') { by.set(low(out.more[g.id].file), g); const id = (path.basename(g.id).match(/01[0-9a-f]{14}(?![0-9a-f])/i) || [])[0]; if (id) by.set(id.toUpperCase(), g); }
+    for (const { key, file: f, name, secs } of s.games) {
+      const there = by.get(low(f)) || by.get(key); if (there) { if (secs) there.secs = secs; continue; }
+      const id = 'switch/' + key; out.games.push({ id, sys: 'switch', name, own: true, ...(secs ? { secs } : {}) }); out.more[id] = { file: f, runs: s.name };
+    }
+    const n = out.games.filter((g) => g.sys === 'switch').length; if (!n) return { ...out, sw: { name: s.name, exe: s.exe } };
+    if (!sys) out.systems.push(sys = { id: 'switch', name: 'Nintendo Switch', n, root: '', runs: '', run: [] });
+    sys.n = n; sys.run = [...sys.run, { label: s.name, cmd: `%EMULATOR_${OWN}% -f -g %ROM%` }];
+    return { ...out, sw: { name: s.name, exe: s.exe } };
+  }
   function take(next) {
     const was = known(), { rev, ...old } = was, same = JSON.stringify(old) === JSON.stringify(next);
     if (same) return;
@@ -143,10 +159,10 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
         again = false; found.clear(); paths = null;
         if (!may()) break;
         let best = null, away = false;
-        for (const d of places()) { if (!(await reach(d))) { away = away || d === known().dir; continue; } if (!(await isEs(d))) continue; const s = await scan(d); if (!best || s.games.length > best.games.length) best = s; if (best.games.length) break; }
+        if (es()) for (const d of places()) { if (!(await reach(d))) { away = away || d === known().dir; continue; } if (!(await isEs(d))) continue; const s = await scan(d); if (!best || s.games.length > best.games.length) best = s; if (best.games.length) break; }
         const was = known();   // a drive that isn't answering doesn't mean the games are gone
-        if (was.games.length && (away || (was.roms && !(await reach(was.roms))))) break;
-        take(best || none());
+        if (es() && was.games.length && (away || (was.roms && !(await reach(was.roms))))) break;
+        best = best || none(); take(sw() ? await withSwitch(best) : best);
       } while (again);
     })().finally(() => { looking = null; });
     return looking;
@@ -176,6 +192,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     return paths = out;
   }
   async function findEmu(name) {
+    if (name === OWN) { const { exe } = known().sw || {}; return exe && await reach(exe) && await is(exe) ? exe : ''; }
     if (found.has(name)) return found.get(name);
     const s = known(), names = { ESPATH: s.app || path.dirname(s.dir), ROMPATH: s.roms }; let hit = '';
     for (const [type, e] of (await rules()).emu.get(name) || []) {
@@ -209,7 +226,8 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     }
     return out;
   }
-  const sysOf = (id) => known().systems.find((s) => s.id === id.split('/')[0]), has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(known().more, id);
+  const switches = require('./switch')({ home, env, reach, match, exec: execFile });
+  const sysOf = (id) => known().systems.find((s) => s.id === id.split('/')[0]), shown = (g) => (g.own ? sw() : es()), has = (id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(known().more, id);
   /** Everything that can run a game: the one chosen here or in ES-DE first, then in ES-DE's order. */
   function runsFor(id, want) {
     const sys = sysOf(id), m = known().more[id], first = [want, notes().emu[id], m.runs, sys.runs].filter(Boolean), of = (x) => { const i = first.indexOf(x.label); return i < 0 ? first.length : i; };
@@ -221,6 +239,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     const p = playing.get(id); if (!p) return;
     if (ended && p.exe) ended(p.exe);
     playing.delete(id); tally(id, p); notes.save(); changed();
+    if (sw() && id.startsWith('switch/')) look();   // the emulator counts the time, too
   }
   function tally(id, p) { const now = Date.now(), t = notes().play[id] = notes().play[id] || { secs: 0, last: 0, n: 0 }; t.secs += Math.max(0, now - p.at) / 1000; t.last = Math.floor(now / 1000); p.at = now; }
   async function play(id, want) {
@@ -241,6 +260,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
       return { with: r.label };
     }
     const need = first ? first.missing : 'one';
+    if (known().games.some((g) => g.id === id && g.own)) throw new Error(`${need} isn't where it was any more. Choose it in Settings, Your library.`);
     throw new Error(!first ? `ES-DE has no emulator for ${sys.name}.` : first.core ? `RetroArch is there, but its core for ${sys.name} (${need}) isn't. Get it in RetroArch: Online Updater, Core Downloader.` : `No emulator for ${sys.name} was found. ES-DE would use ${need}: put it in ES-DE's Emulators folder.`);
   }
   async function more(id) {
@@ -274,11 +294,13 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
   }
   return {
     playing: () => [...playing.keys()],
-    look, play, more, open, isEs, emus, uses, folder: () => (may() ? known().roms : ''),
+    look, play, more, open, isEs, isSwitch: switches.kind, emus, uses, folder: () => (may() ? known().roms : ''),
     flush: () => { for (const [id, p] of playing) tally(id, p); if (playing.size) notes.save(); },
     list: (since) => {
-      const s = known(), on = may(), rest = { rev: on ? s.rev : 0, on, playing: [...playing.keys()], play: notes().play, busy: !!looking };
-      return on && since === s.rev ? rest : { ...rest, dir: on ? s.dir : '', media: on && s.media ? pathToFileURL(s.media).href + '/' : '', systems: on ? s.systems.map(({ id, name, n }) => ({ id, name, n })) : [], games: on ? s.games : [] };
+      const s = known(), games = s.games.filter(shown), on = es() || games.length > 0, play = { ...notes().play }, pics = {};
+      for (const g of games) if (g.sys === 'switch') { const t = play[g.id]; if (g.secs > ((t && t.secs) || 0)) play[g.id] = { last: 0, n: 0, ...t, secs: g.secs }; const a = !(g.pic && g.pic.cover) && art(g.id, g.name); if (a) pics[g.id] = a; }
+      const rest = { rev: on ? s.rev + (es() ? 0 : 0.25) + (sw() ? 0 : 0.5) : 0, on, playing: [...playing.keys()], play, art: pics, busy: !!looking };
+      return on && since === rest.rev ? rest : { ...rest, dir: on ? s.dir : '', media: on && s.media ? pathToFileURL(s.media).href + '/' : '', systems: s.systems.map(({ id, name }) => ({ id, name, n: games.filter((g) => g.sys === id).length })).filter((x) => x.n), games: games.map((g) => (g.secs ? { ...g, played: true } : g)), sw: sw() && s.sw ? { ...s.sw, n: games.filter((g) => g.sys === 'switch').length } : null };
     },
   };
 };

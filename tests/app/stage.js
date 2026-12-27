@@ -100,7 +100,7 @@ module.exports = (name, timers = {}) => {
     nativeImage: { createFromPath: () => image, createFromDataURL: () => image, createThumbnailFromPath: async (p, size) => { if (!stage.shrink) throw new Error('no thumbnail'); return stage.shrink(p, size); } }, screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1040 } }) },
   });
   const real = require('child_process'), cp = { ...real,
-    execFile: (c, a, o, cb) => { const line = [c, ...a].join(' '); if (/tasklist/.test(line)) stage.asked = (stage.asked || 0) + 1; cb(null, /tasklist/.test(line) ? stage.running.map((n) => `"${n}","1234","Console"`).join('\r\n') : ''); return { pid: 4242 }; },
+    execFile: (c, a, o, cb) => { const line = [c, ...a].join(' '); if (/tasklist/.test(line)) stage.asked = (stage.asked || 0) + 1; cb(null, c === 'reg' && stage.registry ? stage.registry(a[1]) : /tasklist/.test(line) ? stage.running.map((n) => `"${n}","1234","Console"`).join('\r\n') : ''); return { pid: 4242 }; },
     // Only Lodestar's own helpers really run. A game that is started is written down instead.
     spawn: (cmd, args, opts) => {
       if (cmd === process.execPath || /\\cmd\.exe$/i.test(cmd)) return real.spawn(cmd, args, opts);
