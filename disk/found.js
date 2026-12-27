@@ -44,12 +44,13 @@ function view(r) {
 
 /**
  * file     where to keep what was found
- * off      () -> the games you took out: { root in lower case: … }
+ * off      () -> the games you took out: { root in lower case: … }. `moved`: you said that it's somewhere else now
+ * placed   () -> the games you showed Lodestar the folder of: [{ root, exe, name, on, id, from: [where it was before] }]
  * busy     () -> true while you're playing
  * onNews   the games changed
  * onState  how far it is: see state()
  */
-function finder({ file, off = () => ({}), busy = () => false, onNews = () => {}, onState = () => {} }) {
+function finder({ file, off = () => ({}), placed = () => [], busy = () => false, onNews = () => {}, onState = () => {} }) {
   const WAIT = ms('AM_FOUND_WAIT_MS', 15000), REST = ms('AM_FOUND_REST_MS', 4000), WATCH = ms('AM_FOUND_WATCH_MS', 15000);
   let records = null;        // the folder in lower case -> what is known about the game in it
   let others = {};           // drive -> folders in a folder full of games that are none (see shelf in games.js)
@@ -121,7 +122,7 @@ function finder({ file, off = () => ({}), busy = () => false, onNews = () => {},
     const add = (x) => { const k = low(x.where) + '|' + x.why; if (!seen.has(k)) { seen.add(k); out.push(x); } };
     // A shortcut to a program with a new name isn't worth a word when its game was found all the same.
     for (const x of left) if (x.why !== 'gone' || !games.some((g) => inside(g.root, x.where) && norm(g.name) === norm(x.name))) add(x);
-    for (const r of all().values()) if (isOff(r, o) && !r.maybe && !r.none) add({ name: r.name, where: r.root, why: 'removed' }); else if (r.none && !r.maybe) add({ name: r.name, where: r.root, why: 'gone' });
+    for (const r of all().values()) if ((o.roots[low(r.root)] || {}).moved) continue; else if (isOff(r, o) && !r.maybe && !r.none) add({ name: r.name, where: r.root, why: 'removed' }); else if (r.none && !r.maybe) add({ name: r.name, where: r.root, why: 'gone' });
     return out;
   }
   const stateNow = () => { const games = listed().length; return { ...state, at: lastLook || nowhere, whole, games, out: report(), away: [...reasons].map(([drive, why]) => ({ drive, why })) }; };   // listed() first: it loads the file
@@ -168,6 +169,7 @@ function finder({ file, off = () => ({}), busy = () => false, onNews = () => {},
     say({ busy: true, step: 'lists', ...(working ? {} : { done: 0, total: 0 }) });
     await listsChanged();   // what is in them by now is about to be read
     const pc = await pcGames();
+    pc.games = [...pc.games, ...placed().map((p) => ({ how: 'hand', on: p.on || '', id: p.id || '', name: p.name, dir: p.root, exe: p.exe || '', args: '', cwd: '', store: '', last: 0, art: {}, was: p.from }))];
     listFiles = pc.files;
     if (await listsChanged()) look();   // something came in while they were being read
     if (!pc.games.length && !pc.roots.length && !old.size) { nowhere = Date.now(); return; }
@@ -191,6 +193,7 @@ function finder({ file, off = () => ({}), busy = () => false, onNews = () => {},
     }
     const had = force ? [] : [...old.values()].filter((r) => programOf(r) && !silent(r.root)).map((r) => ({ root: r.root, exe: programOf(r) }));
     const is = decide(claims, { roots: pc.roots, there, had, off: offNow().roots });
+    is.out = is.out.filter((x) => !(x.why === 'removed' && (offNow().roots[low(x.where)] || {}).moved));
     await askDrives(is.lost.filter((l) => !seen.dirs.has(low(l.root))).map((l) => ['dirs', l.root]), seen, why);
     if (stopped) return;
 
@@ -203,9 +206,10 @@ function finder({ file, off = () => ({}), busy = () => false, onNews = () => {},
     for (const g of is.games) {
       const k = low(g.root);
       let before = old.get(k), was = before && before.was;
+      if (g.was) was = [...new Set([...g.was, ...(was || [])])].slice(0, 6);
       if (!before) {   // the same program, but by now another folder looks like the game's
         before = rest.find((r) => g.exe && low(programOf(r)) === low(g.exe)) || null;
-        if (before) { moved.add(before); was = past(before, before.was); before = { ...before, read: 0 }; }
+        if (before) { moved.add(before); was = past(before, before.was); if (g.was) was = [...new Set([...g.was, ...was])]; before = { ...before, read: 0 }; }
       }
       const r = { ...g, ...(was ? { was } : {}) };
       if (before && low(before.root) === k) r.root = before.root;   // the lists may spell it differently, but your data is filed under it

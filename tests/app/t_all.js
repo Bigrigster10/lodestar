@@ -53,6 +53,7 @@ function epicWrite(keys) {
   w(path.join(epicDir, 'account', hex('9'), 'library-cache.json'), { items: rows.map((r) => r[0]), cachedAt: 1 });
   w(path.join(epicDir, 'catalog-cache.json'), { items: Object.fromEntries(rows.map((r) => [r[1].item.id, r[1]])) });
   w(path.join(epicDir, 'account', hex('9'), 'playtime-cache.json'), { items: [{ accountId: hex('9'), artifactId: 'app-bbbb', totalTime: 7200 }] });
+  w(path.join(epicDir, '..', '..', 'last-played.json'), { [hex('9')]: { 'app-bbbb': '2026-11-02T10:00:00.000Z' } });
 }
 epicWrite(['a', 'b', 'c', 'd', 'e']);
 
@@ -167,6 +168,7 @@ const all = async () => (await call('library')).games, named = async (n, src) =>
   const sail = await named('Sail Away');
   ok(sail.gid === hex('a') && sail.thumb === 'https://cdn1.epicgames.com/aaaa.jpg', 'known by the same number as its achievements, with the tall picture');
   ok(sail.played !== true && (await named('Second Sun')).played === true, 'and whether you played it, as far as Epic knows');
+  { const b = await named('Second Sun'); ok(b.secs === 7200 && b.last === Date.parse('2026-11-02T10:00:00Z') / 1000, 'with how long you played it, and when, as the launcher counts'); }
   epicWrite(['a', 'b']);
   ok(await until(async () => (await epic()) === 'Sail Away,Second Sun'), 'given back or bought: the list follows');
   fs.writeFileSync(path.join(epicDir, 'account', hex('9'), 'library-cache.json'), '{"items":[');

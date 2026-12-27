@@ -36,12 +36,28 @@ window.Shop = (() => {
     return (x.app && own.get('app:' + x.app)) || own.get(sameName(x.name)) || null;
   }
   const wishes = () => S.prefs.wishes || [], wished = (id) => wishes().some((w) => w.id === id);
+  const slim = (x) => ({ id: x.id, app: x.app, name: x.name, at: x.at, url: x.url, pic: x.pic, cover: x.cover, hero: x.hero, tags: x.tags, shots: [], price: x.price });
   function wish(id) {
     const is = wished(id), x = known.get(id); if (!is && !x) return is;
-    setPref({ wishes: is ? wishes().filter((w) => w.id !== id) : [{ id: x.id, app: x.app, name: x.name, at: x.at, url: x.url, pic: x.pic, cover: x.cover, hero: x.hero, tags: x.tags, shots: [], price: x.price, added: Math.floor(Date.now() / 1000) }, ...wishes()].slice(0, 300) }); return !is;
+    setPref({ wishes: is ? wishes().filter((w) => w.id !== id) : [{ ...slim(x), added: Math.floor(Date.now() / 1000) }, ...wishes()].slice(0, 300) }); return !is;
   }
   /** The wishlist with today's prices, as far as Steam has them. */
   async function wishlist() { const l = wishes(), apps = l.filter((w) => w.app).map((w) => w.app).slice(0, 100), now = apps.length ? await list('ids', apps.join()).catch(() => null) : null, by = new Map((now ? now.items : []).map((x) => [x.id, x])); return note(l.map((w) => ({ ...w, ...(by.get(w.id) || {}) }))); }
+  /** For the Library: what you want and don't have, what's on sale first. Asks for today's prices once an hour, and says so when they're there. */
+  let sale = null, saleOf = '', saleAt = 0;
+  function onSale() {
+    const l = wishes(), k = l.map((w) => w.id).join(); if (!l.length || S.prefs.lookups === false) return [];
+    if (saleOf !== k || Date.now() - saleAt > 3600e3) { saleOf = k; saleAt = Date.now(); wishlist().then((r) => { sale = r; if (V.cur === 'lib') renderLib(); }).catch(() => {}); }
+    const has = new Set(l.map((w) => w.id)), now = sale ? [...sale.filter((x) => has.has(x.id)), ...l.filter((w) => !sale.some((x) => x.id === w.id))] : l;
+    return now.filter((x) => !mine(x)).sort((a, b) => ((b.price && b.price.off) || 0) - ((a.price && a.price.off) || 0));
+  }
+  function goWish() { stack = [{ v: 'front' }, { v: 'wish' }]; if (V.cur !== 'store') go('store'); else render(); }
+  /** Puts what's on your Steam wishlist on this one. What you took off here before comes back; that's what the button is for. */
+  async function fromSteam() {
+    const l = await call(window.api.steamWishes()), have = new Set(wishes().map((w) => w.id)), add = l.filter((x) => !have.has(x.id)); note(l);
+    if (add.length) setPref({ wishes: [...wishes(), ...add.map((x) => ({ ...slim(x), added: Math.floor(Date.now() / 1000) }))].slice(0, 300) });
+    return [add.length, l.length];
+  }
   const when = (t) => new Date(t * 1000).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   /** The big ones: a mix of what's free, made for your taste, cheaper than usual and new. */
   function spots(f = front) {
@@ -93,7 +109,9 @@ window.Shop = (() => {
     const l = shown(t.items), title = t.v === 'find' ? `Results for "${t.q}"` : t.kind === 'tag' ? t.tag.split('+').join(' and ') : LISTS[t.kind];
     return `<header class="shead">${backBtn()}<h1>${esc(title)}</h1>${hideBox()}</header>${l.length ? `<div class="sgrid">${l.map(card).join('')}</div>` : `<p class="snone">${t.v === 'find' ? 'No store has a game called that.' : 'Nothing here right now.'}</p>`}${t.more ? '<button type="button" class="btn smorebtn" data-more>Show more</button>' : ''}`;
   }
-  function wishHtml(t) { return `<header class="shead">${backBtn()}<h1>Your wishlist</h1></header>${t.items.length ? `<div class="sgrid">${t.items.map(card).join('')}</div>` : '<p class="snone">Nothing yet. Point at a game and choose the star to keep it here.</p>'}`; }
+  function wishHtml(t) { return `<header class="shead">${backBtn()}<h1>Your wishlist</h1></header><div class="swhead"><button type="button" class="btn ghost" data-steamwish>Add my Steam wishlist</button><span role="status">${esc(t.say || (t.items.length ? saleSays(t.items) : ''))}</span>${t.items.length > 1 ? `<select id="swsort" aria-label="Sort by">${[['new', 'Added last'], ['off', 'Biggest discount'], ['price', 'Lowest price'], ['name', 'Name']].map(([v, n]) => `<option value="${v}"${(keep('wishSort') || 'new') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>${t.items.length ? `<div class="sgrid">${wishSorted(t.items).map(card).join('')}</div>` : '<p class="snone">Nothing yet. Point at a game and choose the star to keep it here.</p>'}`; }
+  const saleSays = (l) => { const k = l.filter((x) => x.price && x.price.off).length; return k ? `${k} of ${l.length} on sale` : 'Nothing on sale right now'; };
+  const wishSorted = (l) => { const by = keep('wishSort') || 'new', off = (x) => (x.price && x.price.off) || 0, cost = (x) => (x.price && x.price.n !== undefined ? x.price.n : 1e9); return by === 'new' ? l : [...l].sort((a, b) => (by === 'name' ? a.name.localeCompare(b.name) : by === 'off' ? off(b) - off(a) : cost(a) - cost(b))); };
   function gameHtml(t) {
     const { item: x, offers, low, more: m = {} } = t.r, o1 = offers[0], g = mine(x), shots = x.shots.length ? x.shots : pics(x).slice(0, 1), n = Math.min(t.shot || 0, shots.length - 1);
     const made = [x.dev && `By ${x.dev}`, x.soon ? (x.soon === 'Coming soon' ? 'Coming soon' : `Comes out ${x.soon}`) : x.out ? new Date(x.out * 1000).getFullYear() : ''].filter(Boolean).join(', ');
@@ -149,6 +167,7 @@ window.Shop = (() => {
     pane.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset, t = top();
       if (d.wish) { const is = wish(d.wish); toastMsg(is ? 'On your wishlist' : 'Off your wishlist'); if (t.v === 'wish') t.items = t.items.filter((x) => x.id !== d.wish || is); t.y = pane.scrollTop; draw(html(t), `[data-wish="${CSS.escape(d.wish)}"]`); }
+      else if ('steamwish' in d) { b.disabled = true; try { const [n, of] = await fromSteam(); t.say = n ? `Added ${n} game${n === 1 ? '' : 's'} from Steam` : `All ${of} from Steam are here already`; t.items = await wishlist(); } catch (x) { t.say = x.message; } if (top() === t) draw(html(t), '[data-steamwish]'); }
       else if (d.open) open(d.open); else if (d.buy) window.api.openExternal(d.buy); else if (d.tag) push({ v: 'list', kind: 'tag', tag: d.tag }); else if (d.lib) { go('lib'); lOpen(d.lib); }
       else if (d.list) { const [kind, tag = ''] = d.list.split(':'), n = { v: 'list', kind, tag }; if (b.closest('.snav')) { stack = [{ v: 'front' }, n]; render(`[data-list="${kind}"]`); } else push(n); }
       else if (d.nav) { stack = d.nav === 'front' ? [{ v: 'front' }] : [{ v: 'front' }, { v: d.nav }]; render(`[data-nav="${d.nav}"]`); }
@@ -161,7 +180,7 @@ window.Shop = (() => {
       else if ('more' in d) { b.disabled = true; try { const r = await list(t.kind, t.tag, t.page + 1), had = new Set(t.items.map((x) => x.id)); t.page++; t.more = r.more; t.items = [...t.items, ...r.items.filter((x) => !had.has(x.id))]; } catch (x) { toastMsg(x.message); } if (top() === t) { t.y = pane.scrollTop; draw(html(t), '[data-more]'); } }
     });
     pane.addEventListener('submit', (e) => { e.preventDefault(); find($('sfind').value); });
-    pane.addEventListener('change', (e) => { if (e.target.id === 'shide') { keep('shopHide', e.target.checked ? 'on' : 'off'); top().y = pane.scrollTop; draw(html(top()), '#shide'); } });
+    pane.addEventListener('change', (e) => { if (e.target.id === 'swsort') { keep('wishSort', e.target.value); draw(html(top()), '#swsort'); } if (e.target.id === 'shide') { keep('shopHide', e.target.checked ? 'on' : 'off'); top().y = pane.scrollTop; draw(html(top()), '#shide'); } });
     pane.addEventListener('pointerover', (e) => {
       const s = e.target.closest('[data-shot]'), c = e.target.closest('.scard'), r = e.target.closest('.srow1'); shot(s ? Number(s.dataset.shot) : -1); if (c !== pane._card) { pane._card = c; clip(c); }
       if (r && r !== pane._row) { pane._row = r; const x = known.get(r.dataset.open), p = pane.querySelector('.sprev'); if (x && p) p.innerHTML = prev(x); }
@@ -174,5 +193,5 @@ window.Shop = (() => {
   let bound = false;
   function renderPane() { if (!bound) { bound = true; bind(); } render(); }
   function changed() { if (V.cur !== 'store' || !bound) return; const t = top(); if (html(t) === skeleton) return; t.y = el().scrollTop; const lane = [...el().querySelectorAll('.slane')].map((l) => l.scrollLeft); draw(html(t), keepFocus()); el().querySelectorAll('.slane').forEach((l, i) => { l.scrollLeft = lane[i] || 0; }); }
-  return { show: renderPane, hide: () => { top().y = el().scrollTop; hold(); clip(null); }, open, find, changed, load, list, game, spots, mine, wish, wished, wishes, wishlist, price, when, GENRES, LISTS, get: (id) => known.get(id), data: () => front };
+  return { onSale, goWish, show: renderPane, hide: () => { top().y = el().scrollTop; hold(); clip(null); }, open, find, changed, load, list, game, spots, mine, wish, wished, wishes, wishlist, price, when, GENRES, LISTS, get: (id) => known.get(id), data: () => front };
 })();

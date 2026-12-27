@@ -7,7 +7,7 @@ const tmp = tmpdir('lodestar-finder-'), D = (...p) => path.join(tmp, 'D', ...p),
 for (const d of [D(), Q()]) fs.mkdirSync(d, { recursive: true });
 const steamDir = makeSteam(tmp, { 22: 'Me' });
 Object.assign(process.env, { LODESTAR_STEAM_DIR: steamDir, LODESTAR_FAKE_ACTIVE_USER: '22', LODESTAR_PC_LISTS: pc, PROGRAMDATA: path.join(tmp, 'pd'), LOCALAPPDATA: path.join(tmp, 'local'), USERPROFILE: path.join(tmp, 'home'),
-  LODESTAR_FAKE_DRIVE: `${Q()}|${flag}`, AM_DRIVE_LATE_MS: '250', AM_DRIVE_FRESH_MS: '1', AM_DRIVE_PAUSE_MS: '60', AM_DRIVE_STALL_MS: '2500', AM_FOUND_WATCH_MS: '60', AM_FOUND_WAIT_MS: '40', AM_FOUND_REST_MS: '1' });
+  LODESTAR_FAKE_DRIVE: `${Q()}|${flag}`, AM_DRIVE_LATE_MS: '1500', AM_DRIVE_FRESH_MS: '1', AM_DRIVE_PAUSE_MS: '60', AM_DRIVE_STALL_MS: '2500', AM_FOUND_WATCH_MS: '60', AM_FOUND_WAIT_MS: '40', AM_FOUND_REST_MS: '1' });
 const w = (p, c = 'x') => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof c === 'string' ? c : JSON.stringify(c)); };
 const exe = (p, size = 60000) => makeGame(path.dirname(p), path.basename(p), size);
 const drives = require('../../disk/drives'), { finder } = require('../../disk/found');

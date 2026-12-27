@@ -1540,6 +1540,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <link rel="stylesheet" href="year.css">
 <link rel="stylesheet" href="night.css">
 <link rel="stylesheet" href="connect.css">
+<link rel="stylesheet" href="badges.css">
 </head>
 <body>
 <canvas id="sky-static" aria-hidden="true"></canvas>
@@ -1633,6 +1634,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="year.js"></script>
 <script src="night.js"></script>
 <script src="connect.js"></script>
+<script src="badges.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2100,7 +2102,7 @@ async function loadLibrary() {
     }
     S.lib = n; setAway(S.lib.away); feedSeries(); jumpSoon(); if (V.cur === 'hub') renderHubFoot();
     if (V.cur === 'lib') renderLib();
-    if (window.Big) Big.changed(); if (window.Shop) Shop.changed();
+    if (window.Big) Big.changed(); if (window.Shop) Shop.changed(); if (window.Badges) Badges.changed();
     return true;
   } catch { return false; }
 }
@@ -2184,7 +2186,7 @@ async function loadRoms() {
   for (const k of L.more.keys()) if (k.startsWith('rom:')) L.more.delete(k);
   jumpSoon();
   if (V.cur === 'lib') renderLib();
-  if (window.Big) Big.changed(); if (window.Shop) Shop.changed();
+  if (window.Big) Big.changed(); if (window.Shop) Shop.changed(); if (window.Badges) Badges.changed();
   renderSetRoms();
 }
 
@@ -3328,7 +3330,7 @@ function renderDash(g0, key) {
       <div class="headtxt">
         <div class="titlerow" id="titlerow"><h1>${esc(g.name)}</h1>${live ? '<span class="live">Playing now</span>' : ''}${g.root && !g.gone ? '<button class="ico tiny" id="rename" title="Rename this game">✎ Rename</button>' : ''}${g.found && !g.gone ? '<button class="ico tiny" id="forget" title="Takes it out of your lists. The game itself stays as it is.">Remove from list</button>' : ''}</div>
         <div class="meta">${esc(how)}${idt ? esc(idt) + '. ' : ''}${esc(rel)}${esc(meta)}</div>
-        ${at ? `<div class="where">${icon('folder')}<span>${copy ? 'On this PC: ' : ''}${esc(placeOf(at))}</span><button class="minor" id="openfolder">Open folder</button></div>` : ''}
+        ${at ? `<div class="where">${icon('folder')}<span>${copy ? 'On this PC: ' : ''}${esc(placeOf(at))}</span><button class="minor" id="openfolder">Open folder</button><button class="minor" id="moved">Change location</button></div>` : ''}
         ${copiesOf(key).length ? `<div class="also"><span>You also have it on</span>${copiesOf(key).filter((c) => !c.keys.includes(key)).map((c) => `<button class="llink" data-other="${esc(c.source)}" data-gid="${esc(c.gid)}">${esc(srcOf(c))}</button>`).join('')}</div>` : ''}
         ${mergedN ? `<div class="merged">${icon('check')} Includes ${mergedN} unlocked on your Steam account</div>` : ''}
         <div class="lbar">${plain ? (lastAt || (pt && pt.secs >= 60) ? `<div class="stats">
@@ -3341,7 +3343,7 @@ function renderDash(g0, key) {
           <div class="stat last"><b title="${latest ? esc(fmt(latest)) : ''}">${latest ? esc(ago(latest)) : 'None yet'}</b><span>Latest unlock</span></div>
           ${pt && pt.secs >= 60 ? `<div class="stat last"><b title="Last played ${pt.last ? esc(fmt(pt.last)) : ''}">${esc(dur(pt.secs))}</b><span>Played here</span></div>` : ''}
         </div>`}
-        <div class="playrow">${play ? `<button class="pick play" id="play" title="Shift-click to choose a different .exe">${icon('play')} Play</button>` : ''}${g.gone ? '<button class="pick alt share" id="forget" title="Takes it out of your lists. Files on your PC stay as they are.">Remove from list</button>' : ''}${plain ? '' : `<button class="pick alt share" id="share" title="Save a picture of your progress and copy it">${icon('share')} Share</button>`}${cBoardKey(key) ? `<button class="pick alt share" id="gboard" title="See how you rank against other Lodestar players">${icon('trophy')} Leaderboard</button>` : ''}<span class="meta" id="playmsg"></span></div></div>
+        <div class="playrow">${play ? `<button class="pick play" id="play" title="Shift-click to choose a different .exe">${icon('play')} Play</button>` : ''}${g.gone && g.root && !String(g.root).startsWith('left:') ? '<button class="pick alt share" id="moved" title="You moved it? Choose its folder.">Show Lodestar where it is</button>' : ''}${g.gone ? '<button class="pick alt share" id="forget" title="Takes it out of your lists. Files on your PC stay as they are.">Remove from list</button>' : ''}${plain ? '' : `<button class="pick alt share" id="share" title="Save a picture of your progress and copy it">${icon('share')} Share</button>`}${cBoardKey(key) ? `<button class="pick alt share" id="gboard" title="See how you rank against other Lodestar players">${icon('trophy')} Leaderboard</button>` : ''}<span class="meta" id="playmsg"></span></div></div>
       </div>
     </div>
     ${total ? `
@@ -3373,6 +3375,7 @@ function renderDash(g0, key) {
     } catch (e) { $('playmsg').textContent = e.message; }
   };
   $('main').querySelectorAll('[data-other]').forEach((b) => b.onclick = () => openGame(b.dataset.other, b.dataset.gid));
+  if ($('moved')) $('moved').onclick = async () => { const to = await placeGame(at || g.root, g.name, (t) => { $('playmsg').textContent = t; }); if (to) openGame('local', to); };
   if ($('openfolder')) $('openfolder').onclick = async () => { const m = $('playmsg'); m.textContent = ''; try { await call(window.api.openFolder(at)); } catch (e) { m.textContent = e.message; } };
   if ($('there')) $('there').onclick = (e) => { const { src, gid } = e.target.dataset; return gid ? openGame(src, gid) : setMode(src); };
   if (g.root && !g.gone) $('rename').onclick = () => {
@@ -3894,6 +3897,7 @@ function renderSettings(section) {
         <section class="sgroup" id="set-alerts"><h2>Achievement alerts</h2>
           <div class="srow"><div><b>Tell me about new unlocks</b><small>While Lodestar runs, including from the tray</small></div>${sw('notify', P.notify)}</div>
           <div class="srow"><div><b>Style</b><small>The popup sits on top of games in windowed or borderless mode. Games in exclusive fullscreen can hide it.</small></div>${seg('notifyStyle', [['overlay', 'Popup over game'], ['windows', 'Windows notification'], ['both', 'Both']])}</div>
+          <div class="srow"><div><b>Wishlist sales</b><small>A Windows notification when a game on your wishlist is on sale on Steam. Never while you're playing.</small></div>${sw('wishSale', P.wishSale !== false)}</div>
           <div class="srow"><div><b>Popup corner</b></div><select id="s_pos" aria-label="Popup corner">${[['bottom-right', 'Bottom right'], ['bottom-left', 'Bottom left'], ['top-right', 'Top right'], ['top-left', 'Top left']].map(([v, l]) => `<option value="${v}" ${P.overlayPos === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           <div class="srow"><div><b>Sound</b><small>${P.sound === 'custom' && P.soundFile ? esc(base(P.soundFile)) : 'Plays with the popup'}</small></div>
             <div class="row">${seg('sound', [['chime', 'Chime'], ['custom', 'Your own'], ['none', 'Off']])}<button class="pick alt inline" id="s_pick">Choose file</button></div></div>
@@ -4122,7 +4126,39 @@ const lLocal = (g) => g.keys.map(libEntry).find((e) => e && e.source === 'local'
 const lPlay = (g) => { if (g.sys) return { type: 'rom', id: g.gid }; const id = lSteamId(g), l = lLocal(g); return id && (lHere().has(id) || !l) ? { type: 'steam', id } : l ? { type: 'local', root: l.gid } : null; };
 const lVerb = (g) => (lPlaying(g) ? 'Playing' : lSteamId(g) && (S.lib.here || []).length && !lPc(g) ? 'Install' : 'Play');
 const lStart = (p, other) => call(p.type === 'rom' ? window.api.romPlay(p.id) : window.api.play(p, other));
-const lTime = (g) => (g.sys ? (S.roms.play[g.gid] || {}).secs || 0 : g.keys.reduce((n, k) => { const e = libEntry(k); return n + (!e ? 0 : e.source === 'local' ? ((S.lib.playtime || {})[e.gid] || {}).secs || 0 : e.source === 'steam' ? ((S.lib.steamTime || {})[e.gid] || 0) * 60 : 0); }, 0));
+// How long you've played it. A platform and Lodestar may both have counted the same hours, so of those the higher number counts; Steam's are other ones.
+const lCounted = (g) => {
+  if (g.sys) return (S.roms.play[g.gid] || {}).secs || 0;
+  let steam = 0, here = 0, there = 0;
+  for (const k of g.keys) { const e = libEntry(k); if (!e) continue; if (e.source === 'steam') steam += ((S.lib.steamTime || {})[e.gid] || 0) * 60; else if (e.source === 'local') here += ((S.lib.playtime || {})[e.gid] || {}).secs || 0; else there += e.secs || 0; }
+  return steam + Math.max(here, there);
+};
+// You can correct it. What is counted from then on is added to your number.
+const lFix = (g) => { const h = S.prefs.hours; if (!h) return null; const k = g.keys.find((x) => h[x]); return k ? { k, ...h[k] } : null; };
+const lTime = (g) => { const f = lFix(g), t = lCounted(g); return f ? f.secs + Math.max(0, t - (f.was || 0)) : t; };
+/** Where the hours come from, and a way to correct them. */
+function lHours(g) {
+  const fix = lFix(g), counted = lCounted(g), now = lTime(g), rows = [], add = (t, secs) => { if (secs >= 60) rows.push([t, secs]); };
+  if (g.sys) add('Timed by Lodestar', counted); else for (const k of g.keys) { const e = libEntry(k); if (!e) continue; if (e.source === 'steam') add('Steam says', ((S.lib.steamTime || {})[e.gid] || 0) * 60); else if (e.source === 'local') add('Timed by Lodestar', ((S.lib.playtime || {})[e.gid] || {}).secs || 0); else add(`${SRC[e.source] || e.source} says`, e.secs || 0); }
+  if (fix) rows.push(['Your own number', fix.secs]);
+  const m = lModal('lhrs', `Play time of ${g.name}`, `${lX}<h2>Play time</h2><p class="meta">${esc(g.name)}</p><dl>${rows.map(([t, v]) => `<div><dt>${esc(t)}</dt><dd>${esc(dur(v))}</dd></div>`).join('') || '<div><dt>Nothing counted yet</dt></div>'}</dl>
+    <p class="meta">Lodestar times the games on this PC while it's running, also when it's only an icon by the clock. If you played before that, put in the right number. New play time is added to it.</p>
+    <form><div class="lhin"><input type="number" id="lhh" min="0" max="99999" step="1" value="${Math.floor(now / 3600)}" aria-label="Hours"><span>hours</span><input type="number" id="lhm" min="0" max="59" step="1" value="${Math.floor((now % 3600) / 60)}" aria-label="Minutes"><span>minutes</span></div><div class="row"><button class="pick inline">Save</button>${fix ? '<button type="button" class="pick alt inline" id="lhx">Use the counted time</button>' : ''}</div></form>`);
+  const save = (v) => { const h = { ...(S.prefs.hours || {}) }; for (const k of g.keys) delete h[k]; if (v !== null) h[g.keys[0]] = { secs: v, was: counted }; setPref({ hours: h }); m.close(); renderLib(); if (window.Big) Big.changed(); Badges.changed(); toastMsg(v === null ? 'Back to the counted time' : `Play time of ${g.name}: ${v ? dur(v) : 'none'}`); };
+  m.querySelector('form').onsubmit = (e) => { e.preventDefault(); const v = (q) => Math.max(0, Math.floor(Number(m.querySelector(q).value) || 0)); save(Math.min(99999, v('#lhh')) * 3600 + Math.min(59, v('#lhm')) * 60); };
+  if (fix) m.querySelector('#lhx').onclick = () => save(null);
+  m.querySelector('#lhh').focus(); m.querySelector('#lhh').select();
+}
+/** The local copy of a game, also one that isn't where it was any more. */
+const lPlaced = (g) => { const l = g.keys.map(libEntry).filter((e) => e && e.source === 'local'); return l.find((e) => !e.gone) || l.find((e) => !String(e.gid).startsWith('left:')) || null; };
+/** You say where a game is now. */
+async function placeGame(gid, name, say) {
+  try {
+    const r = await call(window.api.gamePlace(gid)); if (!r) return null;
+    toastMsg(`Lodestar has ${name} in its new folder now`); await loadLibrary(); await rescan(); return r.root;
+  } catch (e) { say(e.message); return null; }
+}
+async function lMove(g, say) { const l = lPlaced(g), open = L.sel; if (open) say(''); const to = l && await placeGame(l.gid, g.name, say); if (to && V.cur === 'lib') { if (open) lOpen('local:' + to); else renderLib(); } }
 const lName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
 const lPlaying = (g) => { if (g.sys) return S.roms.playing.includes(g.gid); const p = S.lib.playing || []; return p.length > 0 && g.keys.some((k) => k.startsWith('local:') && p.includes(k.slice(6))); };
 const lAbout = (g) => { if (g.about || g.keys.length < 2) return g.about || null; for (const k of g.keys) { const e = libEntry(k); if (e && e.about) return e.about; } return null; };
@@ -4391,11 +4427,12 @@ function lHome(every, all, fav) {
   if (calm) {
     const t = lTaste(), spots = lSpots(t, every), recent = every.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 16);
     if (spots.length) list.push(['spot', lSpotHtml(spots)]);
-    list.push(['acts', `<div class="lacts2"><button class="lact main" data-f="spin">${icon('dice')}<span>What should I play?</span></button><button class="lact" data-f="night">${icon('users')}<span>Game night</span></button><button class="lact" data-f="filters">${icon('filter')}<span>Filters</span></button><button class="lact" data-f="stats">${icon('chart')}<span>Your stats</span></button><button class="lact" data-f="find">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button></div>`]);
+    list.push(['acts', `<div class="lacts2"><button class="lact main" data-f="spin">${icon('dice')}<span>What should I play?</span></button><button class="lact" data-f="night">${icon('users')}<span>Game night</span></button><button class="lact" data-f="filters">${icon('filter')}<span>Filters</span></button><button class="lact" data-f="stats">${icon('chart')}<span>Your stats</span></button><button class="lact" data-f="badges">${icon('trophy')}<span>Badges</span></button><button class="lact" data-f="find">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button></div>`]);
     if (Year.season() && Year.enough()) list.push(['year', `<button class="lyear"><span><b>Your ${Year.usual()} in games</b><small>Your top games, your rarest achievements, and a picture to share</small></span><em>Look back</em></button>`]);
     if (recent.length) shelf('recent', 'Recent games', recent.map((g) => lCard(g, ago(g.last))).join(''));
     if (S.roms.systems.length) shelf('sys', 'Consoles', lSys().map(lSysCard).join(''), `<button class="llink" data-tagless="rom">Show all ${S.roms.games.length.toLocaleString()} games</button>`);
     if (t.picks.length > 2) { shelf('picked', 'Picked for you', t.picks.map((p) => { used.add(p.g.key); return lCard(p.g, p.from ? 'Like ' + p.from.name : lScore(p.g) ? lScore(p.g) + '% liked it' : 'Not played yet'); }).join('')); }
+    const wl = Shop.onSale(); if (wl.length) shelf('wishes', `On your wishlist${wl.some((x) => x.price && x.price.off) ? ', on sale first' : ''}`, wl.slice(0, 16).map((x) => `<button class="lwish" data-buywish="${esc(x.id)}"><span class="lwp" style="--h:${hue(x.name)}">${x.pic || x.cover ? `<img src="${esc(x.pic || x.cover)}" alt="" loading="lazy" decoding="async">` : ''}</span><b>${esc(x.name)}</b><small>${x.price && x.price.off ? `<em>-${x.price.off}%</em>` : ''}${esc(x.price ? x.price.now : x.soon || '')}</small></button>`).join(''), '<button class="llink" data-f="wishall">See your wishlist</button>');
     if (fav.length) shelf('favs', 'Favorites', fav.map((g) => lCard(g)).join(''));
     const near = every.filter(lClose).sort((a, b) => (a.total - a.earned) - (b.total - b.earned) || lName(a, b)).slice(0, 16);
     if (near.length) shelf('near', 'Almost finished', near.map((g) => lCard(g, `${g.total - g.earned} to go`)).join(''));
@@ -4428,7 +4465,8 @@ function lWire(el, name) {
     if (el.querySelector('.lstill')) el.querySelector('.lstill').onclick = () => { L.still = !L.still; lSlide(L.slide); };
     lSlide(L.slide);
   }
-  on('spin', () => lSpin()); on('night', () => Night.open()); on('spin2', () => lSpin(lGames())); on('stats', lStats); on('find', lFindAny); on('filters', () => lBrowse({ panel: true }));
+  on('spin', () => lSpin()); on('night', () => Night.open()); on('spin2', () => lSpin(lGames())); on('stats', lStats); on('badges', () => Badges.open()); on('wishall', () => Shop.goWish());
+  el.querySelectorAll('[data-buywish]').forEach((b) => b.onclick = () => Shop.open(b.dataset.buywish)); on('find', lFindAny); on('filters', () => lBrowse({ panel: true }));
   if (name === 'panel') lWirePanel(el);
   const sort = el.querySelector('#lsortsel'), size = el.querySelector('#lsizer');
   if (sort) sort.onchange = (e) => { L.sort = e.target.value; localStorage.setItem('libSort', L.sort); renderLib(); };
@@ -4574,7 +4612,7 @@ function lMenu(g, x, y, from) {
   m.innerHTML = `<b>${esc(g.name)}</b>${lPlay(g) ? item(lVerb(g) === 'Playing' ? 'Play' : lVerb(g), () => lLaunch(g)) : ''}${item('See the game', () => lOpen(g.key))}${g.sys ? '' : item('Achievements', async () => { go('ach'); await openGame(g.source, g.gid); })}<hr>
     ${item(lIsFav(g) ? 'Remove from favorites' : 'Add to favorites', () => lFlip('favs', g, !lIsFav(g)))}
     ${lCols().filter((c) => !c.f).map((c) => { const inn = lIn(c)(g); return item(`${inn ? 'In' : 'Add to'} ${c.name}`, () => { lSaveCols(lCols().map((y) => (y.id !== c.id ? y : { ...y, keys: inn ? y.keys.filter((k) => !g.keys.includes(k)) : [...y.keys, g.key] }))); toastMsg(inn ? `Took ${g.name} out of ${c.name}` : `Added ${g.name} to ${c.name}`); }, `aria-checked="${inn}"`); }).join('')}
-    ${item('Add to a new collection…', () => lNewCol({ g }))}<hr>${g.sys ? item('Show the file', () => call(window.api.romOpen(g.gid)).catch((e) => toastMsg(e.message))) + item(`All ${sysName(g.sys)} games`, () => lBrowse({ f: { sys: [g.sys] } })) : ''}${l ? item('Open folder', () => call(window.api.openFolder(l.gid)).catch((e) => toastMsg(e.message))) : ''}${svKey(g) ? item('Save backups…', () => lSaves(g)) : ''}${id ? item('Store page', () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); }) : ''}
+    ${item('Add to a new collection…', () => lNewCol({ g }))}<hr>${g.sys ? item('Show the file', () => call(window.api.romOpen(g.gid)).catch((e) => toastMsg(e.message))) + item(`All ${sysName(g.sys)} games`, () => lBrowse({ f: { sys: [g.sys] } })) : ''}${l ? item('Open folder', () => call(window.api.openFolder(l.gid)).catch((e) => toastMsg(e.message))) : ''}${lPlaced(g) ? item(l ? 'Change location…' : 'Show Lodestar where it is…', () => lMove(g, toastMsg)) : ''}${item('Play time…', () => lHours(g))}${svKey(g) ? item('Save backups…', () => lSaves(g)) : ''}${id ? item('Store page', () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); }) : ''}
     ${g.gone ? '' : item('How many can play\u2026', () => Night.ask(g))}${lNew(g) && !g.sys && !(S.prefs.libSkip || []).includes(g.key) ? item("Don't recommend this", () => { lFlip('libSkip', g, true); toastMsg(`Lodestar won't recommend ${g.name} any more`); }) : ''}${g.copies ? item('Show copies separately', () => lApart(g)) : ''}${item(lHid(g) ? 'Show in library again' : 'Hide from library', () => { const h = !lHid(g); lFlip('hiddenGames', g, h); if (h && L.sel) lOpen(null); toastMsg(h ? `${g.name} is hidden. Filters has the games you hid` : `${g.name} is back in your library`); })}`;
   document.body.append(m);
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + 'px';
@@ -4682,7 +4720,7 @@ const romRuns = (m) => (!m.with ? '' : !m.with.length ? 'No emulator found yet' 
 /** The places you have a game in, on its page. */
 function lCopies(g) {
   return `<section class="lbox lcopies"><div class="lboxhead"><h2>Your copies</h2><button class="llink" id="lapart">Show separately</button></div>${g.copies.map((c, i) => {
-    const t = lTime(c), p = lPc(c) && lPlay(c);
+    const t = lCounted(c), p = lPc(c) && lPlay(c);
     return `<div class="lcopy"><span><b>${esc(srcOf(c))}</b><small>${esc([gameSays(c).replace(/^(\d+ of \d+)$/, '$1 achievements'), t >= 60 ? `played for ${dur(t)}` : '', c.last ? `last ${agoLow(c.last)}` : ''].filter(Boolean).join(', '))}</small></span>${p ? `<button class="pick alt inline" data-cplay="${i}">${lVerb(c)}</button>` : ''}<button class="pick alt inline" data-cach="${i}">Achievements</button></div>`; }).join('')}</section>`;
 }
 function lWireCopies(el, g) {
@@ -4694,7 +4732,7 @@ function lWireCopies(el, g) {
 function lApart(g) { setPref({ splitGames: [...new Set([...(S.prefs.splitGames || []), g.same])] }); toastMsg(`Your copies of ${g.name} are shown separately. Settings can join them again`); renderLib(); if (window.Big) Big.changed(); if (window.Shop) Shop.changed(); }
 function lJoin(name) { setPref({ splitGames: (S.prefs.splitGames || []).filter((x) => x !== name) }); }
 function lPage(g) {
-  const play = lPlay(g), secs = lTime(g), pct = g.total ? Math.floor((g.earned / g.total) * 100) : 0, a = lArt(g), id = lSteamId(g), here = lPc(g), l = lLocal(g), ab = lAbout(g) || {}, more = L.more.get(g.key) || {};
+  const play = lPlay(g), secs = lTime(g), pct = g.total ? Math.floor((g.earned / g.total) * 100) : 0, a = lArt(g), id = lSteamId(g), here = lPc(g), l = lLocal(g), ab = lAbout(g) || {}, more = L.more.get(g.key) || {}, mst = Badges.of(g), placed = lPlaced(g);
   const list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0));
   const next = list.filter((x) => !x.earned && !x.hidden).sort((x, y) => (y.rarity || 0) - (x.rarity || 0)).slice(0, 4);   // the ones most people have
   const isFav = lIsFav(g), shots = g.sys ? g.media.shots.map((u) => ({ small: u, big: u })) : more.shots || [], vid = g.sys && g.media.video, like = lAlike(g, 12), when = ab.released || a.release;
@@ -4706,8 +4744,8 @@ function lPage(g) {
       <button class="lbackbtn" id="lback">${icon('chev-left')}<span>Library</span></button>
       <div class="lherotxt">${a.hero ? '' : lCover(g, 'lbig', true)}${lLogo(g, a, 'h1')}</div></div>
     <div class="lplaybar">${play ? `<button class="pick play" id="lplay">${icon('play')} ${lVerb(g)}</button>` : ''}
-      ${g.last ? stat('Last activity', esc(ago(g.last))) : ''}${secs >= 60 ? stat('Play time', esc(dur(secs))) : ''}
-      ${g.total ? `<div class="lstat lach"><span>Achievements</span><b>${g.earned} / ${g.total}</b><i class="lprog"><i style="width:${pct}%"></i></i></div>` : ''}${lScore(g) ? stat('Reviews', `${lScore(g)}% positive`) : ''}
+      ${g.last ? stat('Last activity', esc(ago(g.last))) : ''}${secs >= 60 || g.sys || l ? stat('Play time', secs >= 60 ? esc(dur(secs)) : 'None yet') : ''}
+      ${g.total ? `<div class="lstat lach"><span>Achievements</span><b>${g.earned} / ${g.total}</b><i class="lprog"><i style="width:${pct}%"></i></i></div>` : ''}${mst.tier ? `<button type="button" class="lstat lmst" id="lmst" title="${esc(mst.next ? 'Next: ' + mst.next : 'The highest step')}">${Badges.art('medal', mst.tier)}<span><small>Mastery</small><b>${mst.name}</b></span></button>` : ''}${lScore(g) ? stat('Reviews', `${lScore(g)}% positive`) : ''}
       <span class="lgap"></span><button class="lround${isFav ? ' on' : ''}" id="lfav" aria-pressed="${isFav}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" aria-label="Favorite">${icon(isFav ? 'star-fill' : 'star')}</button><button class="lround" id="lmoreb" aria-haspopup="menu" title="More" aria-label="More">${icon('dots')}</button></div>
     <p class="lmsg" id="lmsg" role="status"></p>
     <div class="lbody"><div class="lcolm">${more.text || shots.length || vid || (ab.tags || []).length ? `<section class="lbox labout${g.sys ? ' rom' : ''}">${more.text ? `<p>${esc(more.text)}</p>` : ''}${(ab.tags || []).length ? `<div class="ltags">${ab.tags.slice(0, 8).map((t) => `<button class="lchip" data-tag="${esc(t)}" title="Show your ${esc(t)} games">${esc(t)}</button>`).join('')}</div>` : ''}${vid ? `<video class="lvid" src="${esc(vid)}" muted loop playsinline controls disablepictureinpicture preload="metadata" ${RM ? '' : 'autoplay'} aria-label="Video of ${esc(g.name)}"></video>` : ''}${shots.length ? `<div class="lshots">${shots.map((s, i) => `<button data-shot="${i}" aria-label="Screenshot ${i + 1}"><img src="${esc(s.small)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}</section>` : ''}
@@ -4716,8 +4754,8 @@ function lPage(g) {
       ${got.length ? `<h3>Latest unlocks</h3><div class="lrecent">${got.slice(0, 4).map(one).join('')}</div>${got.length > 4 ? `<div class="lmore">${got.slice(4, 16).map((x) => `<span title="${esc(x.name)}">${pic(x)}</span>`).join('')}${got.length > 16 ? `<span class="lplus">+${got.length - 16}</span>` : ''}</div>` : ''}` : ''}
       ${next.length ? `<h3>${got.length ? 'Up next' : 'Good ones to start with'}</h3><div class="lrecent">${next.map(one).join('')}</div>` : ''}`
       : `<p class="meta">${Array.isArray(g.achievements) && !list.length ? 'This game has no achievements.' : "Lodestar hasn't read this game's achievements yet. Open it in Achievements to see them."}</p>`}</section>`}${g.copies ? lCopies(g) : ''}</div>
-      <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${g.sys ? fact('Runs with', romRuns(more)) : fact('On this PC', here ? 'Installed' : 'Not installed')}${fact('Reviews', lScore(g) ? `${more.label ? esc(more.label) + ', ' : ''}${ab.votes.toLocaleString()} players` : '')}${fact('Released', g.sys ? g.year : when ? new Date(when * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}${fact('Made by', esc(more.dev || ''))}${fact('Published by', more.pub && more.pub !== more.dev ? esc(more.pub) : '')}${fact('Save backups', L.saves.get(g.key) ? `<button class="llink" id="lsav">${esc(L.saves.get(g.key))}</button>` : '')}${fact('Players', esc(more.players || ''))}${fact('How to play', g.sys ? '' : esc((ab.can || []).map((c) => LCAN[c]).join(', ')))}</dl>
-        <div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}${g.sys ? `<button class="llink" id="lromf">Show the file</button>${more.manual ? '<button class="llink" id="lman">Open the manual</button>' : ''}` : '<button class="llink" id="lart">Change artwork</button>'}</div></div>
+      <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${g.sys ? fact('Runs with', romRuns(more)) : fact('On this PC', here ? 'Installed' : placed ? "Not where it was" : 'Not installed')}${fact('Play time', `${secs >= 60 ? esc(dur(secs)) : 'None yet'} <button class="llink" id="lhrs" aria-label="Change play time">Change</button>`)}${fact('Mastery', mst.next ? `${mst.tier ? esc(mst.name) + '. ' : ''}Next: ${esc(mst.next)}` : esc(mst.name))}${fact('Reviews', lScore(g) ? `${more.label ? esc(more.label) + ', ' : ''}${ab.votes.toLocaleString()} players` : '')}${fact('Released', g.sys ? g.year : when ? new Date(when * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}${fact('Made by', esc(more.dev || ''))}${fact('Published by', more.pub && more.pub !== more.dev ? esc(more.pub) : '')}${fact('Save backups', L.saves.get(g.key) ? `<button class="llink" id="lsav">${esc(L.saves.get(g.key))}</button>` : '')}${fact('Players', esc(more.players || ''))}${fact('How to play', g.sys ? '' : esc((ab.can || []).map((c) => LCAN[c]).join(', ')))}</dl>
+        <div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${placed ? `<button class="llink" id="lmove">${l ? 'Change location' : 'Show Lodestar where it is'}</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}${g.sys ? `<button class="llink" id="lromf">Show the file</button>${more.manual ? '<button class="llink" id="lman">Open the manual</button>' : ''}` : '<button class="llink" id="lart">Change artwork</button>'}</div></div>
     </div>${like.length > 2 ? `<div class="lshelf lalike"><div class="lshead"><h2>More like this in your library</h2><span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${like.map((x) => lCard(x)).join('')}</div></div>` : ''}`);
   lMore(g); lSaveFact(g);
   if (!drawn) return;
@@ -4733,6 +4771,7 @@ function lPage(g) {
   lWireCopies($('lpage'), g);
   $('lfav').onclick = () => { lFlip('favs', g, !isFav); $('lfav').focus(); };
   if (!g.sys) $('lart').onclick = () => { go('ach'); S.artQ = g.name; S.artSrc = 'all'; openArtMgr(); };
+  if ($('lmove')) $('lmove').onclick = () => lMove(g, say); if ($('lhrs')) $('lhrs').onclick = () => lHours(g); if ($('lmst')) $('lmst').onclick = () => Badges.open();
   if (l) $('lfolder').onclick = () => call(window.api.openFolder(l.gid)).catch((e) => say(e.message));
   if (id) $('lstore').onclick = () => { window.api.openExternal(`https://store.steampowered.com/app/${id}/`); };
   if (play) $('lplay').onclick = async (e) => { try { if (g.sys) await call(window.api.romPlay(g.gid, (L.with || {})[g.gid])); else await lStart(play, e.shiftKey); say('Launching…'); setTimeout(() => { if ($('lmsg') && $('lmsg').textContent === 'Launching…') say(''); }, 6000); } catch (err) { say(err.message); } };
@@ -4794,7 +4833,7 @@ $('ab-home').onclick = () => go('hub');
 document.querySelectorAll('#ab-tabs [data-view]').forEach((b) => b.onclick = () => go(b.dataset.view));
 ['main', 'setv', 'hub'].forEach((id) => $(id).addEventListener('scroll', barSoon, { passive: true }));
 if (navigator.windowControlsOverlay) navigator.windowControlsOverlay.addEventListener('geometrychange', measureWco);
-if (window.api.onNav) window.api.onNav((v) => (v && v.game ? (Big.close(), go('lib'), lOpen(v.game)) : v === 'lib' ? (Big.close(), go('lib')) : v === 'big' ? Big.open() : (Big.close(), go(v === 'ach' ? 'ach' : v === 'adder' ? 'adder' : 'hub'))));
+if (window.api.onNav) window.api.onNav((v) => (v && v.game ? (Big.close(), go('lib'), lOpen(v.game)) : v === 'lib' ? (Big.close(), go('lib')) : v === 'big' ? Big.open() : v === 'wishes' ? (Big.close(), Shop.goWish()) : (Big.close(), go(v === 'ach' ? 'ach' : v === 'adder' ? 'adder' : 'hub'))));
 // The dice: one of the games the list shows right now (so search, filters and hidden games count), never the same one twice in a row.
 $('grand').onclick = () => {
   const all = [...document.querySelectorAll('#games .game')], some = all.length > 1 ? all.filter((g) => g.dataset.k !== S.lastPick) : all;

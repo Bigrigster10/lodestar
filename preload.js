@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('api', {
   foundLook: inv('found-look'),
   foundBack: inv('found-back'),
   openFolder: inv('open-folder'),
+  gamePlace: inv('game-place'),
+  steamWishes: inv('steam-wishes'),
   localForget: inv('local-forget'),
   provStatus: inv('prov-status'),
   provConnect: inv('prov-connect'),

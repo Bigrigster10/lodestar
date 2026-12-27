@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const drives = require('./disk/drives');
 const { walkRoots, walkSaves, EMU_INIS } = require('./disk/roots');
 const { finder } = require('./disk/found');
-const { low } = require('./disk/homes');
+const { low, placeTest, isShelfName } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
 const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump'), yearList = require('./disk/years');
@@ -884,7 +884,7 @@ async function gogGames(c) {
     .map(({ it, st }) => {
       const id = String(it.game.id), name = it.game.title, has = !!it.game.achievementSupport, pct = (has && Number(st.achievementsPercentage)) || 0, mins = Number(st.playtime) || 0;
       gogPct.set(id, pct);
-      record('gog', id, { name, achievements: has ? undefined : [] }, { played: mins > 0 || pct > 0, thumb: gogUrl(it.game.image) });
+      record('gog', id, { name, achievements: has ? undefined : [] }, { played: mins > 0 || pct > 0, secs: mins * 60, thumb: gogUrl(it.game.image) });
       return { id, name, sub: !has ? 'No achievements' : mins || pct ? `${pct}% unlocked, ${hours(mins)} h played` : 'Not played' };
     });
 }
@@ -1330,25 +1330,27 @@ let epicPcSig = '';
 function epicPcRead() {
   const base = path.join(process.env.LOCALAPPDATA || '', 'com.epicgames.eglv2', 'cache', 'prod'), old = path.join(process.env.PROGRAMDATA || '', 'Epic', 'EpicGamesLauncher', 'Data', 'Catalog', 'catcache.bin');
   let accounts = [];
+  const lastFile = path.join(base, '..', '..', 'last-played.json');
   try { accounts = fs.readdirSync(path.join(base, 'account')).map((d) => path.join(base, 'account', d)).filter((d) => isFile(path.join(d, 'library-cache.json'))); } catch {}
-  const files = accounts.length ? [path.join(base, 'catalog-cache.json'), ...accounts.flatMap((d) => [path.join(d, 'library-cache.json'), path.join(d, 'playtime-cache.json')])] : [old];
+  const files = accounts.length ? [path.join(base, 'catalog-cache.json'), ...accounts.flatMap((d) => [path.join(d, 'library-cache.json'), path.join(d, 'playtime-cache.json')]), lastFile] : [old];
   const sig = files.map((f) => { try { const s = fs.statSync(f); return f + s.mtimeMs + '/' + s.size; } catch { return ''; } }).join('|');
   if (!sig || sig === epicPcSig) return null;
   const rows = [], read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
   if (accounts.length) {
-    const cat = read(files[0]).items || {};
+    const cat = read(files[0]).items || {}, lasts = new Map();
+    try { for (const per of Object.values(read(lastFile))) for (const [id, t] of Object.entries(per)) { const at = Math.floor(Date.parse(t) / 1000); if (at > 0 && at > (lasts.get(id) || 0)) lasts.set(id, at); } } catch {}
     for (const d of accounts) {
       let mins = null;
       try { mins = new Map(read(path.join(d, 'playtime-cache.json')).items.map((x) => [x.artifactId, x.totalTime || 0])); } catch {}
       for (const x of read(path.join(d, 'library-cache.json')).items || []) {
         const a = x.appId || {}, item = (cat[a.itemId] || {}).item;
-        if (item && epicIsGame(item)) rows.push({ id: a.namespaceId, name: x.title || item.title, thumb: epicPic(item.keyImages), played: mins ? (mins.get(a.appName) || 0) > 0 : undefined });
+        if (item && epicIsGame(item)) rows.push({ id: a.namespaceId, name: x.title || item.title, thumb: epicPic(item.keyImages), secs: mins ? mins.get(a.appName) || 0 : undefined, last: lasts.get(a.appName) || 0, played: mins ? (mins.get(a.appName) || 0) > 0 : lasts.has(a.appName) || undefined });
       }
     }
   } else for (const x of JSON.parse(Buffer.from(fs.readFileSync(old, 'utf8'), 'base64').toString('utf8'))) if (epicIsGame(x)) rows.push({ id: x.namespace, name: x.title, thumb: epicPic(x.keyImages) });
   // Test versions and soundtracks share the game's number. The game is the one with the shortest name.
   const games = new Map();
-  for (const r of rows) if (r.name && /^[0-9a-z]{3,40}$/i.test(r.id || '')) { const g = games.get(r.id); games.set(r.id, !g ? r : { ...(r.name.length < g.name.length ? r : g), played: r.played || g.played }); }
+  for (const r of rows) if (r.name && /^[0-9a-z]{3,40}$/i.test(r.id || '')) { const g = games.get(r.id); games.set(r.id, !g ? r : { ...(r.name.length < g.name.length ? r : g), played: r.played || g.played, secs: Math.max(r.secs || 0, g.secs || 0) || undefined, last: Math.max(r.last || 0, g.last || 0) }); }
   if (!games.size) return null;
   epicPcSig = sig;
   return games;
@@ -1357,7 +1359,7 @@ function epicPc() {
   let news = false, games = null;
   const off = settings.prefs.epicPc === false, on = !!loadConn('epic');
   if (off) epicPcSig = ''; else { try { games = epicPcRead(); } catch {} }   // just being written: next time
-  if (games) for (const g of games.values()) { const e = lib()['epic:' + g.id]; news = record('epic', g.id, { name: e && e.total ? e.name : g.name }, { thumb: g.thumb, played: g.played, pc: true }) || news; }
+  if (games) for (const g of games.values()) { const e = lib()['epic:' + g.id]; news = record('epic', g.id, { name: e && e.total ? e.name : g.name }, { thumb: g.thumb, played: g.played, secs: g.secs, last: g.last, pc: true }) || news; }
   if (off || games) news = prune((e) => e.source === 'epic' && e.pc && !e.earned && !(on && e.total) && (off || !games.has(e.gid))) || news;
   if (news) tellWindow('library');
 }
@@ -1460,6 +1462,9 @@ const DEFAULT_PREFS = {
   theme: 'galaxy', themeAccents: {}, homeSort: 'recent', homePlat: 'all', homeStatus: 'all', discordStatus: true,
   jumpKey: jumpBack.KEY,   // opens the Jump back in pop-up from anywhere. '' = none
   wishes: [],   // the Store page: games you want
+  wishSale: true,   // say so when one of them is on sale
+  hours: {},    // how long you say you've played a game: { key: { secs, was: what had been counted by then } }
+  badges: null, // the badges you have, as far as you've seen them
   oneEach: true, splitGames: [],   // a game on two platforms is shown once, except these
   party: {},   // how many can play a game, when you know better
   collections: [], libSkip: [],   // the Library tab: your collections, and the games it shouldn't recommend
@@ -1782,7 +1787,7 @@ async function trackDirs(only, news) {
    Nothing here looks at a game's own drive: the finder has written down everything that has to be known about it. */
 const onPc = finder({
   file: path.join(app.getPath('userData'), 'found-games.json'),
-  off: () => settings.foundOff || {},
+  off: () => ({ ...Object.fromEntries((settings.placed || []).flatMap((p) => p.from.map((r) => [low(r), { root: r, moved: true }]))), ...settings.foundOff }), placed: () => settings.placed || [],
   busy: () => playing.size > 0,
   onNews: () => { foundAnew(); trackLocal(); },
   onState: () => tellFound(),
@@ -1850,6 +1855,7 @@ function inherit(root, olds) {
     if (pt && mine) settings.playtime[root] = { secs: Math.max(pt.secs, mine.secs), last: Math.max(pt.last, mine.last) };
     move(settings.playtime, old, root);
     move(art, from, to);
+    if ((P.hours || {})[from]) { P.hours = { ...P.hours }; move(P.hours, from, to); page = true; }
     for (const k of ['favs', 'hiddenGames']) {
       if (!(P[k] || []).includes(from)) continue;
       P[k] = P[k].filter((x) => x !== from && x !== to).concat(k === 'hiddenGames' && old.startsWith('left:') ? [] : to);   // hidden while it wasn't even installed
@@ -1881,8 +1887,9 @@ function welcome(f) {
   inherit(f.root, [...within, ...f.was, ...(ghost ? [ghost.gid] : [])]);
   if (ghost) record('local', f.root, { name: f.name, appId: ghost.appId, achievements: ghost.achievements || undefined }, { found: f.how, linked: ghost.appId, last: ghost.last, played: ghost.played });
   // You moved it: until it has been read in its new place, what's known from the old one counts.
-  const old = !ghost && f.was.map((r) => lib()['local:' + r]).find((e) => e && !e.gone && e.achievements);
+  const old = !ghost && f.was.map((r) => lib()['local:' + r]).find((e) => e && (!e.gone || e.earned) && e.achievements);
   if (old) record('local', f.root, { name: f.name, appId: old.appId, achievements: old.achievements, progressFile: old.save, progressVia: old.save && BY_NAMES }, { found: f.how, linked: old.linked, last: old.last, played: old.played, thumb: old.thumb });
+  if (f.was.length) { const w = new Set(f.was.map(low)); prune((e) => e.source === 'local' && e.gone && w.has(low(e.gid))); }
 }
 
 const foundInfo = (f) => ({ how: f.how, on: f.on, where: f.dir || (f.only ? path.dirname(f.root) : f.root), exe: f.exe });
@@ -2562,6 +2569,7 @@ function record(source, gid, g, extra = {}) {
   if (extra.family ?? prev.family) e.family = true;   // from your Steam family
   if (extra.pc ?? prev.pc) e.pc = true;   // listed by a launcher on this PC
   if (extra.mark ?? prev.mark) e.mark = extra.mark ?? prev.mark;
+  if (extra.secs ?? prev.secs) e.secs = extra.secs ?? prev.secs;   // how long you've played it, as its platform counts
   // Local, and only the names of its achievements say that this file is its progress (see anothers). It stays its file for as long as it has what's in there.
   const save = g.progressVia === BY_NAMES ? g.progressFile : g.progressFile || !e.earned ? '' : prev.save;
   if (save) e.save = save;
@@ -2570,7 +2578,7 @@ function record(source, gid, g, extra = {}) {
     e.found = extra.found ?? prev.found;
     for (const k of ['on', 'twin', 'linked']) if (extra[k] ?? prev[k]) e[k] = extra[k] ?? prev[k];   // what it comes from, its entry there, and the App ID of its progress
   }
-  const sig = JSON.stringify([e.name, e.thumb, e.total, e.earned, e.last, e.appId, e.played, e.family, e.pc, e.mark, e.gone, e.found, e.on, e.twin, e.linked, e.save, e.asked, e.achievements && e.achievements.map((a) => [a.earned ? a.time || 1 : 0, a.rarity, a.name])]);
+  const sig = JSON.stringify([e.name, e.thumb, e.total, e.earned, e.last, e.appId, e.played, e.family, e.pc, e.mark, e.secs, e.gone, e.found, e.on, e.twin, e.linked, e.save, e.asked, e.achievements && e.achievements.map((a) => [a.earned ? a.time || 1 : 0, a.rarity, a.name])]);
   if (libSig.get(key) === sig && lib()[key]) return false;
   libSig.set(key, sig);
   lib()[key] = e; flushLib();
@@ -3017,8 +3025,36 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
+/* ---------- your wishlist: what Steam has on it, and a word when something on it is on sale ---------- */
+handle('steam-wishes', async () => {
+  const c = loadConn('steam');
+  if (!c) throw new Error('Connect Steam first, so that Lodestar knows whose wishlist to ask for.');
+  const r = await fetch(`https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=${c.steamId}`, { headers: { 'User-Agent': 'Lodestar/' + app.getVersion() }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error("Steam didn't answer. Try again in a while.");
+  const l = ((parse(await r.text()) || {}).response || {}).items || [];
+  if (!l.length) throw new Error('Steam shows nothing on your wishlist. It is empty, or your Steam profile is private (Steam: Edit Profile, Privacy Settings, Game details).');
+  const ids = l.sort((a, b) => (a.priority || 1e9) - (b.priority || 1e9) || b.date_added - a.date_added).map((x) => String(x.appid)).slice(0, 300), by = new Map((await shops.prices(ids)).map((x) => [x.app, x]));
+  return ids.map((id) => by.get(id)).filter(Boolean);
+});
+/** Only while you aren't playing. A sale is news once: until it's over, or gets better. */
+async function wishWatch() {
+  const l = (settings.prefs.wishes || []).filter((w) => w.app), told = settings.wishTold = settings.wishTold || {};
+  if (!l.length || settings.prefs.wishSale === false || !lookups() || playing.size || (await steamRunningApp())) return;
+  const now = await shops.prices(l.map((w) => w.app).slice(0, 300)), news = [], on = new Set(l.map((w) => w.id)), was = JSON.stringify(told);
+  for (const id of Object.keys(told)) if (!on.has(id)) delete told[id];
+  for (const x of now) {
+    const off = (x.price && x.price.off) || 0, w = l.find((y) => y.id === x.id), before = told[x.id] ?? ((w && w.price && w.price.off) || 0);
+    if (off > before) news.push(x);
+    told[x.id] = off;
+  }
+  if (JSON.stringify(told) !== was) saveSettings();
+  if (!news.length) return;
+  const see = () => openView('wishes');
+  if (news.length === 1) toast(`${news[0].name} is ${news[0].price.off}% off`, `${news[0].price.now} on Steam. It's on your wishlist.`, see);
+  else toast(`${news.length} games on your wishlist are on sale`, news.slice(0, 4).map((x) => `${x.name} -${x.price.off}%`).join(', '), see);
+}
 /* ---------- the Store page: see disk/shops.js. Asked only while the page is open. ---------- */
 const shops = shopList({
   file: () => path.join(app.getPath('userData'), 'store.json'), may: () => lookups(), country: () => (app.getLocaleCountryCode ? app.getLocaleCountryCode() : 'US'),
@@ -3615,12 +3651,46 @@ async function trackSteam() {
   if (steamWas && steamWas !== is && lib()['steam:' + steamWas]) keeper.played('steam:' + steamWas);
   steamWas = is;
 }
+/* You know better where a game is: you moved it, or Lodestar lost it. Everything it knows about the game moves along. */
+handle('game-place', async (gid) => {
+  gid = String(gid || '');
+  const e = lib()['local:' + gid], f = foundGames().get(low(gid));
+  if (!f && !e) throw new Error('That is not one of your games.');
+  if (!foundOn()) throw new Error('Turn on "Find installed games" in Settings first.');
+  const name = settings.names[gid] || (f && f.name) || e.name, r = await dialog.showOpenDialog(win, { title: `Where is ${name} now?`, buttonLabel: "It's in here", properties: ['openDirectory'] });
+  let dir = !r.canceled && r.filePaths[0] && path.resolve(r.filePaths[0]);
+  if (!dir) return null;
+  // You were just looking at that drive, so it's there. One that was asleep gets some time to wake up.
+  for (const till = Date.now() + 12000; Date.now() < till && await drives.why(dir) === 'silent';) await new Promise((r) => setTimeout(r, 300));
+  await reach(dir);
+  const old = path.basename(gid), look = async (d) => (await drives.outside('inspect', [d, [{ dir: d, exe: '', like: path.basename((f && f.exe) || settings.exes[gid] || ''), skip: [] }]]))[0];
+  // The folder around the game will do, too.
+  const sub = path.join(dir, old), inSub = low(path.basename(dir)) !== low(old) && (await drives.outside('check', [dir, [], [sub]])).dirs[0];
+  if (inSub) dir = sub;
+  if (low(dir) === low(gid)) throw new Error(`Lodestar has ${name} in that folder already.`);
+  const there = foundGames().get(low(dir));
+  if (there && !oneGame(there, { name: (f && f.name) || e.name, appId: (e && e.appId) || null })) throw new Error(`${settings.names[there.root] || there.name} is in that folder.`);
+  if (isShelfName(dir) || placeTest([path.parse(dir).root])(dir)) throw new Error('All kinds of things are in that folder. Choose the one that belongs to the game.');
+  const got = await look(dir);
+  if (!got || got.gone || !got.exe) throw new Error("There's no program in that folder that could start the game. Choose the folder the game itself is in.");
+  const had = (settings.placed || []).find((p) => low(p.root) === low(gid)), from = [...new Set([gid, ...((had && had.from) || [])])].filter((x) => low(x) !== low(dir));
+  settings.placed = [...(settings.placed || []).filter((p) => p !== had && low(p.root) !== low(dir)), { root: dir, exe: got.exe, name: (f && f.name) || e.name, from, ...(f && f.id && f.on !== 'store' ? { on: f.on, id: f.id } : {}) }];
+  if ((settings.foundOff || {})[low(dir)]) { settings.foundOff = { ...settings.foundOff }; delete settings.foundOff[low(dir)]; }
+  if (settings.exes[gid]) delete settings.exes[gid];   // it was in the old folder
+  saveSettings();
+  onPc.look().catch(() => {});
+  for (let i = 0; i < 200 && !foundGames().has(low(dir)); i++) await new Promise((done) => setTimeout(done, 50));
+  inherit((foundGames().get(low(dir)) || { root: dir }).root, [gid]);
+  await trackLocal(); tellWindow('library');
+  return { root: (foundGames().get(low(dir)) || { root: dir }).root, exe: got.exe };
+});
 handle('open-folder', async (root) => {
   root = gameRoot(root);
   if (!root) throw new Error('That folder is not one of your added folders.');
   const f = foundGames().get(low(root)), dir = f ? foundInfo(f).where : root;
   await reach(dir);
   if (/\\windowsapps\\/i.test(dir)) throw new Error("Windows doesn't let anyone look into the folders of its store games.");
+  if (!(await drives.outside('check', [dir, [], [dir]])).dirs[0]) throw new Error("That folder isn't there any more. If you moved the game, choose Change location.");
   const err = await shell.openPath(dir);
   if (err) throw new Error(err);
   return true;
@@ -3695,6 +3765,7 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(() => trackSteam(), Number(process.env.AM_STEAM_RUN_MS) || 20000);
     setTimeout(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 120000); setInterval(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 3600e3);
     setTimeout(() => lookHere(), 30000); setInterval(() => lookHere(), 6 * 3600e3);   // for the hours of the year, also when the window stays closed
+    { const w = () => wishWatch().catch(() => {}); setTimeout(w, Number(process.env.AM_WISH_FIRST_MS) || 180000); setInterval(w, Number(process.env.AM_WISH_MS) || 6 * 3600e3); }
     setTimeout(() => epicPc(), 1500); setInterval(() => epicPc(), Number(process.env.AM_EPIC_MS) || 600000);
     const artAll = () => { if (loadConn('sgdb')) for (const e of Object.values(lib())) queueArt(e.key, artAppId(e.source, e.gid, e.appId), e.name); };
     setTimeout(artAll, 60000); setInterval(artAll, 24 * 3600e3);

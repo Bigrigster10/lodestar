@@ -54,6 +54,8 @@ module.exports = ({ file, get, may, country, clock = Date.now }) => {
     if (!r.store_items) throw new Error('no answer'); return { items: clean(r.store_items.map((x) => fromSteam(x, names))), more: (page + 1) * count < ((r.metadata || {}).total_matching_records || 0) };
   });
   const byApp = (ids) => once('items/' + ids.join(), HOUR, async () => { const names = await tags(), r = (await steam('IStoreBrowseService/GetItems/v1', { ids: ids.map((id) => ({ appid: Number(id) })), context: context(), data_request: WANT })).response || {}; return clean((r.store_items || []).map((x) => fromSteam(x, names))); });
+  /** Today's prices of these Steam games, asked anew. */
+  const prices = async (ids) => { const names = await tags(), out = []; for (let i = 0; i < ids.length; i += 100) out.push(...(((await steam('IStoreBrowseService/GetItems/v1', { ids: ids.slice(i, i + 100).map((id) => ({ appid: Number(id) })), context: context(), data_request: WANT })).response || {}).store_items || []).map((x) => fromSteam(x, names))); return clean(out); };
   /* What Steam knows on top of that, for a game's own page. */
   const FEATURES = { 2: 'Single-player', 38: 'Online co-op', 39: 'Co-op on one screen', 48: 'LAN co-op', 36: 'Online PvP', 37: 'PvP on one screen', 47: 'LAN PvP', 20: 'MMO', 27: 'Cross-platform multiplayer', 44: 'Remote Play Together', 28: 'Full controller support', 18: 'Partial controller support', 53: 'VR supported', 54: 'VR only', 22: 'Achievements', 23: 'Cloud saves', 30: 'Steam Workshop', 62: 'Family Sharing', 61: 'HDR' }, ORDER = [2, 38, 39, 48, 36, 37, 47, 20, 27, 44, 28, 18, 53, 54, 22, 23, 30, 62, 61], AGES = { e: 'Everyone', e10: 'Everyone 10+', t: 'Teen', m: 'Mature 17+' };
   /** A description without its marks and pictures, as paragraphs. */
@@ -175,6 +177,6 @@ module.exports = ({ file, get, may, country, clock = Date.now }) => {
     if (offers.length > 1 && cost(offers[0]) < 1e6 && cost(offers[1]) > cost(offers[0])) offers[0].best = true;
     return { item, offers: offers.filter((o) => linkOk(o.url)), low, ...(more ? { more } : {}) };
   }
-  return { front, list, search, game };
+  return { front, list, search, game, prices };
 };
 module.exports.linkOk = linkOk;

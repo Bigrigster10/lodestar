@@ -89,7 +89,7 @@
   /** One line about a game: only what there is to say. */
   function meta(g) {
     const t = lTime(g), s = lScore(g);
-    return [lPlaying(g) ? 'Playing now' : g.last ? `Played ${agoLow(g.last)}` : lNew(g) ? 'Not played yet' : '', t >= 60 ? `${dur(t)} in total` : '', g.total ? `${g.earned} of ${g.total} achievements` : '', g.sys ? [sysName(g.sys), g.year].filter(Boolean).join(', ') : lPc(g) ? '' : lPlay(g) ? 'Not installed' : srcOf(g), s ? `${s}% liked it` : ''].filter(Boolean);
+    return [lPlaying(g) ? 'Playing now' : g.last ? `Played ${agoLow(g.last)}` : lNew(g) ? 'Not played yet' : '', t >= 60 ? `${dur(t)} in total` : '', Badges.of(g).tier ? `${Badges.of(g).name} mastery` : '', g.total ? `${g.earned} of ${g.total} achievements` : '', g.sys ? [sysName(g.sys), g.year].filter(Boolean).join(', ') : lPc(g) ? '' : lPlay(g) ? 'Not installed' : srcOf(g), s ? `${s}% liked it` : ''].filter(Boolean);
   }
   const metaHtml = (list) => list.map((x) => `<span>${esc(x)}</span>`).join('');
 

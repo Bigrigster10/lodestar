@@ -125,6 +125,10 @@ In December and January it's offered on the home menu and in the Library. At any
 
 Games from Steam, GOG, Epic, Xbox, itch.io and smaller shops on one page. Lodestar sells nothing: every button opens the shop's own page in your browser.
 
+**Wishlist:** the star on a game puts it there. "Add my Steam wishlist" brings in what you have on Steam (connect Steam first; your
+profile's game details have to be public). The Library shows it too, what's on sale first, and Windows tells you when something on it
+goes on sale. Settings, Achievement alerts, has a switch for that.
+
 - **The front page** has what's free right now, special offers, suggestions for the genres you play, what's new on PC Game Pass, low prices in smaller shops, games without copy protection on GOG, and lists by genre.
 - **A game's page** shows pictures, reviews and **Where to get it**: each shop's price, the lowest one marked, whether Game Pass has it, and the lowest price there has ever been. Games you have say so.
 - **A game's page** has its banner and cover, reviews, who made and published it, how many can play, languages, Steam Deck and
@@ -265,6 +269,12 @@ Games you added to Steam have the cover and banner here that they have there, wi
 ## What the All tab shows
 Every game you have, installed or not, played or not:
 - **Steam:** your own games and your Steam family's.
+- **Change location:** on a game's page, for a game you moved yourself. Choose its new folder, and its name, play time, favorites
+  and achievements move along. A game that disappeared has "Show Lodestar where it is" instead.
+- **Play time:** Lodestar times the games on this PC while it runs. A game's page has "Change" next to it, to put in what you
+  played before. Steam's, Epic's and GOG's own hours count too, where they can be read.
+- **Badges:** twelve for your whole library, and a mastery for every game, each from Bronze to Diamond. A mastery goes by hours
+  (1, 5, 20, 50, 100) or by achievements (10, 30, 60, 90, 100%), whichever is further.
 - **Epic's games start through its launcher**, so an update that's due comes first. If you move one to another place in the
   launcher, Lodestar finds it there, with your name for it and your playtime.
 - **Epic:** every game the Epic launcher on this PC lists, even if you haven't connected Epic. Connect it to see

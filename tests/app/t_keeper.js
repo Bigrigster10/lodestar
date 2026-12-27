@@ -40,7 +40,7 @@ const old = (p, c) => { w(p, c); fs.utimesSync(p, new Date(2025, 0, 1), new Date
 
   // back
   const first = (await call('saves', key)).versions[1].file; S.running.push('StarRacer.exe'); await until(async () => (await call('library')).playing.length);
-  ok(/running/.test(await fails(() => call('saves-back', key, first))) && r(path.join(game, 'saves', 'a.sav')) === 'A2, further on', "while the game runs, its saves aren't touched"); S.running.length = 0; await until(async () => !(await call('library')).playing.length); await sleep(200);
+  ok(/running/.test(await fails(() => call('saves-back', key, first))) && r(path.join(game, 'saves', 'a.sav')) === 'A2, further on', "while the game runs, its saves aren't touched"); S.running.length = 0; await until(async () => !(await call('library')).playing.length); await sleep(1200);   // the copy after playing is made first
   old(path.join(game, 'saves', 'a.sav'), 'A3'); ok((await call('saves-back', key, first)).put === 4 && r(path.join(game, 'saves', 'a.sav')) === 'A1', 'going back');
   i = await call('saves', key); ok(i.versions[0].why === 'before' && i.versions[0].keep, 'with a copy of what was there before'); await call('saves-back', key, i.versions[0].file); ok(r(path.join(game, 'saves', 'a.sav')) === 'A3', 'and forward again');
   ok(await fails(() => call('saves-back', key, '../../x.zip')) && await fails(() => call('saves-now', 'local:C:\\nowhere')) && await fails(() => call('saves', 'x')), 'what the window makes up is refused');
