@@ -82,4 +82,5 @@ Lodestar's code is under the [MIT License](LICENSE). The fonts it includes are u
 
 Lodestar isn't made or endorsed by Valve, SteamGridDB or any of the platforms and game companies it mentions. Their names belong to them.
 
-file:///C:/Users/gersh/Downloads/temp_image_068099A7-2E53-480D-8982-E4E5F6742380.JPEG
+<img width="1080" height="1440" alt="temp_image_068099A7-2E53-480D-8982-E4E5F6742380" src="https://github.com/user-attachments/assets/34f76710-2621-4737-9af5-d5521541f01f" />
+
