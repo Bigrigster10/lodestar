@@ -106,6 +106,8 @@ body { overflow: hidden; display: flex; flex-direction: column; background: var(
   font: 14px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; transition: background-color .25s; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r); padding: 7px 10px; }
+/* The opened list needs a solid color: Windows draws white behind a see-through one */
+select option, select optgroup { background: var(--bg); color: var(--text); }
 input:focus-visible, select:focus-visible, button:focus-visible, .card:focus-visible, .tile:focus-visible { outline: 2px solid var(--alt); outline-offset: 2px; }
 a { color: var(--alt); }
 [hidden] { display: none !important; }
