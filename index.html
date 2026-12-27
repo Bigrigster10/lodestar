@@ -1414,7 +1414,7 @@ aside{margin:4px 0 12px 12px}
 .door:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
 .door-art{position:relative;display:block;height:178px;overflow:hidden}
 .door-art.adder{background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,var(--gold2) 24%,transparent),transparent 70%)}
-.door-art.ach{display:flex;align-items:center;justify-content:center;gap:28px;background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,var(--violet) 30%,transparent),transparent 70%)}
+.door-art.ach{display:flex;align-items:center;justify-content:center;gap:16px;background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,var(--violet) 30%,transparent),transparent 70%)}
 .door-text{display:block;padding:16px 18px 18px;border-top:1px solid var(--line)}
 .door-title{display:flex;align-items:center;gap:10px;font:600 19px/1.2 var(--display);letter-spacing:.01em}
 .door-title kbd{margin-left:auto}
@@ -1438,18 +1438,18 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .door.dropping{border-color:var(--gold2)}
 .door.dropping .door-art.adder::after{opacity:1}
 /* achievements: average completion ring and the latest unlocks */
-.hub-ring{position:relative;width:118px;height:118px;flex:none}
+.hub-ring{position:relative;width:104px;height:104px;flex:none}
 .hub-ring>svg{width:100%;height:100%;transform:rotate(-90deg)}
 .hub-ring circle{fill:none;stroke-width:8}
 .hub-ring .trk{stroke:color-mix(in srgb,var(--text) 10%,transparent)}
 .hub-ring .val{stroke:url(#tg);stroke-linecap:round;transition:stroke-dasharray 1.1s var(--ease)}
 .hub-ring span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.hub-ring b{font:600 27px/1 var(--display)}
+.hub-ring b{font:600 25px/1 var(--display)}
 .hub-ring small{margin-top:3px;color:var(--dim);font-size:11px}
 .hub-ring .ring-empty{color:color-mix(in srgb,var(--gold2) 55%,var(--faint))}
 .hub-ring .ring-empty svg{width:30px;height:30px}
-.hub-icons{display:grid;grid-template-columns:repeat(2,48px);gap:10px}
-.hub-icons>*{width:48px;height:48px;border-radius:var(--r3);object-fit:cover;background:var(--surface2);border:1px solid var(--line2);box-shadow:0 10px 22px -12px #000;transition:transform .45s var(--ease)}
+.hub-icons{display:grid;grid-template-columns:repeat(2,42px);gap:10px}
+.hub-icons>*{width:42px;height:42px;border-radius:var(--r3);object-fit:cover;background:var(--surface2);border:1px solid var(--line2);box-shadow:0 10px 22px -12px #000;transition:transform .45s var(--ease)}
 .hub-icons i{display:grid;place-items:center;color:color-mix(in srgb,var(--gold2) 70%,var(--faint))}
 .hub-icons i svg{width:22px;height:22px}
 .door:hover .hub-icons>:nth-child(odd),.door:focus-visible .hub-icons>:nth-child(odd){transform:translate(-3px,-3px)}
@@ -1489,7 +1489,9 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .door-art.deals{display:flex;align-items:center;justify-content:center;background:radial-gradient(90% 100% at 50% 118%,color-mix(in srgb,var(--sale) 28%,transparent),transparent 70%)}
 .door-art.deals i{position:relative;width:62px;height:88px;margin:0 -7px;flex:none;display:grid;align-items:end;justify-items:center;padding-bottom:10px;border-radius:var(--r4);border:1px solid rgba(255,255,255,.14);background:linear-gradient(165deg,hsl(var(--h) 45% 42%),var(--ink2) 85%);box-shadow:0 14px 26px -12px #000;transition:transform .45s var(--ease);transform:rotate(-9deg);--h:205}
 .door-art.deals i:nth-child(2){--h:95;z-index:1;width:72px;height:102px;transform:none}.door-art.deals i:nth-child(3){--h:330;transform:rotate(9deg)}
-.door-art.deals b{padding:3px 6px;border-radius:4px;background:var(--sale);color:var(--sale-in);font:700 12.5px/1.2 var(--body);font-style:normal}
+.door-art.series i,.door-art.deals i{overflow:hidden}.door-art.series img,.door-art.deals img{width:100%;height:100%;object-fit:cover;display:block}.door-art.deals img{position:absolute;inset:0}
+.door-art.deals i:nth-child(1) b{justify-self:start;margin-left:4px}.door-art.deals i:nth-child(3) b{justify-self:end;margin-right:4px}
+.door-art.deals b{position:relative;padding:3px 6px;border-radius:4px;background:var(--sale);color:var(--sale-in);font:700 12.5px/1.2 var(--body);font-style:normal}
 .door:hover .door-art.deals i:nth-child(1),.door:focus-visible .door-art.deals i:nth-child(1){transform:rotate(-13deg) translateX(-7px)}
 .door:hover .door-art.deals i:nth-child(3),.door:focus-visible .door-art.deals i:nth-child(3){transform:rotate(13deg) translateX(7px)}
 .hub.intro .hub-foot{animation:paneIn .8s .5s ease both}
@@ -3774,7 +3776,7 @@ function renderHub() {
   }
   renderHubAdder();
   renderHubAch();
-  renderHubLib();
+  renderHubLib(); renderHubSeries(); renderHubStore();
   renderHubFoot();
 }
 // The line under the doors: the keys, or, when the sky only stands still because Windows has animations off, the choice.
@@ -3856,6 +3858,33 @@ function renderHubLib() {
   art.dataset.sig = sig;
   art.innerHTML = `<span class="shelf">${four.map((g) => (g && g.thumb ? `<img ${picSrc(g.thumb)} alt="" decoding="async" draggable="false">` : `<span class="ph"${g ? ` style="--h:${hue(g.name)}"` : ''}></span>`)).join('')}</span>`;
   art.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'ph' })), { once: true }));
+}
+// The Series door: one game from each of five series, others every day. Yours first, with the picture that's already here.
+const DOOR_SERIES = [976730, 379720, 2050650, 271590, 203160, 1551360, 287700, 1237320, 1364780, 1778820, 1971870, 2208920, 1222680, 782330].map(String);
+function doorPics(art, list, html) {   // list: [picture, …]; a picture that doesn't load leaves the colored card
+  const sig = JSON.stringify(list); if (art.dataset.sig === sig) return; art.dataset.sig = sig; art.innerHTML = list.map(html).join('');
+  art.querySelectorAll('img').forEach((i) => i.addEventListener('error', () => i.remove(), { once: true }));
+}
+function renderHubSeries() {
+  const art = document.querySelector('.door-art.series'); if (!art) return;
+  const day = Math.floor(Date.now() / 864e5), own = new Map(); for (const g of libGames()) { const id = lSteamId(g); if (id && g.thumb && DOOR_SERIES.includes(String(id))) own.set(String(id), g.thumb); }
+  const turn = DOOR_SERIES.map((_, i) => DOOR_SERIES[(i + day * 5) % DOOR_SERIES.length]), five = [...turn.filter((x) => own.has(x)), ...turn.filter((x) => !own.has(x))].slice(0, 5);
+  doorPics(art, five.map((id) => own.get(id) || (S.prefs.lookups ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg` : '')), (u) => `<i>${u ? `<img ${picSrc(u)} alt="" decoding="async" draggable="false">` : ''}</i>`);
+}
+// The Store door: three games on sale right now, with their real discounts. The list is kept for six hours.
+let dealsBusy = false;
+async function renderHubStore() {
+  const art = document.querySelector('.door-art.deals'); if (!art) return;
+  let had = null; try { had = JSON.parse(localStorage.getItem('doorDeals')); } catch {}
+  const fresh = had && Array.isArray(had.l) && had.l.length === 3 && Date.now() - had.at < 6 * 3600e3 && had.at <= Date.now();
+  if (S.prefs.lookups && fresh) doorPics(art, had.l, (x) => `<i><img src="${esc(x.cover)}" alt="" decoding="async" draggable="false"><b>${esc(x.say)}</b></i>`);
+  if (fresh || !S.prefs.lookups || dealsBusy || !window.api || !window.api.shopList || Date.now() - (V.dealsAt || 0) < 600e3) return;
+  dealsBusy = true; V.dealsAt = Date.now();   // when it fails, not again for ten minutes
+  try {
+    const l = ((await call(window.api.shopList('sale', '', 0))).items || []).filter((x) => x.cover && x.price && x.price.off).slice(0, 3); if (l.length < 3) return;
+    const [a, b, c] = l.sort((x, y) => y.price.off - x.price.off); localStorage.setItem('doorDeals', JSON.stringify({ at: Date.now(), l: [b, a, c].map((x) => ({ cover: x.cover, say: `-${x.price.off}%` })) }));   // the biggest one in the middle
+  } catch { return; } finally { dealsBusy = false; }
+  renderHubStore();
 }
 function renderHubAch() {
   const art = $('door-ach-art');
@@ -4708,17 +4737,23 @@ function lSpin(from) {
 }
 
 /* Quick search, from anywhere with Ctrl+K */
+/** Games by name, the best match first: the start of it, its initials ("gta"), or its words in any order. */
+function lSeek(text, games) {
+  const q = text.trim().toLowerCase(), words = plainName(q).split(' ').filter(Boolean), tight = q.replace(/\s/g, ''); if (!q) return [];
+  const rank = (g) => { const n = g.name.toLowerCase(), w = plainName(n).split(' '); return n === q ? 0 : n.startsWith(q) ? 1 : q.length > 1 && w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('').startsWith(tight) ? 2 : w.some((x) => x.startsWith(q)) ? 3 : n.includes(q) ? 4 : words.length && words.every((x) => w.some((y) => y.includes(x))) ? 5 : 9; };
+  return games.map((g) => [g, rank(g)]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1] || (b[0].last || 0) - (a[0].last || 0) || lName(a[0], b[0])).map((x) => x[0]);
+}
 function lFindAny() {
   if (document.querySelector('.lfind')) return;
   const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Game night', () => Night.open()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
-  const games = lAll().map((g) => { const n = g.name.toLowerCase(), w = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { g, n, w, short: w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') }; });
+  const games = lAll();
   const m = lModal('lfind', 'Quick search', `<input type="search" role="combobox" aria-expanded="true" aria-controls="lfound" placeholder="Find a game, or go somewhere" aria-label="Find a game, or go somewhere"><div id="lfound" role="listbox" aria-label="Results"></div><p class="lkeys"><kbd>Enter</kbd> opens it, <kbd>Ctrl Enter</kbd> plays it</p>`), i = m.querySelector('input'), box = m.querySelector('#lfound');
   let hits = [], at = 0;
   const mark = () => { [...box.children].forEach((b, n) => { b.classList.toggle('on', n === at); b.setAttribute('aria-selected', n === at); }); if (box.children[at]) { box.children[at].scrollIntoView({ block: 'nearest' }); i.setAttribute('aria-activedescendant', 'lf' + at); } };
   const draw = () => {
-    const q = i.value.trim().toLowerCase(), rank = (x) => (x.n === q ? 0 : x.n.startsWith(q) ? 1 : x.short.startsWith(q.replace(/\s/g, '')) && q.length > 1 ? 2 : x.w.some((w) => w.startsWith(q)) ? 3 : x.n.includes(q) ? 4 : 9);
-    const found = q ? games.map((x) => [x, rank(x)]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1] || (b[0].g.last || 0) - (a[0].g.last || 0) || lName(a[0].g, b[0].g)).slice(0, 8).map((x) => x[0]) : [...games].sort((a, b) => (b.g.last || 0) - (a.g.last || 0)).slice(0, 6);
-    hits = [...found.map((x) => ({ g: x.g })), ...cmds.filter(([n]) => !q || n.toLowerCase().includes(q)).map(([n, fn]) => ({ n, fn })), ...(q.length > 1 ? [{ n: `Search the store for "${i.value.trim()}"`, fn: () => Shop.find(i.value) }] : [])]; at = 0;
+    const q = i.value.trim().toLowerCase();
+    const found = q ? lSeek(q, games).slice(0, 8) : [...games].sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 6);
+    hits = [...found.map((g) => ({ g })), ...cmds.filter(([n]) => !q || n.toLowerCase().includes(q)).map(([n, fn]) => ({ n, fn })), ...(q.length > 1 ? [{ n: `Search the store for "${i.value.trim()}"`, fn: () => Shop.find(i.value) }] : [])]; at = 0;
     box.innerHTML = hits.map((h, n) => `<div role="option" id="lf${n}" data-n="${n}">${h.g ? `${lIcon(h.g)}<span>${esc(h.g.name)}</span><small>${esc(srcOf(h.g))}</small>` : `<span class="lico lgoico">${icon('chev-left')}</span><span>${esc(h.n)}</span>`}</div>`).join('') || '<p class="lnone">Nothing found</p>'; mark();
   };
   const take = (n, play) => { const h = hits[n]; if (!h) return; m.close(); if (h.fn) h.fn(); else if (play) lLaunch(h.g); else { go('lib'); lOpen(h.g.key); } };
@@ -4972,7 +5007,7 @@ window.api.onChanged(async ({ source, data }) => {   // the background tracker s
   if (source === 'library' || source === 'playing') {
     if (!await loadLibrary()) return;
     renderSummary(); renderGames();
-    if (V.cur === 'hub') { renderHubAch(); renderHubLib(); }
+    if (V.cur === 'hub') { renderHubAch(); renderHubLib(); renderHubSeries(); }
     if (!S.editing && (S.mode === 'home' || (source === 'playing' && S.mode === 'local')) && !S.settings && !S.report && !S.artForm) renderMain();
     return;
   }
@@ -5015,7 +5050,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderTabs
   window.api.setDirs(S.dirs);
   refreshArt().then(renderFoot);
   await loadLibrary(); loadRoms();
-  if (V.cur === 'hub') { renderHubAch(); renderHubLib(); renderHubFoot(); }
+  if (V.cur === 'hub') { renderHubAch(); renderHubLib(); renderHubSeries(); renderHubStore(); renderHubFoot(); }
   Connect.first();
   if (S.mode === 'social') { await commLoad(); if (!(CM.status && CM.status.configured)) S.mode = 'home'; }
   if (S.mode === 'local' || S.mode === 'home') await showSeen(); else if (S.mode === 'emu') { renderAll(); await emuLoad(); } else if (S.mode === 'social') { renderAll(); await socialLoad(true); } else { renderAll(); await provInit(S.mode); }

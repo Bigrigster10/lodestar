@@ -13,9 +13,26 @@
 .plnote p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:13.5px}
 .pllist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .plrow{display:flex;align-items:center;gap:16px;min-width:0;padding:10px 14px 10px 10px;border-radius:var(--r3);background:color-mix(in srgb,var(--text) 5%,transparent)}
-.plrow[draggable]{cursor:grab}
-.plrow.held{opacity:.45}
-.plrow.over{box-shadow:0 0 0 2px var(--gold2)}
+.plrow{cursor:grab}
+.plrow img,.lcard img,.lrow img{-webkit-user-drag:none}
+#libv .held{opacity:.45}
+#libv [data-drop].over{border-radius:var(--r3);background:color-mix(in srgb,var(--gold2) 12%,transparent);outline:2px solid var(--gold2);outline-offset:8px}
+.plrow.over{box-shadow:0 -4px 0 -1px var(--gold2)}
+.plrow.over.below{box-shadow:0 4px 0 -1px var(--gold2)}
+.pldock{position:fixed;z-index:60;display:flex;gap:8px;padding:10px;border:1px solid var(--line2);border-radius:var(--r2);background:linear-gradient(var(--surface),var(--surface)),var(--ink2);box-shadow:0 18px 50px -10px #000}
+.pldock div{flex:1 1 0;min-width:0;display:grid;place-items:center;min-height:64px;padding:8px;border:1px dashed var(--line2);border-radius:var(--r3);color:var(--text);font-weight:600;font-size:13.5px;text-align:center}
+.pldock .is{opacity:.5}
+.pldock .over{border:1px solid var(--gold2);background:color-mix(in srgb,var(--gold2) 24%,transparent)}
+.plfind{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.plfind input{flex:0 1 420px;min-width:0;padding:10px 14px;border:1px solid var(--line2);border-radius:var(--r3);background:var(--inputbg);color:var(--text);font:14px var(--body)}
+.plcount{color:var(--dim);font-size:13px}
+.plfound .llink{margin-top:12px}
+.plput{display:flex;border:1px solid var(--line2);border-radius:var(--r3);overflow:hidden}
+.plput button{padding:8px 11px;border:0;border-left:1px solid var(--line2);background:none;color:var(--dim);font-size:12.5px;white-space:nowrap}
+.plput button:first-child{border-left:0}
+.plput button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.plput button:focus-visible{outline-offset:-2px}
+.plput [aria-pressed=true]{color:var(--text);background:color-mix(in srgb,var(--gold2) 24%,transparent)}
 .plnum{flex:none;width:26px;text-align:center;color:var(--dim);font:600 20px var(--display)}
 .plcov{flex:none;width:52px;aspect-ratio:2/3;padding:0;border:0;border-radius:var(--r4);overflow:hidden;background:var(--surface2);container-type:inline-size}
 .plcov .lcov.lmono{font-size:9px;padding:4px}

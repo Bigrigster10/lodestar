@@ -16,7 +16,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   // the order
   await $((k) => { for (const x of k) Plan.set(lFind1(x), 'next'); lOpen(null); }, keys.slice(1, 4)); await rest(); ok((await next()).join() === names.slice(1, 4).join(), 'up next, in the order they were added ' + (await next()).join());
   await p.locator('.plnext .plrow').nth(2).locator('[data-up]').click(); await rest(); ok((await next()).join() === [names[1], names[3], names[2]].join(), 'one can go up'); ok(await $(() => document.activeElement && document.activeElement.matches('.plstep')), 'and the keyboard stays on it');
-  await p.locator('.plnext .plrow').nth(0).dragTo(p.locator('.plnext .plrow').nth(2)); await rest(); ok((await next()).join() === [names[3], names[2], names[1]].join(), 'or be dragged ' + (await next()).join());
+  await p.locator('.plnext .plrow').nth(0).dragTo(p.locator('.plnext .plrow').nth(2), { targetPosition: { x: 300, y: 80 } }); await rest(); ok((await next()).join() === [names[3], names[2], names[1]].join(), 'or be dragged ' + (await next()).join());
   await pic('plan-tab'); ok(await fits('#lmain'), 'nothing sticks out');
   await p.locator('.plnext .plrow').nth(0).locator('[data-to=now]').click(); await rest(); ok(await state(keys[3]) === 'now' && (await next()).length === 2, 'start one: it moves to playing now');
   await p.locator('.plnow .plrow').nth(0).locator('[data-to=done]').click(); await rest(); ok(await $(() => document.querySelectorAll('.pldone .lcard').length) === 1, 'finished ones are kept');

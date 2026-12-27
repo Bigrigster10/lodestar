@@ -221,7 +221,8 @@ recently played or completion. A green "Playing" badge shows on local games that
 
 ## Your plan and notes
 **Library, Plan** keeps track of what you're playing. Each game can be **Playing now**, **Up next**, **Finished** or **Not for me**.
-Drag the games under Up next into the order you want, or use the arrows. Press **Add to your plan** on a game's page to choose, and to
+Drag any game to the section you want: from the page, from the list on the left, or from **Search all your games** at the top. While you
+drag, a bar with all the sections shows at the top. Under Up next, drag games into your own order, or use the arrows. Press **Add to your plan** on a game's page to choose, and to
 write a note, like where you stopped. Games you finished or that aren't for you are no longer recommended. Big picture mode has it, too:
 it's in a game's Options.
 
@@ -293,8 +294,9 @@ Every game you have, installed or not, played or not:
   and achievements move along. A game that disappeared has "Show Lodestar where it is" instead.
 - **Play time:** Lodestar times the games on this PC while it runs. A game's page has "Change" next to it, to put in what you
   played before. Steam's, Epic's and GOG's own hours count too, where they can be read.
-- **Badges:** twelve for your whole library, and a mastery for every game, each from Bronze to Diamond. A mastery goes by hours
-  (1, 5, 20, 50, 100) or by achievements (10, 30, 60, 90, 100%), whichever is further.
+- **Badges:** 175 for your whole library, and a mastery for every game. Most have eight steps: Bronze, Silver, Gold, Platinum, Diamond,
+  Obsidian, Nova and Lodestar. Some are for one special moment, like an achievement at midnight. A mastery goes by hours
+  (1, 5, 20, 50, 100, 250, 500, 1,000) or by achievements (10, 30, 60, 90, 100%), whichever is further.
 - **Epic's games start through its launcher**, so an update that's due comes first. If you move one to another place in the
   launcher, Lodestar finds it there, with your name for it and your playtime.
 - **Epic:** every game the Epic launcher on this PC lists, even if you haven't connected Epic. Connect it to see

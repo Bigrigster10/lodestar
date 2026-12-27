@@ -20,11 +20,11 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   // ---- badges
   ok(await $(() => S.prefs.badges && S.prefs.badges.done === 1) && !/badge/i.test(await toast()), 'what you have already is written down, without a word');
   await p.click('[data-f=badges]'); await rest(); const t = await txt('.gbwin');
-  ok(await $(() => document.querySelectorAll('.gbs li').length) === 12 && /Completionist Bronze/.test(t) && /Every achievement in 1 game\b/.test(t), 'the badges, with how far you are'); ok(/Silver: every achievement in 5 games/.test(t), 'and what the next step takes');
+  ok(await $(() => document.querySelectorAll('.gbwin section:not([data-g="Almost there"]) .gbs li').length) === await $(() => Badges.list().length) && /Completionist Bronze/.test(t) && /Every achievement in 1 game\b/.test(t), 'the badges, with how far you are'); ok(/Silver: every achievement in 5 games/.test(t), 'and what the next step takes');
   ok(/On a roll Silver/.test(t) && /An achievement on 8 days in a row/.test(t) && /Rare finds Bronze/.test(t), 'days in a row and rare ones are counted: ' + JSON.stringify((t.match(/On a roll[^\n]*\n[^\n]*/) || [''])[0]));
   ok(await $(() => [...document.querySelectorAll('.gbg b')].map((x) => x.textContent).join()) === 'Halo,Lost One,Deep Mine,Sail Away' || /Halo/.test(await txt('.gbg button')), 'games with the highest mastery come first'); ok(await $(() => { const m = document.querySelector('.gbwin'); return m.scrollWidth <= m.clientWidth + 1; }), 'nothing sticks out'); await pic('bg-win');
   await p.click('.gbg button'); await rest(); ok(await $(() => L.sel) === 'steam:1', 'a game there opens its page'); ok(/Mastery\s*Diamond/.test(await txt('#lmst')), 'its page shows its mastery'); await pic('bg-game');
-  ok(await $(() => [0, 3599, 3600, 18000, 72000, 180000, 360000].map((s) => { const g = { key: 'x', keys: ['zz:1'], total: 0, earned: 0 }; S.prefs.hours = { 'zz:1': { secs: s, was: 0 } }; const r = Badges.of(g).tier; S.prefs.hours = {}; return r; }).join()) === '0,0,1,2,3,4,5', 'the steps by hours');
+  ok(await $(() => [0, 3599, 3600, 18000, 72000, 180000, 360000, 900000, 1800000, 3600000].map((s) => { const g = { key: 'x', keys: ['zz:1'], total: 0, earned: 0 }; S.prefs.hours = { 'zz:1': { secs: s, was: 0 } }; const r = Badges.of(g).tier; S.prefs.hours = {}; return r; }).join()) === '0,0,1,2,3,4,5,6,7,8', 'the steps by hours');
   ok(await $(() => { const f = (e, n) => Badges.of({ key: 'x', keys: ['zz:1'], total: n, earned: e }).tier; return [f(1, 10), f(3, 10), f(6, 10), f(9, 10), f(10, 10), f(4, 4)].join(); }) === '1,2,3,4,5,0', 'and by achievements, when there are enough of them');
 
   // ---- play time
