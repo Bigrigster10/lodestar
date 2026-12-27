@@ -101,6 +101,16 @@ module.exports = ({ file, home, env = process.env, picked, es, sw, art, reach, s
     return out;
   }
 
+  const namesOf = (d, app) => ({ ESPATH: app || path.dirname(d) }), homeOf = (sys, names, roms) => path.resolve(fill(sys.path, { ...names, ROMPATH: roms }));
+  /** Every console ES-DE knows, also those without a game, and where their games belong: [{ id, name, ext, root, n }] */
+  async function consoles() {
+    const s = known(), all = es() && s.dir && s.roms && await reach(s.dir) ? await systemsOf(s.dir, s.app) : new Map(), out = [];
+    for (const sys of all.values()) out.push({ id: sys.id, name: sys.name, ext: sys.ext, root: homeOf(sys, namesOf(s.dir, s.app), s.roms), n: s.games.filter((g) => g.sys === sys.id).length });
+    // Citron's games are where you told it to look, and that's where new ones belong
+    const own = sw() ? s.games.filter((g) => g.own).map((g) => path.dirname(s.more[g.id].file)) : [], most = own.sort((a, b) => own.filter((x) => x === b).length - own.filter((x) => x === a).length)[0];
+    if (most) { let x = out.find((c) => c.id === 'switch'); if (!x) out.push(x = { id: 'switch', name: 'Nintendo Switch', ext: new Set(['.nsp', '.xci', '.nsz', '.xcz', '.nro', '.nca']), n: own.length }); if (!s.systems.some((c) => c.id === 'switch' && c.root)) x.root = most; }
+    return out;
+  }
   async function scan(d) {
     const s = await read(path.join(d, 'settings', 'es_settings.xml')), set = (n) => { const m = s.match(new RegExp(`name="${n}" value="([^"]*)"`)); return m ? text(m[1]) : ''; };
     const app = await program(d), names = { ESPATH: app || path.dirname(d) }, portable = app && await is(path.join(app, 'portable.txt'));
@@ -109,7 +119,7 @@ module.exports = ({ file, home, env = process.env, picked, es, sw, art, reach, s
     if (!all.size || !(await reach(roms))) return out;
     const pics = await reach(media);
     for (const sys of all.values()) {
-      const root = path.resolve(fill(sys.path, { ...names, ROMPATH: roms }));
+      const root = homeOf(sys, names, roms);
       if (!(await reach(root)) || !(await isDir(root))) continue;
       const { by, runs } = await listOf(d, sys.id), files = await filesOf(root, sys, by);
       const art = files.length && pics ? await picsOf(media, sys.id) : new Map();
@@ -247,9 +257,10 @@ module.exports = ({ file, home, env = process.env, picked, es, sw, art, reach, s
     const sys = sysOf(id), rom = known().more[id].file;
     if (!(await reach(rom))) throw new Error("The drive this game is on isn't answering.");
     if (!fs.existsSync(rom)) { look(); throw new Error("This game's file isn't there any more."); }
-    const l = runsFor(id, want); let first = null;
+    // "Game.m3u\Game.m3u": ES-DE shows such a folder as one game, and starts the file in it
+    const l = runsFor(id, want), it = ext(rom) && await isDir(rom) && await is(path.join(rom, path.basename(rom))) ? path.join(rom, path.basename(rom)) : rom; let first = null;
     for (const r of l) {
-      const c = await command(r, rom, sys); if (c.missing) { first = first || c; continue; }
+      const c = await command(r, it, sys); if (c.missing) { first = first || c; continue; }
       if (want && r.label === want) { notes().emu[id] = want; notes.save(); }
       if (c.open) { const err = await shell.openPath(c.open); if (err) throw new Error(err); return { with: r.label }; }
       const child = spawn(c.exe, c.args, { cwd: (await isDir(c.cwd)) ? c.cwd : path.dirname(c.exe), detached: true, stdio: 'ignore', windowsHide: c.hide });
@@ -294,7 +305,7 @@ module.exports = ({ file, home, env = process.env, picked, es, sw, art, reach, s
   }
   return {
     playing: () => [...playing.keys()],
-    look, play, more, open, isEs, isSwitch: switches.kind, emus, uses, folder: () => (may() ? known().roms : ''),
+    look, play, more, open, consoles, isEs, isSwitch: switches.kind, emus, uses, folder: () => (may() ? known().roms : ''),
     flush: () => { for (const [id, p] of playing) tally(id, p); if (playing.size) notes.save(); },
     list: (since) => {
       const s = known(), games = s.games.filter(shown), on = es() || games.length > 0, play = { ...notes().play }, pics = {};

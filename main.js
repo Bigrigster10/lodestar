@@ -3727,6 +3727,13 @@ const jump = jumpBack({
 handle('jump-list', (d) => jump.take(d)); handle('jump-play', (key) => jump.play(String(key))); handle('jump-see', (key) => jump.see(key)); handle('jump-hide', () => jump.hide()); handle('jump-open', () => jump.open());
 handle('jump-key', (k) => jump.setKey(k));
 handle('roms', (since) => roms.list(since));
+// "Add ROMs" (see disk/addroms.js)
+const adding = require('./disk/addroms')({ consoles: () => roms.consoles(), reach: (p) => drives.ok(p), look: () => roms.look(), changed: () => tellWindow('addroms') });
+const romPaths = (l) => (Array.isArray(l) ? l : []).filter((p) => typeof p === 'string' && path.isAbsolute(p)).slice(0, 5000);
+handle('addroms', async () => ({ consoles: await adding.consoles(), state: adding.state() })); handle('addroms-state', () => adding.state());
+handle('addroms-pick', async (folder) => { const r = await dialog.showOpenDialog(win, { title: folder ? 'Choose a folder with games' : 'Choose games', properties: folder ? ['openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'] }); return r.canceled ? [] : r.filePaths; });
+handle('addroms-peek', (l) => adding.peek(romPaths(l))); handle('addroms-look', (l, id) => adding.look(romPaths(l), String(id)));
+handle('addroms-go', (o) => adding.go({ nr: o.nr, picks: (o.picks || []).map(Number), move: o.move === true })); handle('addroms-stop', () => { adding.stop(); return true; }); handle('addroms-undo', (nr) => adding.undo(nr));
 handle('roms-look', async () => { await roms.look(); return true; });
 handle('rom-more', (id) => roms.more(id));
 handle('rom-play', (id, how) => roms.play(id, how));

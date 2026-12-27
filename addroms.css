@@ -1,0 +1,51 @@
+/* "Add ROMs" (addroms.js) */
+.lkadd{display:flex;align-items:center;justify-content:space-between}
+.lkadd button{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:0;border-radius:var(--r3);background:none;color:var(--dim);font:inherit;cursor:pointer}
+.lkadd button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 9%,transparent)}
+.lkadd svg{width:12px;height:12px}
+.lmod .mbox.addroms{width:min(760px,94vw);display:flex;flex-direction:column;overflow:hidden}
+.artop{display:flex;align-items:center;justify-content:space-between}
+.arbody{display:flex;flex-direction:column;min-height:0}
+.arbody h3{margin:0 0 10px;font:600 16px var(--display)}
+.arsay{margin:12px 0 6px;color:var(--dim);font-size:13px}
+.arerr{margin:0 0 12px;padding:10px 12px;border-radius:var(--r3);background:color-mix(in srgb,#e5484d 18%,transparent)}
+.ardrop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:44px 20px;border:2px dashed var(--line2);border-radius:var(--r1);text-align:center}
+.ardrop b{font:600 18px var(--display)}
+.ardrop span{color:var(--dim)}
+.ardrop .row{display:flex;gap:10px;margin:14px 0 0}
+.ardone{margin-bottom:18px}
+.ardone .arrows{max-height:180px;overflow:auto}
+.arsteps{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:16px}
+.arsteps>div{display:flex;align-items:baseline;gap:8px;min-width:0}
+.arsteps small{color:var(--dim)}
+.arsteps b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.arlist{overflow:auto;min-height:0;max-height:48vh;padding-right:6px}
+.arcons,.arsteps,.arfoot,.arsay{flex:none}
+.arcons{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.arcon{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r3);background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--text);text-align:left;cursor:pointer}
+.arcon:hover{border-color:var(--gold2)}
+.arcon.like{border-color:var(--gold2);background:color-mix(in srgb,var(--gold2) 16%,transparent)}
+.arcon b{font-weight:600}
+.arcon small{color:var(--dim)}
+.mbox .arq{flex:none;width:100%;margin-top:14px;color:var(--text)}
+.arrows{margin:0;padding:0;list-style:none}
+.arrows label{display:flex;align-items:flex-start;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.arrows .ready label,.arrows .ask label{cursor:pointer}
+.mbox .arrows input{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:var(--gold2)}
+.arrows i{flex:none;width:16px}
+.arrows span{flex:1;min-width:0}
+.arrows b{display:block;font-weight:500;overflow-wrap:anywhere}
+.arrows small{color:var(--dim)}
+.arrows em{flex:none;color:var(--dim);font-style:normal;font-variant-numeric:tabular-nums}
+.arrows .no b,.arrows .there b{color:var(--dim)}
+.arfoot{display:flex;align-items:center;gap:14px;padding-top:16px}
+.arfoot small{flex:1;color:var(--dim);overflow-wrap:anywhere}
+.arfoot .pick:disabled{opacity:.5;cursor:default}
+.arwork{padding:20px 0;text-align:center}
+.arbar{height:8px;border-radius:4px;overflow:hidden;background:var(--line2)}
+.arbar i{display:block;height:100%;width:0;background:var(--gold2);transition:width .2s linear}
+.arnow{margin:12px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arwork .pick{margin-top:12px}
+.arbody button:focus-visible,.arbody input:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (max-width:640px){.arfoot{flex-wrap:wrap}.arfoot small{flex-basis:100%;order:-1}}
+@media (prefers-reduced-motion:reduce){.arbar i{transition:none}}

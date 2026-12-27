@@ -1555,6 +1555,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <link rel="stylesheet" href="big.css">
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="year.css">
+<link rel="stylesheet" href="addroms.css">
 <link rel="stylesheet" href="night.css">
 <link rel="stylesheet" href="connect.css">
 <link rel="stylesheet" href="badges.css">
@@ -1651,6 +1652,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="big.js"></script>
 <script src="store.js"></script>
 <script src="year.js"></script>
+<script src="addroms.js"></script>
 <script src="night.js"></script>
 <script src="connect.js"></script>
 <script src="badges.js"></script>
@@ -3992,7 +3994,7 @@ function renderSettings(section) {
           <div class="srow"><div><b>Games from the Epic launcher</b><small>Shows the games its list on this PC has, also without connecting Epic. Only their names are looked up online, for covers.</small></div>${sw('epicPc', P.epicPc !== false)}</div>
           <div class="srow"><div><b>Find installed games</b><small>Looks at the games you added to Steam, at what other launchers installed, and into folders full of games, and lists them in the Local tab. Only names and App IDs are looked up online, for covers and achievements.</small></div>${sw('foundGames', P.foundGames !== false)}</div>
           <div id="set-found"></div>
-          <div class="srow"><div><b>Emulated games from ES-DE</b><small id="s_romsay"></small></div><div class="row"><button class="pick alt inline" id="s_romdir">Choose folder</button>${sw('esde', P.esde !== false)}</div></div>
+          <div class="srow"><div><b>Emulated games from ES-DE</b><small id="s_romsay"></small></div><div class="row"><button class="pick alt inline" id="s_romadd">Add ROMs</button><button class="pick alt inline" id="s_romdir">Choose folder</button>${sw('esde', P.esde !== false)}</div></div>
           <div class="srow"><div><b>Switch games from Citron</b><small id="s_swsay"></small></div><div class="row"><button class="pick alt inline" id="s_swpick">Choose Citron</button>${sw('switchGames', P.switchGames !== false)}</div></div>
         </section>
         <section class="sgroup" id="set-saves"><h2>Save backups</h2><div id="set-saves-body"></div></section>
@@ -4046,6 +4048,7 @@ function renderSettings(section) {
   renderSetArt();
   renderSetFound(); renderSetOnce(); renderSetRoms(); renderSetSaves();
   $('s_swpick').onclick = async () => { try { if (await call(window.api.switchPick())) { await loadPrefs(); await loadRoms(); if (S.settings) renderMain(); } } catch (e) { toastMsg(e.message); } };
+  $('s_romadd').onclick = () => AddRoms.open();
   $('s_romdir').onclick = async () => { try { if (await call(window.api.romsPick())) { await loadPrefs(); await loadRoms(); if (S.settings) renderMain(); } } catch (e) { toastMsg(e.message); } };
   if (!S.found.state) readFound().then(renderSetFound);
   box.scrollTop = keepY;
@@ -4092,7 +4095,7 @@ function renderSetAdder() {
 function renderSetRoms() {
   const el = $('s_romsay'), r = S.roms, w = r.sw; if (!el) return;
   $('s_swsay').textContent = `Shows the games of Citron, the Switch emulator, in the Library, with the time you played them there, and starts them in it. It uses the game folders you chose in Citron. Eden, yuzu, Suyu and Sudachi work, too. ${S.prefs.switchGames === false ? '' : !w ? "None of them was found by itself. If you have one, choose its .exe." : w.n ? `${plural(w.n, 'game')}, from ${w.name}.` : `${w.name} was found, but no games in its folders.`}`;
-  el.textContent = `Shows the games in ES-DE's folder in the Library, with its pictures and videos, and starts them in the emulator it would use. Nothing in there is changed. ${S.prefs.esde === false ? '' : r.dir && r.games.some((g) => !g.own) ? `${plural(r.games.filter((g) => !g.own).length, 'game')} on ${plural(new Set(r.games.filter((g) => !g.own).map((g) => g.sys)).size, 'console')}, from ${r.dir}` : r.dir ? `ES-DE is in ${r.dir}, but no games were found.` : "ES-DE wasn't found by itself. If you have it, choose its folder."}`;
+  el.textContent = `Shows the games in ES-DE's folder in the Library, with its pictures and videos, and starts them in the emulator it would use. Nothing in there is changed, unless you use Add ROMs. ${S.prefs.esde === false ? '' : r.dir && r.games.some((g) => !g.own) ? `${plural(r.games.filter((g) => !g.own).length, 'game')} on ${plural(new Set(r.games.filter((g) => !g.own).map((g) => g.sys)).size, 'console')}, from ${r.dir}` : r.dir ? `ES-DE is in ${r.dir}, but no games were found.` : "ES-DE wasn't found by itself. If you have it, choose its folder."}`;
 }
 function renderSetOnce() {
   const el = $('set-once'), l = S.prefs.oneEach === false ? [] : S.prefs.splitGames || []; if (!el) return;
@@ -4378,7 +4381,7 @@ function renderLib() {
   const row = (cls) => (g) => `<div class="lrow ${cls}${lPc(g) ? '' : 'off'}" role="listitem" tabindex="0" data-k="${esc(g.key)}">${lIcon(g)}<span class="lnm">${esc(g.name)}</span>${lPlaying(g) ? '<em>Playing</em>' : ''}</div>`;
   const part = (id, title, list, cls, col) => { const shut = L.fold.has(id) !== !!col; return `<div class="lhead"><button class="lfold${shut ? ' shut' : ''}" data-fold="${esc(id)}" aria-expanded="${!shut}">${icon('chev-left')}<span>${esc(title)}</span> <small>(${list.length})</small></button>${col ? `<button class="lgo" data-col="${esc(id)}" title="Show this collection" aria-label="Show ${esc(title)}">${icon('chev-left')}</button>` : ''}</div>${shut ? '' : list.map(row(cls)).join('')}`; };   // collections start closed
   const cols = lCalm() ? lCols().map((c) => part(c.id, c.name, every.filter(lIn(c)).sort(lName), 'fav ', true)).join('') : '';
-  const consoles = lCalm() && S.roms.systems.length ? `<div class="lkind">Consoles</div>` + lSys().map((s) => { const id = 'sys:' + s.id; return part(id, sysName(s.id), L.fold.has(id) ? romGames().filter((g) => g.sys === s.id && !lHid(g)).sort(lName) : { length: s.n }, 'fav ', true); }).join('') : '';
+  const consoles = lCalm() && S.roms.systems.length ? `<div class="lkind lkadd">Consoles<button data-addroms title="Put game files in the right console's folder">${icon('plus')}Add ROMs</button></div>` + lSys().map((s) => { const id = 'sys:' + s.id; return part(id, sysName(s.id), L.fold.has(id) ? romGames().filter((g) => g.sys === s.id && !lHid(g)).sort(lName) : { length: s.n }, 'fav ', true); }).join('') : '';
   lDraw('lgames', (fav.length ? part('favs', 'Favorites', fav, 'fav ') : '') + cols + part('all', lShown(), names, '') + (all.length ? '' : `<div class="lnone">${lEvery().length ? 'No games match' : 'No games yet'}</div>`) + consoles + (lEvery().length ? `<button class="lnewcol" data-newcol>${icon('plus')} New collection</button>` : ''));
   const g = L.sel && lEvery().find((x) => x.key === L.sel || x.keys.includes(L.sel));
   if (L.sel && !g) L.sel = null;
@@ -4753,7 +4756,7 @@ function lSeek(text, games) {
 }
 function lFindAny() {
   if (document.querySelector('.lfind')) return;
-  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Game night', () => Night.open()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
+  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Add ROMs', () => AddRoms.open()], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Game night', () => Night.open()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
   const games = lAll();
   const m = lModal('lfind', 'Quick search', `<input type="search" role="combobox" aria-expanded="true" aria-controls="lfound" placeholder="Find a game, or go somewhere" aria-label="Find a game, or go somewhere"><div id="lfound" role="listbox" aria-label="Results"></div><p class="lkeys"><kbd>Enter</kbd> opens it, <kbd>Ctrl Enter</kbd> plays it</p>`), i = m.querySelector('input'), box = m.querySelector('#lfound');
   let hits = [], at = 0;
@@ -4971,6 +4974,7 @@ window.api.onChanged(async ({ source, data }) => {   // the background tracker s
     return;
   }
   if (source === 'update') { setUpd(data); return; }
+  if (source === 'addroms') { AddRoms.news(); return; }
   if (source === 'roms') { await loadRoms(); return; }
   if (source === 'space') { Space.news(data); return; }
   if (source === 'saves') { clearTimeout(S.svT); S.svT = setTimeout(() => { L.saves.clear(); if (svOpen) svOpen(); if (V.cur === 'settings') renderSetSaves(); else if (V.cur === 'lib' && L.sel) renderLib(); }, 250); return; }

@@ -25,7 +25,7 @@ function run(name, file, args = [], cwd = path.dirname(file)) {
 }
 
 if (!only || only === 'app') {
-  for (const t of ['t_scan', 't_update', 't_lookups', 't_steamart', 't_facts', 't_roms', 't_citron', 't_series', 't_dos', 't_azimuth', 't_saves', 't_keeper', 't_shops', 't_shopapp', 't_jump', 't_years', 't_party', 't_feat', 't_dig', 't_report', 't_plat', 't_emu', 't_art', 't_big', 't_look', 't_open', 't_play', 't_fresh', 't_hiccup', 't_place', 't_words', 't_shots', 't_drives', 't_family', 't_all', 't_lists', 't_games', 't_homes', 't_finder', 't_finder2', 't_found', 't_found2', 't_found3', 't_small', 't_none', 't_quiet', 't_whose', 't_many', 't_build']) run('app/' + t, path.join(__dirname, 'app', t + '.js'));
+  for (const t of ['t_scan', 't_update', 't_lookups', 't_steamart', 't_facts', 't_roms', 't_citron', 't_series', 't_dos', 't_azimuth', 't_addroms', 't_saves', 't_keeper', 't_shops', 't_shopapp', 't_jump', 't_years', 't_party', 't_feat', 't_dig', 't_report', 't_plat', 't_emu', 't_art', 't_big', 't_look', 't_open', 't_play', 't_fresh', 't_hiccup', 't_place', 't_words', 't_shots', 't_drives', 't_family', 't_all', 't_lists', 't_games', 't_homes', 't_finder', 't_finder2', 't_found', 't_found2', 't_found3', 't_small', 't_none', 't_quiet', 't_whose', 't_many', 't_build']) run('app/' + t, path.join(__dirname, 'app', t + '.js'));
 }
 if (!only || only === 'adder') {
   // The Steam games adder: building blocks, the whole flow against a pretend Steam, and the path through main.js.
@@ -63,7 +63,7 @@ if (!only || only === 'ui') {
     fs.writeFileSync(path.join(site, 'index.html'), html.slice(0, i) + '<script src="mock2.js"></script>\n' + html.slice(i));
     fs.writeFileSync(path.join(site, 'index3.html'), html.slice(0, i) + '<script src="mock2.js"></script>\n<script src="mock3.js"></script>\n' + html.slice(i));
     for (const f of ['mock2.js', 'mock3.js']) fs.copyFileSync(path.join(__dirname, 'ui', f), path.join(site, f));
-    for (const f of ['icon.png', 'overlay.html', 'jump.html', 'adder.js', 'adder.css', 'big.js', 'big.css', 'store.js', 'store.css', 'year.js', 'year.css', 'night.js', 'night.css', 'connect.js', 'connect.css', 'badges.js', 'badges.css', 'plan.js', 'album.js', 'space.js', 'extras.css', 'galaxy.js']) fs.copyFileSync(path.join(ROOT, f), path.join(site, f));
+    for (const f of ['icon.png', 'overlay.html', 'jump.html', 'adder.js', 'adder.css', 'big.js', 'big.css', 'store.js', 'store.css', 'year.js', 'year.css', 'addroms.js', 'addroms.css', 'night.js', 'night.css', 'connect.js', 'connect.css', 'badges.js', 'badges.css', 'plan.js', 'album.js', 'space.js', 'extras.css', 'galaxy.js']) fs.copyFileSync(path.join(ROOT, f), path.join(site, f));
     fs.cpSync(path.join(ROOT, 'fonts'), path.join(site, 'fonts'), { recursive: true });
     for (const f of fs.readdirSync(path.join(__dirname, 'ui', 'site-assets'))) fs.copyFileSync(path.join(__dirname, 'ui', 'site-assets', f), path.join(site, f));
     for (const t of ['func2', 't7', 't8', 't9', 't10', 't11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21', 't22', 't23', 't24', 't25', 't26', 't27', 't28', 't29', 't30', 't31', 't32', 't33', 't34', 't35', 't36', 't37', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45']) run('ui/' + t, path.join(__dirname, 'ui', t + '.js'), [], out);
