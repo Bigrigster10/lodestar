@@ -1,6 +1,6 @@
 // "Playing now" and playtime for local games. Asking Windows which programs are running costs real processor time, and
 // it happens while you play: so it's only asked when there is a game to look for, and never at a game's expense.
-Object.assign(process.env, { AM_PLAY_MS: '60', AM_LOCAL_MS: '80', AM_FAST_MS: '999999', AM_ONLINE_MS: '999999', AM_EMU_MS: '999999', AM_EMU_FAST_MS: '999999', AM_SYNC_DELAY: '999999999' });
+Object.assign(process.env, { AM_PLAY_MS: process.env.AM_PLAY_MS || '60', AM_LEFT_MS: '300', AM_WATCH_MS: '50', AM_LOCAL_MS: '80', AM_FAST_MS: '999999', AM_ONLINE_MS: '999999', AM_EMU_MS: '999999', AM_EMU_FAST_MS: '999999', AM_SYNC_DELAY: '999999999' });
 const Module = require('module'), fs = require('fs'), os = require('os'), path = require('path'), EE = require('events');
 const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +27,10 @@ let running = [], asked = [], quiet = [], limit = 400;
 const told = [];   // how many programs each answer described
 const where = {}, looked = [];   // where the running programs are (a list: one after the other), and who was asked about
 const pids = new Map(), pidOf = (n) => { if (!pids.has(n)) pids.set(n, 1000 + pids.size); return pids.get(n); };
-const places = (line) => { const l = [...line.matchAll(/\b\d{4}\b/g)].map((m) => Number(m[0])); looked.push(l); return [...pids].filter(([n, id]) => l.includes(id) && where[n] !== 'gone').map(([n, id]) => id + '|' + (where[n] || '')).concat('end').join('\r\n'); };
+const windows = {}, lookedWin = [], alive = (id) => [...pids].some(([n, x]) => x === id && running.includes(n));
+const kill = process.kill; process.kill = (id, sig) => { if (sig !== 0 || ![...pids.values()].includes(id)) return kill.call(process, id, sig); if (!alive(id)) throw Object.assign(new Error('gone'), { code: 'ESRCH' }); return true; };
+const places = (line) => {
+  if (/MainWindowHandle/.test(line)) { const l = [...line.matchAll(/\b1\d{3}\b/g)].map((m) => Number(m[0])); lookedWin.push(l); return [...pids].filter(([n, id]) => l.includes(id) && windows[n]).map(([, id]) => id + '|w').concat('end').join('\r\n'); } const l = [...line.matchAll(/\b\d{4}\b/g)].map((m) => Number(m[0])); looked.push(l); return [...pids].filter(([n, id]) => l.includes(id) && where[n] !== 'gone').map(([n, id]) => id + '|' + (where[n] || '')).concat('end').join('\r\n'); };
 const tasklist = (line) => {
   const out = [...line.matchAll(/\/fi "?imagename ne (.*?)"?(?= \/fi |"?$)/g)].map((m) => m[1].toLowerCase());
   if (out.length > limit || out.some((n) => n.includes("'"))) return null;
@@ -53,13 +56,20 @@ const playing = async () => (await call('library')).playing.map((r) => path.base
 const until = async (f) => { for (let i = 0; i < 60; i++) { if (await f()) return true; await sleep(50); } return false; };
 
 (async () => {
-  await sleep(400);
+  if (!process.env.ONLY_QUIT) await sleep(400);
   ok(asked.length === 0, 'no games folder yet: never asks which programs are running');
 
   const lib = path.join(tmp, 'lib'), more = path.join(tmp, 'more');
   game(lib, 'Rogue', 'RogueGame.exe', '500');
   running = ['System', 'RogueGame.exe'];
   await call('set-dirs', [lib]);
+  if (process.env.ONLY_QUIT) {   // t_quit.js: the list of programs is asked for only once here, a few seconds after the start
+    where['RogueGame.exe'] = path.join(lib, 'Rogue', 'RogueGame.exe');
+    for (let i = 0; i < 100 && !(await playing()).length; i++) await sleep(50);
+    ok((await playing()).includes('Rogue'), 'a running game shows as playing now'); const n = asked.length; await sleep(400); ok(asked.length === n, 'while it runs, the list of programs is left alone');
+    sent.length = 0; running = ['System']; const t = Date.now(); await until(async () => !(await playing()).length);
+    ok(Date.now() - t < 1000 && asked.length === n + 1 && sent.some((s) => s[1].source === 'playing'), `a closed game is noticed without waiting for the next look (${Date.now() - t} ms)`); process.exit();
+  }
   ok(await until(async () => (await playing()).includes('Rogue')), 'a running game shows as playing now');
   if (process.platform === 'win32') {
     ok(asked.every((l) => l.startsWith('tasklist /fo csv /nh')), 'plain names are asked the quickest way');
@@ -105,6 +115,19 @@ const until = async (f) => { for (let i = 0; i < 60; i++) { if (await f()) retur
   } else {
     game(more, 'Other', 'OtherGame.exe', '600'); running = ['OtherGame.exe'];
     await call('set-dirs', [lib, more]); await until(async () => (await playing()).join() === 'Other');
+  }
+  if (process.platform === 'win32') {
+    // what a game leaves running
+    fs.writeFileSync(path.join(lib, 'Rogue', 'RogueService.exe'), 'x'); await call('set-dirs', []); await sleep(200); await call('set-dirs', [lib, more]);
+    const at = path.join(lib, 'Rogue') + '\\'; where['RogueGame.exe'] = at + 'RogueGame.exe'; where['RogueService.exe'] = at + 'RogueService.exe'; windows['RogueGame.exe'] = true;
+    pids.delete('RogueGame.exe'); running = ['System', 'RogueGame.exe', 'RogueService.exe']; ok(await until(async () => (await playing()).includes('Rogue')), 'a game with a second program'); await sleep(500);
+    ok(!lookedWin.length, 'nobody asks about windows while it runs');
+    running = ['System', 'RogueService.exe']; ok(await until(async () => !(await playing()).length), 'a program without a window that stays behind is not the game'); await sleep(300);
+    ok(!(await playing()).length && lookedWin.length === 1, `and that is looked up once (${lookedWin.length})`);
+    pids.delete('RogueGame.exe'); pids.set('RogueGame.exe', 1900); running = ['System', 'RogueService.exe', 'RogueGame.exe']; ok(await until(async () => (await playing()).includes('Rogue')), 'started again, it counts again'); await sleep(400);
+    windows['RogueService.exe'] = true; pids.delete('RogueService.exe'); pids.set('RogueService.exe', 1901); await sleep(400); running = ['System', 'RogueService.exe']; await sleep(500);
+    ok((await playing()).includes('Rogue'), 'a launcher that hands over to the game, which has a window, still counts');
+    running = ['System', 'Pokémon Café™.exe']; await until(async () => (await playing()).join() === 'Pokémon Café');
   }
   sent.length = 0;
   await call('set-dirs', [lib]);

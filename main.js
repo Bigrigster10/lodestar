@@ -2798,7 +2798,7 @@ function listSync() {
 }
 handle('list-sync', async () => { await listSync(); return true; });
 
-/* ---------- Playtime + "playing now" for local games (checks running programs every 15 s) ---------- */
+/* ---------- Playtime + "playing now" for local games (checks running programs every 15 s, and every 2 s whether the ones it saw are still there) ---------- */
 const playing = new Map();   // game folder -> last time we saw it running
 const exeCache = new Map();
 let lastPtSave = 0, emuRunning = false;
@@ -2889,7 +2889,34 @@ function localExes() {
   return exes;
 }
 const { isAzimuth, argsFor, playing: azPlaying } = require('./disk/azimuth');
-async function trackPlaying() {
+// The programs a game was seen running, to notice at once when it's closed: asking after one process number costs next to nothing.
+const seenRunning = new Map(), since = new Map(), leftover = new Set(), suspect = new Set();   // folder -> process numbers; number -> first seen; helpers the game left behind; folders to look at again
+const alive = (id) => { try { process.kill(id, 0); return true; } catch (e) { return e.code !== 'ESRCH'; } };
+function watchPlaying() {
+  for (const [root, ids] of seenRunning) for (const id of ids) if (!alive(id)) { ids.delete(id); suspect.add(root); }
+  if (suspect.size && !tracking) trackPlaying();
+}
+/** Which of these programs have a window? null when Windows doesn't say. */
+function withWindow(ids) {
+  const ps = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const script = `Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | ForEach-Object { "$($_.Id)|w" }; 'end'`;
+  return new Promise((res) => {
+    const child = execFile(ps, ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 10000 }, (err, out) => { const l = String(out || '').split(/\r?\n/); res(l.includes('end') ? new Set(l.filter((x) => /^\d+\|w$/.test(x)).map((x) => parseInt(x, 10))) : null); });
+    try { os.setPriority(child.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
+  });
+}
+/** The game closed one of its programs. What's left counts only if it has a window: crash reporters and services often stay for
+    minutes. One that just started may still open its window, so it gets half a minute. */
+async function dropLeftovers(root, ids) {
+  if (!ids.length) { suspect.delete(root); return ids; }
+  if (ids.some((id) => Date.now() - since.get(id) < (Number(process.env.AM_LEFT_MS) || 30000))) return ids;
+  suspect.delete(root); const w = await withWindow(ids);
+  if (!w || ids.some((id) => w.has(id))) return ids;
+  ids.forEach((id) => leftover.add(id)); return [];
+}
+let tracking = null;
+const trackPlaying = () => tracking = tracking || trackNow().finally(() => { tracking = null; });
+async function trackNow() {
   const exes = localExes(), az = [...foundShown().values()].filter((f) => isAzimuth(f.exe) && !settings.exes[f.root]).map((f) => ({ root: f.root, dir: foundInfo(f).where, exe: f.exe, name: f.name }));
   const names = [...exes.values()].flat(); if (az.length) names.push('azimuth.exe');
   const procs = names.length || emuRoots().length ? await runningProcs(names) : new Set();   // nothing to look for: don't even ask
@@ -2898,7 +2925,8 @@ async function trackPlaying() {
   const idsOf = (list) => list.flatMap((n) => procs.get(n) || []);
   if (process.platform === 'win32') {
     const live = new Set(names.flatMap((n) => procs.get(n) || []));
-    for (const id of placeOf.keys()) if (!live.has(id)) placeOf.delete(id);
+    for (const m of [placeOf, since, leftover]) for (const id of m.keys()) if (!live.has(id)) m.delete(id);
+    for (const id of live) if (!since.has(id)) since.set(id, Date.now());
     const ask = [...exes].flatMap(([root, list]) => { const ids = idsOf(list); return ids.some((id) => placeOf.has(id) && isOf(root, placeOf.get(id))) ? [] : ids.filter((id) => id && !placeOf.has(id)); });
     if (ask.length) await askPlaces([...new Set(ask)].slice(0, 200));
   }
@@ -2906,7 +2934,12 @@ async function trackPlaying() {
   const now = Date.now();
   let changed = false;
   for (const [root, list] of exes) {
-    if (root !== inAz && !inBox.has(root) && !idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
+    let ids = idsOf(list).filter((id) => !leftover.has(id) && isOf(root, placeOf.get(id) || ''));
+    if ([...(seenRunning.get(root) || [])].some((id) => root !== inAz && !ids.includes(id))) suspect.add(root);   // seen here before the quick check did
+    if (process.platform === 'win32' && playing.has(root) && suspect.has(root)) ids = await dropLeftovers(root, ids);
+    if (root !== inAz && !inBox.has(root) && !ids.length) continue;
+    // One that Windows lists but that isn't there when asked after is left to the slow check
+    if (process.platform === 'win32') seenRunning.set(root, new Set((root === inAz ? procs.get('azimuth.exe') || [] : ids).filter((id) => id && alive(id))));
     const p = settings.playtime[root] || (settings.playtime[root] = { secs: 0, last: 0 });
     const prev = playing.get(root);
     if (prev) p.secs += Math.min(120, (now - prev) / 1000); else changed = true;
@@ -2914,7 +2947,7 @@ async function trackPlaying() {
     playing.set(root, now);
   }
   for (const [root, at] of playing) if (at !== now) {   // closed, or its folder was taken out of Lodestar
-    playing.delete(root); changed = true; keeper.played('local:' + root);
+    playing.delete(root); seenRunning.delete(root); suspect.delete(root); changed = true; keeper.played('local:' + root);
     if (unfound.has(root)) buildSaveIndex();   // its first progress may have been saved on the way out
   }
   if (changed || (playing.size && now - lastPtSave > 300000)) { lastPtSave = now; saveSettings(); }
@@ -3893,6 +3926,7 @@ if (!app.requestSingleInstanceLock()) {
     if (foundOn()) onPc.start();
     setInterval(() => trackOnline(), Number(process.env.AM_ONLINE_MS) || 120000);
     setInterval(() => trackPlaying(), Number(process.env.AM_PLAY_MS) || 15000);
+    setInterval(watchPlaying, Number(process.env.AM_WATCH_MS) || 2000);
     setInterval(() => trackEmu(), Number(process.env.AM_EMU_MS) || 15000);
     setInterval(() => { if (emuRunning) trackEmu(); }, Number(process.env.AM_EMU_FAST_MS) || 5000);   // an emulator is open: check often
     setInterval(() => { if (playing.size) trackLocal([...playing.keys()]); }, Number(process.env.AM_FAST_MS) || 3000);   // quick unlock popups mid-game
