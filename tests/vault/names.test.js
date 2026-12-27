@@ -16,6 +16,9 @@ test('games that came out for the PC say so, and Steam numbers belong to one gam
   assert.ok(of('cod/mw3').steam.includes(42680)); assert.ok(!(of('thps/hd').steam || []).includes(215710));
   const seen = new Map(); for (const s of SERIES) for (const g of s.games) { for (const p of g.platforms) assert.ok(PLATFORMS[p], p); if (g.fan) assert.ok(Array.isArray(g.fan) && !(g.steam || []).length || g.platforms.includes('pc'), g.id); for (const id of g.steam || []) seen.set(id, [...(seen.get(id) || []), s.id + '/' + g.id]); }
   assert.ok(of('gta/gta6').fan && of('halo/h5').fan);
+  for (const id of ['fh/fh2', 'fh/fh2ff', 'fm/fm5', 'fm/fm6']) assert.deepEqual(of(id).fan, ['Azimuth']);
+  const { identifyTitle } = require('../../vault/src/scanner'); assert.ok(!identifyTitle('Azimuth', 'pc'));   // it runs several games, so its name is none of them
+  for (const [name, id] of [['Forza Horizon 2 Presents Fast & Furious', 'fh/fh2ff'], ['Forza Horizon 2', 'fh/fh2'], ['Forza Motorsport 5', 'fm/fm5'], ['Forza Motorsport 6', 'fm/fm6']]) assert.equal(identifyTitle(name, 'pc'), id);
 });
 test('what the folder says counts more than a vague shortcut', () => {
   const H = require('../../vault/have.js')(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-names-')), 'h.json'));

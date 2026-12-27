@@ -2370,7 +2370,7 @@ function renderScanBar() {
 const folderOf = (p) => { const d = p.replace(/[\\/]+[^\\/]*$/, ''); return /^[a-z]:$/i.test(d) ? d + '\\' : d; };
 const placeOf = (root) => { const g = S.found.games.find((x) => x.root === root); return (g && g.found.where) || root; };
 const awayOf = (g) => { const x = ((S.found.state || {}).away || []).find((a) => g.root.toLowerCase().startsWith(a.drive.toLowerCase())); return x ? awaySays(x) : "Its drive isn't there right now"; };
-const howSays = ({ how, on }) => (how === 'steam' ? `You added it to Steam.${on ? ` It comes from ${theOn(on)}.` : ''}` : how === 'folder' ? `Found in a folder full of games.${on ? ` It comes from ${theOn(on)}.` : ''}` : on === 'store' ? 'Installed from the Microsoft Store.' : `Installed with ${theOn(on || how)}.`);
+const howSays = ({ how, on }) => (how === 'steam' ? `You added it to Steam.${on ? ` It comes from ${theOn(on)}.` : ''}` : how === 'folder' ? `Found in a folder full of games.${on ? ` It comes from ${theOn(on)}.` : ''}` : how === 'azimuth' ? 'You added it to Azimuth, which runs this Xbox One game on your PC.' : on === 'store' ? 'Installed from the Microsoft Store.' : `Installed with ${theOn(on || how)}.`);
 // The entry that has a found game's achievements: Steam's when that one has some, else the one of the launcher it comes from.
 function thereOf(g) {
   const st = g.appId && libEntry('steam:' + g.appId), t = twins().here.get('local:' + g.root);

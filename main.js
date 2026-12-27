@@ -2879,7 +2879,7 @@ function isOf(root, file) {
   return dirs.some((d) => file.startsWith(d + '\\') || (path.basename(d) && file.includes('\\' + path.basename(d) + '\\')));
 }
 // Programs that run many a game, or are called like those of many. None of them says which game it is.
-const ANY_EXE = /^(launcher|start|game|play|setup|launch|main|app|client|nw|electron|pythonw?|javaw?|dosbox.*|scummvm|love|godot|gamelaunchhelper)\.exe$/;
+const ANY_EXE = /^(azimuth|launcher|start|game|play|setup|launch|main|app|client|nw|electron|pythonw?|javaw?|dosbox.*|scummvm|love|godot|gamelaunchhelper)\.exe$/;
 /** The programs of the games in your folders and of the found ones: folder -> names. */
 function localExes() {
   const exes = new Map(lastLocal.map((g) => [g.root, [...gameExes(g.root)]])), count = new Map();
@@ -2888,8 +2888,10 @@ function localExes() {
   for (const [root, list] of ones) exes.set(root, list.filter((n) => count.get(n) === 1));
   return exes;
 }
+const { isAzimuth, argsFor, playing: azPlaying } = require('./disk/azimuth');
 async function trackPlaying() {
-  const exes = localExes(), names = [...exes.values()].flat();
+  const exes = localExes(), az = [...foundShown().values()].filter((f) => isAzimuth(f.exe) && !settings.exes[f.root]).map((f) => ({ root: f.root, dir: foundInfo(f).where, exe: f.exe, name: f.name }));
+  const names = [...exes.values()].flat(); if (az.length) names.push('azimuth.exe');
   const procs = names.length || emuRoots().length ? await runningProcs(names) : new Set();   // nothing to look for: don't even ask
   if (!procs) return;
   emuRunning = [...procs.keys()].some((n) => EMU_EXE.test(n));
@@ -2900,10 +2902,11 @@ async function trackPlaying() {
     const ask = [...exes].flatMap(([root, list]) => { const ids = idsOf(list); return ids.some((id) => placeOf.has(id) && isOf(root, placeOf.get(id))) ? [] : ids.filter((id) => id && !placeOf.has(id)); });
     if (ask.length) await askPlaces([...new Set(ask)].slice(0, 200));
   }
+  const inAz = az.length && procs.has('azimuth.exe') ? await azPlaying(az).catch(() => '') : '';   // one program for all of its games
   const now = Date.now();
   let changed = false;
   for (const [root, list] of exes) {
-    if (!inBox.has(root) && !idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
+    if (root !== inAz && !inBox.has(root) && !idsOf(list).some((id) => isOf(root, placeOf.get(id) || ''))) continue;
     const p = settings.playtime[root] || (settings.playtime[root] = { secs: 0, last: 0 });
     const prev = playing.get(root);
     if (prev) p.secs += Math.min(120, (now - prev) / 1000); else changed = true;
@@ -3695,7 +3698,7 @@ async function playGame(spec, repick) {
   if (f && f.store) { await run(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), `shell:AppsFolder\\${f.store}`); return true; }
   // Epic's games don't start by themselves when an update is due. Through its launcher they get that first.
   if (f && f.run) { try { await shell.openExternal(`com.epicgames.launcher://apps/${f.run.split(':').map(encodeURIComponent).join('%3A')}?action=launch&silent=true`); return 'epic'; } catch { /* there's no launcher: maybe it starts all the same */ } }
-  if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await begin(root, f.exe, f.args, f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }
+  if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await begin(root, f.exe, f.args || (isAzimuth(f.exe) ? await argsFor(f.exe, f.name) : ''), f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }
   if (!exe && !repick) exe = bestExe(root);
   if (!exe) {
     const r = await dialog.showOpenDialog(win, { title: 'Choose the file that starts the game', defaultPath: root, properties: ['openFile'], filters: [{ name: 'Programs', extensions: ['exe', 'bat', 'cmd', 'com'] }] });

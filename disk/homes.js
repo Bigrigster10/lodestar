@@ -74,6 +74,7 @@ function whyNot(c) {
   if (/\\steamapps\\(?:common|sourcemods|music)\\/.test(exe)) return 'steam';
   if (/^[a-z]:\\windows\\/.test(exe)) return 'windows';
   if (!/\.(?:exe|bat|cmd|com)$/.test(name)) return 'file';
+  if (name === 'azimuth.exe' && norm(c.name) === 'azimuth') return 'emulator';   // its games are listed one by one
   return TOOLS.test(name) || /\\rockstar games\\launcher\\/.test(exe) ? 'tool' : EMULATORS.test(name) ? 'emulator' : '';
 }
 

@@ -33,9 +33,9 @@ function seriesFor(name) {
 const looksLikeGame = (name) => seriesFor(name).length > 0;
 
 // Every (series, game) reading of a name on a platform. Returns game keys like "mk/mk2".
-// Unofficial PC versions have names of their own: { 'spirited drive': 'nfs/tnfs' }
+// Unofficial PC versions have names of their own: { 'spirited drive': 'nfs/tnfs' }. Azimuth runs several games, so its name says nothing
 const bare = (s) => normalize(s).replace(/ (v|x|win|windows|setup|port|pc|native)(?= )/g, ' ').replace(/[^a-z]+/g, '');
-const FAN = new Map(SERIES.flatMap((s) => s.games.flatMap((g) => (g.fan || []).map((n) => [bare(n), `${s.id}/${g.id}`]))));
+const FAN = new Map(SERIES.flatMap((s) => s.games.flatMap((g) => (g.fan || []).filter((n) => n !== 'Azimuth').map((n) => [bare(n), `${s.id}/${g.id}`]))));
 /** The game this can only mean, or null when it's a guess: the last rule of a series takes what is left. */
 function identifySure(name, platform) {
   for (const s of seriesFor(name)) {

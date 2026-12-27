@@ -12,7 +12,7 @@ Four tools in one window, with a home menu to pick between them:
   Games have the cover, banner, logo and icon Steam gives them, also when you have them from another store. To use
   another picture, open the game and choose **Change artwork**. Games in gray on the left aren't installed. Escape goes back.
 - **Series:** 18 big game series. It knows everything your Library knows: installed games from anywhere, games you have
-  but didn't install, and when you played them. Old DOS games start through DOSBox, if it's on your PC. Only for other ROMs and discs you add their folder in Setup and scan.
+  but didn't install, and when you played them. Old DOS games start through DOSBox, if it's on your PC. The Xbox One games you added to Azimuth (Forza Horizon 2 and 3, Fast & Furious, Forza Motorsport 5 and 6) are found, too, and Play goes straight into each. Only for other ROMs and discs you add their folder in Setup and scan.
 
 ## Run it
 - **Setup file:** double-click `Lodestar-Setup-<version>.exe`. It shows the privacy policy and a tick box for looking things up online, then installs. It needs no administrator. Uninstall it from Windows' installed apps; your data stays in `%APPDATA%\Lodestar`.

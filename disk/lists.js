@@ -1,7 +1,7 @@
 'use strict';
 /*
   What this PC says is installed: the games you added to Steam yourself, and the lists that GOG, Ubisoft Connect, the EA app,
-  Epic, the Xbox app, Amazon Games, Riot and Battle.net keep. These lists are often out of date (a game that was deleted by
+  Epic, the Xbox app, Amazon Games, Riot, Battle.net and Azimuth keep. These lists are often out of date (a game that was deleted by
   hand stays in them), so what they say is only where to look. disk/found.js checks what is really there.
 
   Everything here only reads. LODESTAR_PC_LISTS=<file> makes it a pretend PC (tests), and with a pretend Steam alone
@@ -11,6 +11,7 @@ const { execFile } = require('child_process');
 const fs = require('fs/promises');
 const path = require('path').win32;
 const drives = require('./drives');
+const { azimuth } = require('./azimuth');
 const steam = require('../adder/steam');
 
 const pretend = async () => {
@@ -245,7 +246,7 @@ async function pcGames() {
   const quietly = (p, none) => p.catch(() => none);
   const [mine, list, ...rest] = await Promise.all([quietly(shortcuts(storeFolders(pc)), { games: [], files: [] }), quietly(listed(pc), { games: [], ubisoft: new Map() }),
     quietly(gog(pc), []), quietly(ea(pc), []), quietly(epic(pc), []), quietly(xbox(pc), [])]);
-  return { games: [...mine.games, ...rest.flat(), ...await quietly(ubisoft(pc, list.ubisoft), []), ...list.games], files: [...mine.files, ...(!(pc && pc.none) && await fs.access(epicJournal()).then(() => true, () => false) ? [epicJournal()] : [])], roots: await quietly(localDrives(pc), []) };
+  return { games: [...mine.games, ...rest.flat(), ...await quietly(ubisoft(pc, list.ubisoft), []), ...list.games, ...await quietly(azimuth(mine.games, process.env.USERPROFILE), [])], files: [...mine.files, ...(!(pc && pc.none) && await fs.access(epicJournal()).then(() => true, () => false) ? [epicJournal()] : [])], roots: await quietly(localDrives(pc), []) };
 }
 
 module.exports = { pcGames };
