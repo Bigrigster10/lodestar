@@ -1535,6 +1535,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 </style>
 <link rel="stylesheet" href="big.css">
 <link rel="stylesheet" href="store.css">
+<link rel="stylesheet" href="year.css">
 </head>
 <body>
 <canvas id="sky-static" aria-hidden="true"></canvas>
@@ -1624,6 +1625,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="adder.js"></script>
 <script src="big.js"></script>
 <script src="store.js"></script>
+<script src="year.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2089,7 +2091,7 @@ async function loadLibrary() {
       const rest = ({ games, rev, steamSyncAt, ...r }) => JSON.stringify(r);
       if (n.games === S.lib.games && rest(n) === rest(S.lib)) { Object.assign(S.lib, { rev: n.rev, steamSyncAt: n.steamSyncAt }); return false; }
     }
-    S.lib = n; setAway(S.lib.away); feedSeries(); jumpSoon();
+    S.lib = n; setAway(S.lib.away); feedSeries(); jumpSoon(); if (V.cur === 'hub') renderHubFoot();
     if (V.cur === 'lib') renderLib();
     if (window.Big) Big.changed(); if (window.Shop) Shop.changed();
     return true;
@@ -3620,7 +3622,7 @@ const cssHex = (() => {
 function syncChrome() {
   if (!window.api || !window.api.setChrome) return;
   const cs = getComputedStyle(document.documentElement);
-  const symbol = cssHex(cs.getPropertyValue('--text').trim(), '#eef1ff'), bg = cssHex(cs.getPropertyValue('--ink').trim(), '#060a1f');
+  const symbol = window.Year && Year.on ? '#ffffff' : cssHex(cs.getPropertyValue('--text').trim(), '#eef1ff'), bg = cssHex(cs.getPropertyValue('--ink').trim(), '#060a1f');
   if (symbol + bg === V.chromeKey) return;
   V.chromeKey = symbol + bg;
   Promise.resolve(window.api.setChrome({ symbol, bg })).catch(() => {});
@@ -3718,19 +3720,21 @@ function renderHub() {
   renderHubAdder();
   renderHubAch();
   renderHubLib();
+  renderHubFoot();
 }
 // The line under the doors: the keys, or, when the sky only stands still because Windows has animations off, the choice.
 function renderHubFoot() {
   const foot = $('hub-foot');
   if (!foot) return;
   const ask = S.prefs.motion === 'system' && sysRM.matches && document.documentElement.dataset.theme === 'galaxy';
-  if (foot.dataset.ask === String(ask)) return;
+  const year = !ask && Year.season() && Year.enough(), now = `${ask}${year}`;
+  if (foot.dataset.ask === now) return;
   const focused = foot.contains(document.activeElement);
-  foot.dataset.ask = ask;
+  foot.dataset.ask = now;
   foot.innerHTML = ask ? `<span>Windows has animations turned off, so the stars stand still.</span><button type="button" id="hub-wake">Turn on shooting stars</button><button type="button" id="hub-calm">Keep them still</button>`
-    : `<span>Press 1 to 5 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button><button type="button" id="hub-big">Big picture mode</button>`;
+    : `${year ? `<button type="button" id="hub-year">Your ${Year.usual()} in games is ready</button>` : ''}<span>Press 1 to 5 to open one. Ctrl+0 brings you back here.</span><button type="button" id="hub-start">Choose what opens first</button><button type="button" id="hub-big">Big picture mode</button>`;
   if (ask) { $('hub-wake').onclick = () => setPref({ motion: 'full' }); $('hub-calm').onclick = () => setPref({ motion: 'reduced' }); }
-  else { $('hub-start').onclick = () => go('settings', { section: 'set-start' }); $('hub-big').onclick = () => Big.open(); }
+  else { $('hub-start').onclick = () => go('settings', { section: 'set-start' }); $('hub-big').onclick = () => Big.open(); if (year) $('hub-year').onclick = () => Year.open(); }
   if (focused) foot.querySelector('button').focus();
 }
 // A folder or a game's .exe dropped on the Add to Steam door goes straight to the adder.
@@ -4369,6 +4373,7 @@ function lHome(every, all, fav) {
     const t = lTaste(), spots = lSpots(t, every), recent = every.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 16);
     if (spots.length) list.push(['spot', lSpotHtml(spots)]);
     list.push(['acts', `<div class="lacts2"><button class="lact main" data-f="spin">${icon('dice')}<span>What should I play?</span></button><button class="lact" data-f="filters">${icon('filter')}<span>Filters</span></button><button class="lact" data-f="stats">${icon('chart')}<span>Your stats</span></button><button class="lact" data-f="find">${icon('search')}<span>Quick search</span><kbd>Ctrl K</kbd></button></div>`]);
+    if (Year.season() && Year.enough()) list.push(['year', `<button class="lyear"><span><b>Your ${Year.usual()} in games</b><small>Your top games, your rarest achievements, and a picture to share</small></span><em>Look back</em></button>`]);
     if (recent.length) shelf('recent', 'Recent games', recent.map((g) => lCard(g, ago(g.last))).join(''));
     if (S.roms.systems.length) shelf('sys', 'Consoles', lSys().map(lSysCard).join(''), `<button class="llink" data-tagless="rom">Show all ${S.roms.games.length.toLocaleString()} games</button>`);
     if (t.picks.length > 2) { shelf('picked', 'Picked for you', t.picks.map((p) => { used.add(p.g.key); return lCard(p.g, p.from ? 'Like ' + p.from.name : lScore(p.g) ? lScore(p.g) + '% liked it' : 'Not played yet'); }).join('')); }
@@ -4395,6 +4400,7 @@ function lSysCard(s) {
 }
 function lWire(el, name) {
   if (name === 'tabs') el.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { L.page = b.dataset.tab; renderLib(); $('lmain').scrollTo({ top: 0, behavior: 'instant' }); const n = document.querySelector(`.ltabs [data-tab="${L.page}"]`); if (n) n.focus({ preventScroll: true }); });
+  if (name === 'year') el.querySelector('.lyear').onclick = () => Year.open();
   if (name === 'sys') el.querySelector('[data-tagless]').onclick = () => lBrowse({ f: { from: ['rom'] }, panel: true });
   const on = (f, fn) => { const b = el.querySelector(`[data-f="${f}"]`); if (b) b.onclick = fn; };
   if (name === 'spot') {
@@ -4591,7 +4597,7 @@ function lSpin(from) {
 /* Quick search, from anywhere with Ctrl+K */
 function lFindAny() {
   if (document.querySelector('.lfind')) return;
-  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Your stats', () => lStats()]];
+  const cmds = [['Library', () => go('lib')], ['Achievements', () => go('ach')], ['Add games to Steam', () => go('adder')], ['Series', () => go('series')], ['Store', () => go('store')], ['Settings', () => go('settings')], ['Big picture mode', () => Big.open()], ['What should I play?', () => lSpin()], ['Your stats', () => lStats()], [`Your ${Year.usual()} in games`, () => Year.open()]];
   const games = lAll().map((g) => { const n = g.name.toLowerCase(), w = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { g, n, w, short: w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') }; });
   const m = lModal('lfind', 'Quick search', `<input type="search" role="combobox" aria-expanded="true" aria-controls="lfound" placeholder="Find a game, or go somewhere" aria-label="Find a game, or go somewhere"><div id="lfound" role="listbox" aria-label="Results"></div><p class="lkeys"><kbd>Enter</kbd> opens it, <kbd>Ctrl Enter</kbd> plays it</p>`), i = m.querySelector('input'), box = m.querySelector('#lfound');
   let hits = [], at = 0;
@@ -4621,9 +4627,10 @@ function lStats() {
   const st = lStatsOf(), n = (x) => x.toLocaleString();
   const bars = (title, note, rows, say) => { const max = Math.max(...rows.map((r) => r[1]), 1); return rows.length ? `<section><h3>${title}</h3>${note ? `<p class="meta">${note}</p>` : ''}<table class="lbars">${rows.map(([name, v, go1]) => `<tr><th scope="row">${go1 || esc(name)}</th><td><i style="width:${Math.max(1.5, (v / max) * 100)}%"></i></td><td>${say(v)}</td></tr>`).join('')}</table></section>` : ''; };
   const tile = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`, hrs = (v) => (v >= 3600 ? n(Math.round(v / 3600)) + ' h' : dur(v));
-  const m = lModal('lstats', 'Your stats', `${lX}<h2>Your library in numbers</h2><div class="ltiles">${tile(n(st.games), 'games')}${st.secs >= 3600 ? tile(n(Math.round(st.secs / 3600)), 'hours played') : ''}${tile(n(st.got), 'achievements unlocked')}${tile(n(st.done), 'games with every achievement')}${tile(n(st.fresh), 'never played yet')}</div>
+  const m = lModal('lstats', 'Your stats', `${lX}<h2>Your library in numbers</h2><button class="llink" id="lsyear">Your ${Year.usual()} in games</button><div class="ltiles">${tile(n(st.games), 'games')}${st.secs >= 3600 ? tile(n(Math.round(st.secs / 3600)), 'hours played') : ''}${tile(n(st.got), 'achievements unlocked')}${tile(n(st.done), 'games with every achievement')}${tile(n(st.fresh), 'never played yet')}</div>
     <div class="lstatcols">${bars('Most played', 'On Steam, and in games Lodestar saw running', st.top.slice(0, 7).map(([g, t]) => [g.name, t, `<button class="llink" data-open="${esc(g.key)}">${esc(g.name)}</button>`]), hrs)}${bars('Genres you spend time in', 'A game counts for up to three genres', st.genres.slice(0, 7), hrs)}${bars('Where your games are', '', st.from, n)}</div>`);
   m.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { m.close(); go('lib'); lOpen(b.dataset.open); });
+  m.querySelector('#lsyear').onclick = () => { m.close(); Year.open(); };
   m.querySelector('.lx').focus();
 }
 

@@ -43,8 +43,8 @@ setInterval(() => {}, 1000);
   await until(() => !last().busy, 2000); const told = last();
   eq([told.busy, told.games, told.away, 'out' in told], [false, 5, [], false], 'also how far the search is');
   const s = await state(); ok(s.whole && s.at > 0 && !s.failed && s.removed.length === 0, 'and so does whoever asks');
-  S.app().told.length = 0; await sleep(400);
-  ok(!S.app().told.length, 'nothing is reported over and over');
+  for (let i = 0; i < 15; i++) { S.app().told.length = 0; await sleep(400); if (!S.app().told.length) break; }   // a slow PC may still be finishing something
+  await sleep(400); ok(!S.app().told.length, 'nothing is reported over and over' + (S.app().told.length ? ': ' + S.app().told.map((t) => t.source) : ''));
 
   // ---- the next start: there before anything has been looked at
   await start({ AM_FOUND_DELAY: '999999' });

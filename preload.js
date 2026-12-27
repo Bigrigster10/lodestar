@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('api', {
   shopFront: inv('shop-front'), shopList: inv('shop-list'), shopFind: inv('shop-find'), shopGame: inv('shop-game'),
   roms: inv('roms'), romsLook: inv('roms-look'), romsPick: inv('roms-pick'), romMore: inv('rom-more'), romPlay: inv('rom-play'), romOpen: inv('rom-open'),
   jumpList: inv('jump-list'), jumpOpen: inv('jump-open'), jumpKey: inv('jump-key'),
+  yearHours: inv('year-hours'),
   steamSync: inv('steam-sync'),
   listSync: inv('list-sync'),
   prefsGet: inv('prefs-get'),

@@ -43,6 +43,7 @@ A link you click opens in your browser. The Store tab's links to smaller shops g
 
 - Your files, and the folders they're in.
 - The achievements and progress of the games and emulators on your PC, and backups of their saves.
+- Your year in games: how long you had played each game at the end of each year, and the picture you can save.
 - Your history, settings, wishlist and exports, and the list of games for the Jump back in window.
 - Reports made with **Show report**. They only go somewhere if you post them yourself.
 

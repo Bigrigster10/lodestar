@@ -11,7 +11,7 @@ const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
-const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump');
+const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump'), yearList = require('./disk/years');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
@@ -3238,6 +3238,11 @@ function shown(e) {
 }
 // Which Steam games are installed on this PC, and for how long you played each (in minutes). Read again when the window asks, at most once a minute.
 let steamHere = { here: [], time: {} }, hereAt = 0;
+// The hours you played by year (see disk/years.js)
+const yearNotes = yearList({ file: () => path.join(app.getPath('userData'), 'years.json'), now: () => Date.now(), totals: () => ({
+  steam: steamHere.read ? Object.fromEntries(Object.entries(steamHere.time).map(([id, m]) => [id, m * 60])) : null,
+  local: Object.fromEntries(Object.entries(settings.playtime).map(([root, p]) => [root, p.secs])), rom: Object.fromEntries(Object.entries(romNotes().play).map(([id, p]) => [id, p.secs])) }) });
+handle('year-hours', (y) => yearNotes.hours(y));
 async function lookHere() {
   if (Date.now() - hereAt < 6e4) return;
   hereAt = Date.now();
@@ -3246,6 +3251,7 @@ async function lookHere() {
     if (!steam) return;
     const acc = c && await accountGames(steam, c.steamId), here = [...(acc ? acc.installed : await installedApps(steam))].sort(), time = Object.fromEntries([...(acc ? acc.played : [])].map(([id, p]) => [id, p.mins]));
     if (JSON.stringify(steamHere) !== JSON.stringify({ here, time })) { steamHere = { here, time }; tellWindow('library'); }
+    steamHere.read = !!acc; yearNotes.note();
   } catch { /* Steam is writing it: next time */ }
 }
 const artOut = (m) => (m ? { cover: m.cover, thumb: m.thumb, hero: m.hero, release: m.release, sgdbId: m.id, sgdbName: m.name } : null);
@@ -3685,6 +3691,7 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(() => roms.look(), Number(process.env.AM_ROMS_DELAY) || 6000); setInterval(() => roms.look(), Number(process.env.AM_ROMS_MS) || 900000); setInterval(() => roms.flush(), 60000);
     setInterval(() => trackSteam(), Number(process.env.AM_STEAM_RUN_MS) || 20000);
     setTimeout(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 120000); setInterval(() => keeper.round(), Number(process.env.AM_SAVES_ROUND_MS) || 3600e3);
+    setTimeout(() => lookHere(), 30000); setInterval(() => lookHere(), 6 * 3600e3);   // for the hours of the year, also when the window stays closed
     setTimeout(() => epicPc(), 1500); setInterval(() => epicPc(), Number(process.env.AM_EPIC_MS) || 600000);
     const artAll = () => { if (loadConn('sgdb')) for (const e of Object.values(lib())) queueArt(e.key, artAppId(e.source, e.gid, e.appId), e.name); };
     setTimeout(artAll, 60000); setInterval(artAll, 24 * 3600e3);

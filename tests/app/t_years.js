@@ -1,0 +1,11 @@
+// The hours you played in one year: worked out from totals that are written down, never guessed.
+const fs = require('fs'), os = require('os'), path = require('path'), years = require('../../disk/years');
+const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exitCode = 1; };
+const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lodestar-years-')), 'years.json'); let now = 0, t = {}; const at = (y, m, d) => { now = new Date(y, m - 1, d, 12).getTime(); }, mk = () => years({ file: () => file, now: () => now, totals: () => t });
+let Y = mk(); at(2026, 12, 26); t = { steam: { 10: 36000, 11: 100 }, local: { 'D:\\Game': 500 }, rom: {} };
+ok(Y.hours(2026) === null, 'nothing was written down before 2026, so it has no hours'); ok(Y.note() && !Y.note(), 'the totals are written down once a day'); at(2026, 12, 31); t = { steam: { 10: 39600, 11: 100 }, local: { 'D:\\Game': 500 }, rom: {} }; ok(Y.note() && Object.keys(JSON.parse(fs.readFileSync(file, 'utf8'))).join() === '2026', 'a later day of the same year takes its place'); ok(Y.hours(2026) === null, '2026 still has none');
+at(2027, 1, 1); Y = mk(); ok(JSON.stringify(Y.hours(2027)) === '{}', 'the new year starts at nothing'); at(2027, 6, 1); t = { steam: { 10: 43200, 11: 130, 12: 7200 }, local: { 'D:\\Game': 4100, 'D:\\New': 90 }, rom: { 'snes/x': 600 } };
+let h = Y.hours(2027); ok(h['steam:10'] === 3600 && h['steam:12'] === 7200 && h['local:D:\\Game'] === 3600 && h['rom:snes/x'] === 600, 'then it counts what came on top: ' + JSON.stringify(h)); ok(!('steam:11' in h), 'less than a minute is nothing'); Y.note();
+t = { ...t, steam: null }; h = Y.hours(2027); ok(!Object.keys(h).some((k) => k.startsWith('steam')) && h['local:D:\\Game'] === 3600, "when Steam can't be read, the rest still counts"); at(2027, 6, 5); Y.note(); ok(JSON.parse(fs.readFileSync(file, 'utf8'))[2027].steam[10] === 43200, 'and what Steam said last is kept');
+at(2028, 1, 10); t = { steam: { 10: 99999999 }, local: {}, rom: {} }; ok(Y.hours(2027)['steam:10'] === 3600, 'an earlier year stays as it was'); ok(Y.hours(2028) === null, "without totals from the end of 2027, 2028 has no hours: they could be older"); ok(Y.hours('x') === null, 'nonsense has none');
+fs.writeFileSync(file, '[broken'); ok(mk().hours(2027) === null && mk().note(), 'a broken file is started again');

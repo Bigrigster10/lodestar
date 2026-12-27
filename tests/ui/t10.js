@@ -32,7 +32,7 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
 
     // the line under the doors: the keys, or the offer to wake the sky when it only stands still because of Windows
     const foot = () => text(p, '#hub-foot'), isStill = () => p.evaluate(() => document.body.classList.contains('still'));
-    const KEYS = /^Press 1 to 5 to open one/, NOTE = /^Windows has animations turned off, so the stars stand still/;
+    const KEYS = /^(Your \d{4} in games is ready)?\s*Press 1 to 5 to open one/, NOTE = /^Windows has animations turned off, so the stars stand still/;
     if (rm === 'reduce') {
       ok(await isStill() && NOTE.test(await foot()), T + ' Windows has animations off: the sky is still and the menu says why (' + await foot() + ')');
       await p.click('#hub-calm'); await p.waitForTimeout(100);
@@ -43,7 +43,7 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
       await p.focus('#hub-wake'); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
       ok(!(await isStill()) && KEYS.test(await foot()) && await p.evaluate(() => window.__prefs.motion) === 'full', T + ' "Turn on shooting stars" starts the sky');
       ok(await p.evaluate(() => Galaxy.meteors) > 0, T + ' and a shooting star answers right away');
-      ok(await p.evaluate(() => document.activeElement.id) === 'hub-start', T + ' keyboard focus stays on that line');
+      ok(await p.evaluate(() => !!document.activeElement.closest('#hub-foot')), T + ' keyboard focus stays on that line');
       await p.evaluate(() => { document.activeElement.blur(); return setPref({ motion: 'system' }); }); await p.waitForTimeout(100);
       ok(await isStill() && NOTE.test(await foot()), T + ' back to following Windows: still again');
     } else {

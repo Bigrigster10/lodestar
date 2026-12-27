@@ -151,7 +151,7 @@
         put('near', 'Almost finished', near, (g) => `Only ${count(g.total - g.earned, 'achievement')} to go`);
         for (const c of lCols()) { const l = all.filter(lIn(c)).sort(lName); if (l.length) rows.push(shelf('col:' + c.id, c.name, l.slice(0, 20).map((g) => card(g, 'col:' + c.id)).join('') + (l.length > 20 ? tile('list', 'all:' + c.id, `All ${l.length}`, c.name, '', `data-col="${esc(c.id)}"`) : ''))); }
         const can = (k) => pc.filter((g) => ((lAbout(g) || {}).can || []).includes(k)).length, ways = [['new', 'Never played', pc.filter(lNew).length, 'star', 'data-show="new"'], ['couch', 'Same couch', can('couch'), 'play', 'data-can="couch"'], ['coop', 'Co-op', can('coop'), 'play', 'data-can="coop"'], ['pad', 'Made for a controller', can('pad'), 'target', 'data-can="pad"']].filter((w) => w[2]);
-        rows.push(shelf('ways', 'Find something', tile('spin', 'ways/spin', 'What should I play?', 'Let Lodestar choose', 'dice') + tile('stats', 'ways/stats', 'Your stats', 'Your library in numbers', 'chart') + ways.map(([k, n, c, ic, more]) => tile('list', 'ways/' + k, n, count(c), ic, more)).join('')));
+        rows.push(shelf('ways', 'Find something', tile('spin', 'ways/spin', 'What should I play?', 'Let Lodestar choose', 'dice') + tile('stats', 'ways/stats', 'Your stats', 'Your library in numbers', 'chart') + tile('year', 'ways/year', `Your ${Year.usual()} in games`, 'Look back on the year', 'trophy') + ways.map(([k, n, c, ic, more]) => tile('list', 'ways/' + k, n, count(c), ic, more)).join('')));
         return !all.length ? empty() : `<div class="binfo logo"></div><div class="bscroll bshelves">${rows.join('')}</div>`;
       },
     },
@@ -399,7 +399,7 @@
     play: (el) => launch(find(el.dataset.k)), fav: (el) => fav(find(el.dataset.k)), opts: (el) => options(find(el.dataset.k)),
     text: () => { const g = find(top().args.key); reading(g.name, L.more.get(g.key).text); }, ach: (el) => reading(q('b', el).textContent, [q('small', el).textContent, q('em', el).textContent].filter(Boolean).join('\n\n')),
     shot: (el) => viewer(find(top().args.key), Number(el.dataset.n)),
-    quick: (el) => set({ show: el.dataset.show }), tag: (el) => push('lib', newList({ tags: [el.dataset.tag] })), stats: () => push('stats'), copy: (el) => { const g = find(top().args.key), c = g.copies[el.dataset.n]; if (lPc(c) && lPlay(c)) launch(c); else note(`The copy on ${srcOf(c)} isn't installed`); },
+    quick: (el) => set({ show: el.dataset.show }), tag: (el) => push('lib', newList({ tags: [el.dataset.tag] })), stats: () => push('stats'), year: () => Year.open(), copy: (el) => { const g = find(top().args.key), c = g.copies[el.dataset.n]; if (lPc(c) && lPlay(c)) launch(c); else note(`The copy on ${srcOf(c)} isn't installed`); },
     typed: () => over().done(),
     shop: (el) => push('shopg', { id: el.dataset.g }), shopwish: () => fav(null), shopagain: () => { top().err = null; top().html = ''; draw(top()); land(top()); }, shopwishes: () => push('shopl', { wish: true }), shoplist: (el) => push('shopl', { kind: el.dataset.kind, tag: el.dataset.tag || '' }),
     shopfind: () => ask('Search the store', 'Search', (t) => (t.length < 2 ? tone('no') : push('shopl', { q: t }))),
@@ -475,7 +475,7 @@
   }
   function menu() {
     sheet('Big picture mode', () => [
-      { name: 'Close big picture mode', fn: () => close() }, { name: 'What should I play?', fn: () => spin() }, { name: 'Your stats', fn: () => push('stats') }, { name: 'Search', fn: () => goTab('find') },
+      { name: 'Close big picture mode', fn: () => close() }, { name: 'What should I play?', fn: () => spin() }, { name: 'Your stats', fn: () => push('stats') }, { name: `Your ${Year.usual()} in games`, fn: () => Year.open() }, { name: 'Search', fn: () => goTab('find') },
       { name: 'Theme', note: THEMES[document.documentElement.dataset.theme].name, fn: () => sheet('Theme', () => Object.entries(THEMES).map(([k, t]) => ({ name: t.name, on: document.documentElement.dataset.theme === k, stay: true, fn: () => { setPref({ theme: k }); } }))) },
       { name: 'Sounds', note: sounds() ? 'On' : 'Off', stay: true, fn: () => store('bigSound', sounds() ? 'off' : 'on') },
     ]);
@@ -540,7 +540,7 @@
 
   /* ---------- keys and mouse ---------- */
   function key(e) {
-    if (!on) return;
+    if (!on || (window.Year && Year.on)) return;
     e.stopImmediatePropagation();
     const k = e.key, scr = top(), typing = scr && scr.id === 'find' && !over();
     if (e.altKey || e.metaKey) return;
@@ -603,6 +603,7 @@
     }
   }
   function act(k) {
+    if (window.Year && Year.on) return Year.pad(k);
     const scr = top(), typing = scr.id === 'find' && !over() && cur && cur.matches('.bkey');
     if (DIRS.includes(k)) move(k); else if (k === 'a') push1(); else if (k === 'b') back(); else if (k === 'l' || k === 'r') sideTab(k === 'l' ? -1 : 1); else if (k === 'lt' || k === 'rt') page(k === 'lt' ? -1 : 1);
     else if (over()) { if (k === 'menu') back(); } else if (k === 'menu') menu(); else if (k === 'view') goTab('find'); else if (typing) { tone('move'); type(k === 'x' ? '' : ' '); } else if (k === 'y') fav(chosen()); else if (k === 'x') options(chosen());

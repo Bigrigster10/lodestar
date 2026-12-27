@@ -100,6 +100,15 @@ Good to know:
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.
 
+## Your year in games
+
+A look back at your year, in a few full screens: how many achievements you unlocked and in which months, your top games, your rarest achievements, the games you finished, when you play, and your favorite genres. The last screen has a picture you can save and share.
+
+In December and January it's offered on the home menu and in the Library. At any time you can open it from **Your stats** in the Library, from quick search (Ctrl+K), or in big picture mode under **Find something**. Pick an earlier year at the top. Use the arrow keys, the mouse wheel or a controller to move, and Esc to close it.
+
+- **Hours:** Steam and Lodestar only count hours in total. Lodestar started writing the totals down by year in 2026, so the first year with hours is 2027.
+- **Hidden games** aren't counted. The picture is made on your PC, and is only shared if you share it.
+
 ## Store
 
 Games from Steam, GOG, Epic, Xbox, itch.io and smaller shops on one page. Lodestar sells nothing: every button opens the shop's own page in your browser.
