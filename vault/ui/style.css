@@ -222,6 +222,8 @@ kbd { font: 600 11px 'Segoe UI', sans-serif; border: 1px solid var(--line-2); bo
 [data-theme="halo"] .poster { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
 [data-theme="nfs"] .poster { clip-path: polygon(0 0, 100% 0, 100% 94%, 92% 100%, 0 100%); }
 /* Not on this PC: grey, but an achievement bar keeps its color. */
+.card.away .poster > :not(.ach) { opacity: .72; }
+.card.away:hover .poster > :not(.ach), .card.away.on .poster > :not(.ach) { opacity: 1; }
 .card.missing .poster > :not(.ach) { filter: var(--missing); }
 .card.missing:hover .poster > :not(.ach) { filter: none; opacity: .85; }
 .card-title { font-weight: 600; font-size: 14px; line-height: 1.25; }

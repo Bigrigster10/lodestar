@@ -7,8 +7,10 @@ const { SERIES, GAME_BY_ID } = require('./src/series');
 const scanner = require('./src/scanner');
 const launcher = require('./src/launcher');
 
-module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, steamDir }) {
-  const dir = path.join(app.getPath('userData'), 'vault'), configFile = path.join(dir, 'config.json'), libraryFile = path.join(dir, 'library.json');
+const bare = (t) => t.replace(/\s*\([^)]*\)\s*$/, '');   // "Doom (1993)"
+
+module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, steamDir, start, cover }) {
+  const dir = path.join(app.getPath('userData'), 'vault'), have = require('./have')(path.join(dir, 'have.json')), hidden = (p) => !!(config.overrides[p] && config.overrides[p].ignore), configFile = path.join(dir, 'config.json'), libraryFile = path.join(dir, 'library.json');
   const readJson = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
   const writeJson = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(d, null, 2)); };
   let config = { folders: [], emulatorFolder: '', emulators: {}, platforms: {}, steamPath: '', overrides: {}, manual: [], art: {}, lastPlayed: {}, preferred: {}, ...readJson(configFile, {}) };
@@ -18,20 +20,28 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
   const steam = async () => { if (!config.steamPath && !steamAsked) steamAsked = Promise.resolve(steamDir()).then((d) => { if (d && !config.steamPath) config.steamPath = d; }, () => {}); await steamAsked; };
 
   function versions() {
-    const manual = config.manual.map((m) => ({ ...m, manual: true })), apps = [], hosted = [];
+    const manual = config.manual.map((m) => ({ ...m, manual: true })), apps = [], hosted = [], found = have.join(library.matched, hidden);
     for (const s of SERIES) for (const a of (s.apps || [])) { const exe = config.emulators[a.emu]; if (exe && fs.existsSync(exe)) apps.push({ path: exe, gameId: `${s.id}/${a.gameId}`, platform: 'pc', label: a.label, app: true }); }
-    for (const v of library.matched) { const g = GAME_BY_ID[v.gameId]; for (const h of (g && g.hosts) || []) hosted.push({ ...v, gameId: `${g.series}/${h}`, label: v.steam ? `Steam (${g.title})` : g.title, hostedBy: v.gameId }); }
-    const all = [...library.matched, ...hosted, ...manual, ...apps];
-    return all.map((v) => ({ ...v, status: launcher.checkVersion(v, config, all) }));
+    for (const v of found) { const g = GAME_BY_ID[v.gameId]; for (const h of (g && g.hosts) || []) hosted.push({ ...v, gameId: `${g.series}/${h}`, label: v.steam || (v.lode && /steam/i.test(v.lode.from)) ? `Steam (${g.title})` : g.title, hostedBy: v.gameId }); }
+    const all = [...found, ...hosted, ...manual, ...apps];
+    return all.map((v) => ({ ...v, status: v.lode ? { ok: true } : launcher.checkVersion(v, config, all) }));
   }
+  /** The games you have but didn't install, also the ones inside of a collection you have */
+  function owned() {
+    const out = have.owned();
+    for (const [k, l] of Object.entries(out)) for (const h of GAME_BY_ID[k].hosts || []) { const id = `${GAME_BY_ID[k].series}/${h}`; out[id] = [...(out[id] || []), ...l.map((o) => ({ ...o, in: GAME_BY_ID[k].title }))]; }
+    return out;
+  }
+  /** When you played last: from here, or any other way */
+  function lastPlayed(played) { const out = { ...config.lastPlayed }; for (const [k, p] of Object.entries(played)) if (p.last) { const at = new Date(p.last * 1000).toISOString(); if (!out[k] || out[k] < at) out[k] = at; } return out; }
   const state = async () => {
-    await steam();
-    return { config, versions: versions(), unmatched: library.unmatched, scannedAt: library.scannedAt, catalog: {
+    await steam(); const played = have.played();
+    return { config: { ...config, lastPlayed: lastPlayed(played) }, versions: versions(), owned: owned(), played, arts: have.arts(), unmatched: library.unmatched, scannedAt: library.scannedAt, catalog: {
       series: SERIES.map((x) => ({ id: x.id, name: x.name, tagline: x.tagline, hero: x.hero, eras: x.eras, apps: x.apps || [], games: x.games })),
       platforms: PLATFORMS, emulators: Object.fromEntries(Object.entries(EMULATORS).map(([k, e]) => [k, { name: e.name, args: e.args, url: e.url, app: !!e.app }])) } };
   };
   // What the page asks to start or show is looked up again here: it can only pick from what's known.
-  const known = (v) => v && versions().find((x) => x.path === v.path && x.gameId === v.gameId && x.platform === v.platform);
+  const known = (v) => v && (versions().find((x) => x.path === v.path && x.gameId === v.gameId && x.platform === v.platform) || (Object.prototype.hasOwnProperty.call(owned(), String(v.gameId)) && owned()[v.gameId].filter((x) => x.path && x.path === v.path).map((x) => ({ ...x, gameId: v.gameId, lode: x }))[0]));
   const web = (url) => { if (!/^https:\/\//i.test(String(url))) throw new Error('Only web links open from here.'); return shell.openExternal(String(url)); };
   const on = (name, fn) => ipcMain.handle('vault:' + name, (e, arg) => fn(arg, e));
 
@@ -72,22 +82,28 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
   on('remove-version', (file) => {
     config.manual = config.manual.filter((m) => m.path !== file);
     if (library.matched.some((m) => m.path === file)) { config.overrides[file] = { ignore: true }; library.matched = library.matched.filter((m) => m.path !== file); writeJson(libraryFile, library); }
+    if (String(file).startsWith('lodestar:')) config.overrides[file] = { ignore: true };   // the Library keeps it, this tab doesn't show it
     saveConfig(); return state();
   });
   on('launch', async (asked) => {
     const v = known(asked);
     if (!v) return { ok: false, problem: "Lodestar doesn't know this game. Scan again.", state: await state() };
-    const r = await launcher.launch(v, config, versions(), (url) => shell.openExternal(url));
+    let r;
+    if (v.lode) { try { await start(have.playOf(v.path)); r = { ok: true }; } catch (e) { r = { ok: false, problem: e.message }; } if (!v.status) return { ...r, state: await state() }; }   // Steam asks where to install it: it isn't played yet
+    else r = await launcher.launch(v, config, versions(), (url) => shell.openExternal(url));
     if (r.ok) { config.lastPlayed[v.gameId] = new Date().toISOString(); config.preferred[v.gameId] = v.path; saveConfig(); }
     return { ...r, state: await state() };
   });
   on('command-preview', (asked) => {
     const v = known(asked); if (!v) return '';
-    if (v.steam) return v.path;
+    if (v.steam) return v.path; if (v.lode) return v.lode.name;
     let c; try { c = launcher.buildCommand(v, config, versions()); } catch { c = {}; }
     return c.exe ? [c.exe, ...c.args].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ') : '(no emulator set)';
   });
+  const NAMES = {}; for (const g of Object.values(GAME_BY_ID)) { const n = bare(g.title); NAMES[n] = (NAMES[n] || 0) + 1; }
+  on('art', (key) => { const g = typeof key === 'string' && Object.prototype.hasOwnProperty.call(GAME_BY_ID, key) && GAME_BY_ID[key]; return g ? cover({ key, name: bare(g.title), year: g.year, steam: (g.steam || [])[0], twin: NAMES[bare(g.title)] > 1 }) : null; });
   on('title-bar', () => {});   // Lodestar keeps its own title bar
   on('open-external', (url) => web(url));
   on('show-in-folder', (p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); });
+  return { take: have.take };
 };

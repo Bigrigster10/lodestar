@@ -103,7 +103,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
       ok(await frame.evaluate(() => { const g = GAMES[document.querySelector('#line .card.on').dataset.game], s = SER.mk; return g.era === s.eras[s.eras.length - 1].id && document.querySelector('[data-era].active').dataset.era === g.era; }), 'an era button jumps to its first game');
       await frame.click('[data-filter=found]'); await page.waitForTimeout(300); l = await look(); ok(l.n === 1 && l.key === 'mk/mk2', 'Found leaves only the games you have');
       await frame.click('.tile[data-series=mk], [data-act=home]'); await frame.click('.tile[data-series=halo]'); await page.waitForTimeout(300); await frame.click('[data-filter=found]'); await page.waitForTimeout(300);
-      ok(/No games found yet/i.test(await frame.textContent('#main')) && !(await look()), 'with none it says so');
+      ok(/None of these games yet/i.test(await frame.textContent('#main')) && !(await look()), 'with none it says so');
       await frame.click('[data-filter=all]'); await frame.click('[data-look=grid]'); await page.waitForTimeout(300);
       ok(await frame.locator('.grid .card').count() > 5 && !(await look()), 'the old grid is one click away');
       await frame.click('[data-act=home]'); await frame.click('.tile[data-series=cod]'); await page.waitForTimeout(300); ok(await frame.locator('.grid .card').count() > 5, 'and it remembers that');

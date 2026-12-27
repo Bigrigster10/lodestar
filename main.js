@@ -3571,7 +3571,29 @@ handle('sgdb-disconnect', () => {
 // It shares the SteamGridDB key above: one key, stored encrypted, used by both halves of Lodestar.
 const sgdbKey = () => { const c = loadConn('sgdb'); return c && c.key ? String(c.key) : ''; };
 // The Series tab (The Vault, vault/).
-require('./vault/host.js')({ app, ipcMain, dialog, shell, getWin: () => win, steamDir: () => require('./adder/steam').findSteam() });
+// It asks for covers Steam and the Library don't have: the game on SteamGridDB with exactly that name, and of that year if there are several.
+let seriesLine = Promise.resolve();
+function seriesCover(g) {
+  const k = 'series:' + g.key, word = (s) => low(s).replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ''), give = () => { const m = mc()[k]; return m && Date.now() - m.at < (m.miss ? 14 : 60) * 864e5 ? (m.miss ? null : { cover: m.cover, thumb: m.thumb, hero: m.hero }) : undefined; };
+  const job = async () => {
+    const had = give(), c = loadConn('sgdb'); if (had !== undefined) return had; if (!c) return null;
+    let id = null;
+    try {
+      if (g.steam) { const r = await sgdbGet(c.key, 'games/steam/' + g.steam); id = r && r.data && r.data.id; }
+      if (!id) {
+        const r = await sgdbGet(c.key, 'search/autocomplete/' + encodeURIComponent(g.name)), off = (x) => (x.release_date ? Math.abs(new Date(x.release_date * 1000).getUTCFullYear() - g.year) : 4);
+        const best = (r && Array.isArray(r.data) ? r.data : []).filter((x) => word(x.name) === word(g.name)).sort((a, b) => off(a) - off(b))[0]; id = best && !(g.twin && off(best) > 3) && best.id;
+      }
+      mc()[k] = id ? { ...(await fetchMeta(c.key, { sgdbId: String(id) })), at: Date.now() } : { miss: true, at: Date.now() };
+    } catch { return null; }
+    flushCache(); await new Promise((r) => setTimeout(r, Number(process.env.AM_SGDB_GAP) || 300));
+    return give() || null;
+  };
+  const now = give(); if (now !== undefined) return now;
+  return (seriesLine = seriesLine.then(job, job));
+}
+const series = require('./vault/host.js')({ app, ipcMain, dialog, shell, getWin: () => win, steamDir: () => require('./adder/steam').findSteam(), start: (p) => { if (!p) throw new Error("Lodestar doesn't know this game any more."); return p.type === 'rom' ? roms.play(p.id) : playGame(p); }, cover: seriesCover });
+handle('series-have', (list) => series.take(list));
 const adder = registerAdder({
   ipcMain, app, dialog, shell, getWin: () => win, getKey: sgdbKey, isWatched,
   saveKey: (key) => {

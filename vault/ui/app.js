@@ -29,9 +29,18 @@ const plat = (p) => S.catalog.platforms[p] || {};
 const platName = (p) => plat(p).name || p;
 const platShort = (p) => plat(p).short || p;
 const playable = (p) => !plat(p).console;
-const ownedKeys = () => new Set(S.versions.map(v => v.gameId));
-const verLabel = (v) => v.label || (v.steam ? 'Steam' : v.xbox ? 'Xbox app' : v.platform === 'pc' ? 'PC' : platName(v.platform));
-const verShort = (v) => (v.steam ? 'STEAM' : v.xbox ? 'XBOX APP' : v.label ? v.label.toUpperCase() : platShort(v.platform));
+const hereKeys = () => new Set(S.versions.map(v => v.gameId));
+const ownedKeys = () => new Set([...S.versions.map(v => v.gameId), ...Object.keys(S.owned || {})]);   // also those you have but didn't install
+const awayOf = (key) => (versionsOf(key).length ? [] : (S.owned || {})[key] || []);
+const awayNote = (key) => { const l = awayOf(key); if (!l.length) return ''; const w = l[0].platform === 'pc' ? 'yours' : 'played'; return `${l[0].in ? `Part of ${l[0].in}, ${w}` : w[0].toUpperCase() + w.slice(1)} on ${[...new Set(l.map(o => o.from))].join(' and ')}, not installed`; };
+const installOf = (key) => awayOf(key).find(o => o.path);
+const agoText = (iso) => { const d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 60 ? `${d} days ago` : new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); };
+function playedText(key) {
+  const p = (S.played || {})[key] || {}, at = S.config.lastPlayed[key];
+  return [p.secs >= 360 ? `${(p.secs / 3600).toFixed(p.secs < 36000 ? 1 : 0)} h played` : '', at ? `Last played ${agoText(at)}` : ''].filter(Boolean);
+}
+const verLabel = (v) => v.label || (v.lode ? v.lode.from : v.steam ? 'Steam' : v.xbox ? 'Xbox app' : v.platform === 'pc' ? 'PC' : platName(v.platform));
+const verShort = (v) => (v.lode && v.platform === 'pc' ? (/^local$/i.test(v.lode.from) ? 'PC' : v.lode.from.split(' + ')[0].toUpperCase()) : v.steam ? 'STEAM' : v.xbox ? 'XBOX APP' : v.label ? v.label.toUpperCase() : platShort(v.platform));
 const steamArt = (id) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
 const steamHero = (id) => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_hero.jpg`;
 const baseName = (p) => p.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
@@ -71,10 +80,12 @@ function artCandidates(game) {
   const urls = [];
   const custom = S.config.art[game.key];
   if (custom) urls.push(vault.fileUrl(custom));
-  const vs = versionsOf(game.key);
+  const vs = versionsOf(game.key), own = (S.arts || {})[game.key] || {};
+  if (own.cover && !own.rom) urls.push(own.cover);
   for (const v of vs) if (v.steam && !v.hostedBy) urls.push(steamArt(v.steam.appid));
   for (const id of game.steam || []) urls.push(steamArt(id));
-  for (const v of vs) if (!v.steam && !v.xbox && plat(v.platform).thumbs) urls.push(thumbUrl(v.platform, baseName(v.path)));
+  if (own.cover) urls.push(own.cover);
+  for (const v of vs) if (!v.steam && !v.xbox && !v.lode && plat(v.platform).thumbs) urls.push(thumbUrl(v.platform, baseName(v.path)));
   const libName = game.title.replace(/\s*\([^)]*\)\s*$/, '').replace(/:\s*/g, ' - ').replace(/\s+–\s+/g, ' - ') + ' (USA)';
   for (const p of game.platforms.filter(p => plat(p).thumbs).slice(0, 3)) urls.push(thumbUrl(p, libName));
   return [...new Set(urls.filter(Boolean))];
@@ -96,9 +107,10 @@ function mountArt(el, game) {
   const urls = artCandidates(game);
   const pills = () => $$('.status-pill, .ach', el).map(p => p.outerHTML).join('');   // as they are now: a bar may change while the cover loads
   el.innerHTML = genPoster(game) + pills();
-  let i = 0;
+  let i = 0, asked = false;
   const tryNext = () => {
-    if (i >= urls.length || !el.isConnected) return;
+    if (!el.isConnected) return;
+    if (i >= urls.length) { if (!asked) { asked = true; lookUp(game.key).then(a => { if (a && a.cover) { urls.push(a.thumb || a.cover); tryNext(); } }); } return; }
     const url = urls[i++];
     const img = new Image();
     img.onload = () => {
@@ -110,6 +122,13 @@ function mountArt(el, game) {
     img.src = url;
   };
   tryNext();
+}
+
+// A cover nobody else has: Lodestar looks for it on SteamGridDB, once for each game.
+const lookedUp = new Map();
+function lookUp(key) {
+  if (!lookedUp.has(key)) lookedUp.set(key, vault.art ? vault.art(key).catch(() => null) : Promise.resolve(null));
+  return lookedUp.get(key);
 }
 
 function mountBackdrop(el, steamId) {
@@ -135,11 +154,13 @@ function cardHtml(game, opts = {}) {
   const plats = [...new Set(vs.map(verShort))];
   const broken = vs.length && !vs.some(ready);
   const consoleOnly = !game.platforms.some(playable);
-  return `<button class="card${vs.length ? '' : ' missing'}" data-game="${game.key}"${opts.theme ? ` data-theme="${game.series}"` : ''}>
+  const away = awayOf(game.key);
+  return `<button class="card${vs.length ? '' : away.length ? ' away' : ' missing'}" data-game="${game.key}"${opts.theme ? ` data-theme="${game.series}"` : ''}>
     <div class="poster" data-art="${game.key}">${opts.pill ? `<span class="status-pill">${esc(opts.pill)}</span>` : ''}${achBar(progOf(game))}</div>
     <div class="card-title">${esc(game.title)}</div>
     <div class="card-meta">${vs.length
       ? plats.map(p => `<span class="tag owned">${esc(p)}</span>`).join('') + (broken ? '<span class="tag warn">Needs setup</span>' : '')
+      : away.length ? `<span class="tag">${esc(away[0].from)}</span><span>not installed</span>`
       : `<span>${game.year} &middot; ${consoleOnly ? 'console only' : 'not found'}</span>`}</div>
   </button>`;
 }
@@ -151,13 +172,13 @@ function mountPosters(root) {
 // ---------- Hub ----------
 
 function renderHub() {
-  const owned = ownedKeys();
+  const owned = ownedKeys(), here = hereKeys();
   const total = Object.keys(GAMES).length;
   const playableCount = Object.values(GAMES).filter(g => versionsOf(g.key).some(ready)).length;
   const recent = Object.entries(S.config.lastPlayed).filter(([k]) => GAMES[k]).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 8);
-  const needsWelcome = S.config.folders.length === 0 && S.versions.length === 0;
+  const needsWelcome = S.config.folders.length === 0 && owned.size === 0;
   let html = `<div class="hub-head"><h1 class="display">Series</h1>
-    <p>${S.catalog.series.length} series, ${total} games. ${owned.size} found on this PC, ${playableCount} ready to play.</p></div>
+    <p>${S.catalog.series.length} series, ${total} games. You have ${owned.size}, ${here.size} of them on this PC and ${playableCount} ready to play.</p></div>
     <div class="wrap">`;
   if (needsWelcome) html += welcomeHtml();
   if (recent.length) {
@@ -171,7 +192,7 @@ function renderHub() {
       <div class="tile-body">
         <h2 class="wordmark">${esc(s.name)}</h2>
         <div class="tile-tag">${esc(s.tagline)}</div>
-        <div class="tile-stats"><div class="meter"><i style="width:${Math.round(found / s.games.length * 100)}%"></i></div>${found} of ${s.games.length} found</div>
+        <div class="tile-stats"><div class="meter"><i style="width:${Math.round(found / s.games.length * 100)}%"></i></div>${found} of ${s.games.length} yours</div>
       </div>
     </button>`;
   }
@@ -203,13 +224,13 @@ function lastPlayedKey() {
 }
 
 const eraOf = (g) => SER[g.series].eras.find(e => e.id === g.era);
-const shownGames = (s, owned = ownedKeys()) => s.eras.flatMap(e => s.games.filter(g => g.era === e.id)).filter(g => filter === 'all' || (filter === 'found') === owned.has(g.key));
+const shownGames = (s, owned = ownedKeys()) => s.eras.flatMap(e => s.games.filter(g => g.era === e.id)).filter(g => filter === 'all' || (filter === 'here' ? versionsOf(g.key).length > 0 : (filter === 'found') === owned.has(g.key)));
 const filterChips = () => `<div class="filters">
-      ${['all', 'found', 'missing'].map(f => `<button class="chip${filter === f ? ' active' : ''}" data-filter="${f}" aria-pressed="${filter === f}">${{ all: 'All games', found: 'Found', missing: 'Missing' }[f]}</button>`).join('')}
+      ${['all', 'found', 'here', 'missing'].map(f => `<button class="chip${filter === f ? ' active' : ''}" data-filter="${f}" aria-pressed="${filter === f}">${{ all: 'All games', found: 'Yours', here: 'Installed', missing: 'Missing' }[f]}</button>`).join('')}
       <span class="gap"></span>${[['line', 'One line'], ['grid', 'Grid']].map(([k, n]) => `<button class="chip${look === k ? ' active' : ''}" data-look="${k}" aria-pressed="${look === k}">${n}</button>`).join('')}
       <span class="hint"><kbd>Arrows</kbd> move &nbsp; <kbd>Enter</kbd> open &nbsp; <kbd>Esc</kbd> back</span>
     </div>`;
-const noneHere = () => `<div class="none-here">${filter === 'found' ? 'No games found yet. Add your games folder in Setup, then scan.' : 'None missing. You have every game in this series.'}</div>`;
+const noneHere = () => `<div class="none-here">${filter === 'here' ? 'None of these games are installed on this PC.' : filter === 'found' ? 'None of these games yet. Lodestar shows what your Library has. For other games, add their folder in Setup, then scan.' : 'None missing. You have every game in this series.'}</div>`;
 
 // One line of covers with a game picked out, like a console's home screen.
 function renderLine() {
@@ -259,10 +280,10 @@ function pick(key, { smooth, focus } = {}) {
   if (focus) card.focus({ preventScroll: true });
   $$('[data-era]').forEach(b => b.classList.toggle('active', b.dataset.era === g.era));
   const consoleOnly = !g.platforms.some(playable);
-  $('#now').innerHTML = `<div class="now-meta"><span>${g.year}</span><span>${esc(eraOf(g).name)}</span>${[...new Set(vs.map(verShort))].map(p => `<span class="tag owned">${esc(p)}</span>`).join('')}${progOf(g) ? `<span class="tag">${progOf(g)[0]} of ${progOf(g)[1]} achievements</span>` : ''}${lastPlayedKey() === key ? '<span class="tag">Last played</span>' : ''}</div>
+  $('#now').innerHTML = `<div class="now-meta"><span>${g.year}</span><span>${esc(eraOf(g).name)}</span>${[...new Set(vs.map(verShort))].map(p => `<span class="tag owned">${esc(p)}</span>`).join('')}${progOf(g) ? `<span class="tag">${progOf(g)[0]} of ${progOf(g)[1]} achievements</span>` : ''}${playedText(key).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
     <p>${esc(g.blurb)}</p>
-    <div class="now-acts">${best ? `<button class="btn btn-primary btn-play" data-act="play" data-path="${esc(best.path)}">Play</button>` : ''}<button class="btn" data-act="details" data-key="${key}">Details</button>
-      ${best ? '' : `<span class="sub">${vs.length ? 'Found, but it needs setting up first' : consoleOnly ? 'Only on consoles' : 'Not found on this PC'}</span>`}</div>`;
+    <div class="now-acts">${best ? `<button class="btn btn-primary btn-play" data-act="play" data-path="${esc(best.path)}">Play</button>` : installOf(key) ? `<button class="btn btn-primary" data-act="play" data-path="${esc(installOf(key).path)}">Install</button>` : ''}<button class="btn" data-act="details" data-key="${key}">Details</button>
+      ${best ? '' : `<span class="sub">${vs.length ? 'Found, but it needs setting up first' : awayNote(key) ? esc(awayNote(key)) : consoleOnly ? 'Only on consoles' : 'Not found on this PC'}</span>`}</div>`;
   clearTimeout(backTimer);
   const art = (g.steam || [])[0] || SER[g.series].hero;
   if (smooth) backTimer = setTimeout(() => showBack(art), 220); else showBack(art);   // not for every game you pass
@@ -302,7 +323,7 @@ function renderSeries() {
   const readyCount = s.games.filter(g => versionsOf(g.key).some(ready)).length;
   let html = `<section class="hero-banner"><div class="img"></div><div class="fade"></div>
     <div class="content"><div><h1 class="wordmark">${esc(s.name)}</h1><div class="tagline">${esc(s.tagline)}</div></div>
-    <div class="stats"><b>${found}<span style="font-size:.55em;color:var(--dim)"> / ${s.games.length}</span></b>found &middot; ${readyCount} ready to play</div></div></section>
+    <div class="stats"><b>${found}<span style="font-size:.55em;color:var(--dim)"> / ${s.games.length}</span></b>yours &middot; ${readyCount} ready to play</div></div></section>
     <div class="wrap">${filterChips()}`;
   const shown = shownGames(s, owned);
   if (!shown.length) html += noneHere();
@@ -363,12 +384,13 @@ function renderDrawer() {
       <div class="d-year">${g.year} &middot; ${esc(SER[g.series].name)}</div>
       <h1 class="d-title display">${esc(g.title)}</h1>
       <p class="d-blurb">${esc(g.blurb)}</p>
-      ${consoleOnly ? `<div class="note">Console exclusive (${g.platforms.map(platName).join(', ')}). There's no PC version or working emulator yet, so it's listed to keep the collection complete.</div>` : ''}
+      ${consoleOnly && !vs.length ? `<div class="note">Console exclusive (${g.platforms.map(platName).join(', ')}). There's no PC version or working emulator yet, so it's listed to keep the collection complete.</div>` : ''}
       ${base ? `<div class="note">An add-on WAD: it runs on top of <b>${esc(base.title)}</b>, so that game's WAD needs to be in your library too.</div>` : ''}
-      ${consoleOnly ? '' : `<div class="d-play">
+      ${consoleOnly && !vs.length && !awayNote(g.key) ? '' : `<div class="d-play">
         ${best ? `<button class="btn btn-primary btn-play" data-act="play" data-path="${esc(best.path)}">Play</button>
                   <span class="sub">${esc(verLabel(best))}${vs.filter(ready).length > 1 ? ' version' : ''}</span>`
                : vs.length ? '<span class="sub">Found, but it needs setting up first. See below.</span>'
+               : awayNote(g.key) ? `${installOf(g.key) ? `<button class="btn btn-primary" data-act="play" data-path="${esc(installOf(g.key).path)}">Install</button>` : ''}<span class="sub">${esc(awayNote(g.key))}</span>`
                : '<span class="sub">Not in your library yet. Add a folder in Setup and scan, or point to the file below.</span>'}
       </div>`}
       ${vs.length ? `<h3 class="sec">Your versions</h3><div class="versions">${vs.map(v => verHtml(v, best)).join('')}</div>` : ''}
@@ -388,12 +410,12 @@ function renderDrawer() {
 }
 
 function verHtml(v, best) {
-  const loc = v.steam ? v.steam.name : v.xbox ? v.xbox.name : v.path;
+  const loc = v.lode ? v.lode.name : v.steam ? v.steam.name : v.xbox ? v.xbox.name : v.path;
   return `<div class="ver">
     <div class="ver-name">${esc(verLabel(v))}${v === best ? ' <span class="tag owned">Default</span>' : ''}${v.guess ? ' <span class="guess">platform guessed</span>' : ''}</div>
     <div class="ver-actions">
       ${ready(v) ? `<button class="btn btn-sm${v === best ? '' : ' btn-ghost'}" data-act="play" data-path="${esc(v.path)}">Play</button>` : '<button class="btn btn-sm" data-act="setup">Set up</button>'}
-      ${v.steam || v.xbox ? '' : `<button class="btn btn-sm btn-ghost" data-act="reveal" data-path="${esc(v.path)}" title="Show in folder">Show</button>`}
+      ${v.steam || v.xbox || v.lode ? '' : `<button class="btn btn-sm btn-ghost" data-act="reveal" data-path="${esc(v.path)}" title="Show in folder">Show</button>`}
       ${v.app || v.hostedBy ? '' : `<button class="btn btn-sm btn-ghost" data-act="remove" data-path="${esc(v.path)}" title="Hide this version">Remove</button>`}
     </div>
     <div class="ver-path" title="${esc(loc)}"><bdi>${esc(loc)}</bdi></div>
@@ -504,7 +526,7 @@ function render() {
   $('#crumb').innerHTML = route.view === 'setup' ? '<span class="display">Setup</span>' : '';
   const total = s ? s.games.length : Object.keys(GAMES).length;
   const found = s ? s.games.filter(g => owned.has(g.key)).length : owned.size;
-  $('#count').innerHTML = `<b>${found}</b> of ${total} games found`;
+  $('#count').innerHTML = `<b>${found}</b> of ${total} games yours`;
   const problems = S.unmatched.length + (S.versions.some(v => !ready(v)) ? 1 : 0);
   $('#setupBtn').innerHTML = `Setup${problems ? `<span class="badge">${problems}</span>` : ''}`;
   $('#setupBtn').classList.toggle('on', route.view === 'setup');
@@ -546,7 +568,8 @@ async function doScan() {
 vault.onScanProgress((n) => { $('#scanBtn').textContent = `Scanning… ${n} files`; });
 
 async function play(path) {
-  const v = S.versions.find(x => x.path === path);
+  const v = S.versions.find(x => x.path === path), away = !v && Object.entries(S.owned || {}).flatMap(([k, l]) => l.filter(o => o.path === path).map(o => ({ path: o.path, gameId: k, platform: o.platform })))[0];
+  if (away) { const r = await vault.launch(away); toast(r.ok ? `Steam asks where to install ${GAMES[away.gameId].title}` : `Couldn't open Steam: ${r.problem}`, !r.ok); return; }
   if (!v) return;
   const r = await vault.launch(v);
   setState(r.state);
@@ -759,9 +782,19 @@ function paintProgress() {
     if (i >= 0 && $$('#now button')[i]) $$('#now button')[i].focus();
   }
 }
+// The Library has news: the games are looked at again, unless you're busy in Setup.
+async function refresh() {
+  if (!S || route.view === 'setup') return;
+  const pick = (s) => JSON.stringify([s.versions, s.owned, s.played, s.arts, s.config.lastPlayed]), next = await vault.state();
+  if (pick(next) === pick(S)) return;
+  const at = $('#main') && $('#main').scrollTop, y = scrollY, line = $('#line') && $('#line').contains(document.activeElement);
+  setState(next); render();
+  if ($('#main')) $('#main').scrollTop = at; scrollTo(0, y); if (line && $('#line .card.on')) $('#line .card.on').focus({ preventScroll: true });
+}
 window.addEventListener('message', (e) => {
   if (e.source !== parent || !e.data) return;
   if (e.data.lodestarLook) applyLook(e.data.lodestarLook);
+  if (e.data.lodestarHave) refresh();
   if (e.data.lodestarProgress && JSON.stringify(e.data.lodestarProgress) !== JSON.stringify(PROG)) { PROG = e.data.lodestarProgress; if (S) paintProgress(); }
 });
 if (parent !== window) parent.postMessage({ lodestarHello: 1 }, '*');   // asks for the look as soon as it can hear it

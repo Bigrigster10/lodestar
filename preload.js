@@ -7,7 +7,7 @@ if (/\/vault\/ui\/index\.html$/i.test(location.pathname)) {
     state: v('state'), pickFolder: v('pick-folder'), pickFile: v('pick-file'), updateConfig: v('update-config'), detectEmulators: v('detect-emulators'),
     scan: v('scan'), assign: v('assign'), addManual: v('add-manual'), removeVersion: v('remove-version'), launch: v('launch'),
     commandPreview: v('command-preview'), openExternal: v('open-external'), setTitleBar: v('title-bar'), showInFolder: v('show-in-folder'),
-    fileUrl: (p) => pathToFileURL(p).href, onScanProgress: (fn) => ipcRenderer.on('vault:scan-progress', (_e, n) => fn(n)),
+    art: v('art'), fileUrl: (p) => pathToFileURL(p).href, onScanProgress: (fn) => ipcRenderer.on('vault:scan-progress', (_e, n) => fn(n)),
   });
 } else {
 // Theme, animations and start screen come along with the window, so the first picture is right without asking.
@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld('api', {
   saves: inv('saves'), savesNow: inv('saves-now'), savesAll: inv('saves-all'), savesBack: inv('saves-back'), savesKeep: inv('saves-keep'), savesOn: inv('saves-on'), savesDir: inv('saves-dir'), savesOpen: inv('saves-open'),
   shopFront: inv('shop-front'), shopList: inv('shop-list'), shopFind: inv('shop-find'), shopGame: inv('shop-game'),
   roms: inv('roms'), romsLook: inv('roms-look'), romsPick: inv('roms-pick'), switchPick: inv('switch-pick'), romMore: inv('rom-more'), romPlay: inv('rom-play'), romOpen: inv('rom-open'),
-  jumpList: inv('jump-list'), jumpOpen: inv('jump-open'), jumpKey: inv('jump-key'),
+  jumpList: inv('jump-list'), seriesHave: inv('series-have'), jumpOpen: inv('jump-open'), jumpKey: inv('jump-key'),
   yearHours: inv('year-hours'),
   steamSync: inv('steam-sync'),
   listSync: inv('list-sync'),

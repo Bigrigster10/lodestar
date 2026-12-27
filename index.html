@@ -2059,7 +2059,7 @@ function applyPrefs() {
 sysRM.addEventListener('change', () => applyPrefs());
 /* The Jump back in pop-up (disk/jump.js) shows these games, in these colors. Sent a moment after something changed. */
 const JVARS = ['--ink', '--text', '--dim', '--faint', '--line', '--line2', '--gold1', '--gold2', '--gold3', '--display', '--body', '--r1', '--r2', '--r3'];
-let jumpTimer = null, jumpSent = '';
+let jumpTimer = null, jumpSent = '', haveSent = '';
 function jumpSoon(ms = 1500) { if (window.api.jumpList) { clearTimeout(jumpTimer); jumpTimer = setTimeout(sendJump, ms); } }
 function sendJump() {
   if (!S.lib.rev) return;   // nothing read yet: what the pop-up has is better
@@ -2068,6 +2068,10 @@ function sendJump() {
     const play = lPlay(g); if (!play) return null; const a = lArt(g);
     return { key: g.key, keys: g.keys, name: g.name, from: srcOf(g), play, pc: lVerb(g) !== 'Install' && lPc(g), last: g.last || 0, secs: Math.round(lTime(g)), got: g.earned || 0, of: g.total || 0, thumb: a.cover || a.thumb || '', hero: a.hero || '', logo: a.logo || '' };
   }).filter(Boolean);
+  if (window.api.seriesHave) {   // the Series tab gets all of them, also those that aren't installed
+    const all = lEvery().filter((g) => !lHid(g)).map((g) => { const play = lPlay(g), a = lArt(g); return { keys: g.keys, name: g.name, from: srcOf(g), source: g.source, sys: g.sys || '', play, pc: !!play && lVerb(g) !== 'Install' && lPc(g), last: g.last || 0, secs: Math.round(lTime(g)), cover: a.cover || a.thumb || '', hero: a.hero || '' }; }), s = JSON.stringify(all);
+    if (s !== haveSent) { haveSent = s; call(window.api.seriesHave(all)).then((news) => { const f = $('seriesv') && $('seriesv').firstChild; if (news && f && f.contentWindow) f.contentWindow.postMessage({ lodestarHave: 1 }, '*'); }).catch(() => {}); }
+  }
   const d = { games, look: { vars: Object.fromEntries(JVARS.map((k) => [k, cs.getPropertyValue(k).trim()])), light: root.classList.contains('light'), still: RM, theme: root.dataset.theme } }, s = JSON.stringify(d);
   if (s === jumpSent) return;
   jumpSent = s; Promise.resolve(window.api.jumpList(d)).catch(() => {});
