@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('api', {
   gamePlace: inv('game-place'),
   steamWishes: inv('steam-wishes'),
   achTexts: inv('ach-texts'),
+  shots: inv('shots'), shotSmall: inv('shot-small'), shotShow: inv('shot-show'), shotCopy: inv('shot-copy'), space: inv('space'), spaceMeasure: inv('space-measure'), steamUninstall: inv('steam-uninstall'),
   localForget: inv('local-forget'),
   provStatus: inv('prov-status'),
   provConnect: inv('prov-connect'),

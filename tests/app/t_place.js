@@ -24,7 +24,7 @@ global.fetch = async (url, o) => {
   const cuts = [{ name: 'Alpha', exe: G('Alpha', 'Alpha.exe') }, { name: 'Beta', exe: G('Beta', 'beta.exe') }, { name: 'Gamma', exe: G('Gamma', 'gamma.exe') }];
   await has(cuts); await start(); await call('prefs-set', { notifyStyle: 'windows', lookups: true }); await until(async () => (await list()).length === 3); await quiet();
   const root = async (n) => (await one(n) || {}).root, was = await root('Alpha'), beta = await root('Beta');
-  await call('rename', was, 'My Alpha'); await call('prefs-set', { favs: ['local:' + was], hours: { ['local:' + was]: { secs: 7200, was: 0 } } });
+  await call('rename', was, 'My Alpha'); await call('prefs-set', { favs: ['local:' + was], hours: { ['local:' + was]: { secs: 7200, was: 0 } }, plan: { ['local:' + was]: { s: 'next', at: 5, o: 1 } }, gameNotes: { ['local:' + was]: 'At the bridge' }, party: { ['local:' + was]: 4 }, libSkip: ['local:' + was], collections: [{ id: 'c1', name: 'Cosy', keys: ['steam:1', 'local:' + was] }, { id: 'c2', name: 'Smart', f: {} }] });
 
   // ---- a game that is somewhere else now
   eq(await call('game-place', was), null, 'you closed the window: nothing happens');
@@ -42,7 +42,7 @@ global.fetch = async (url, o) => {
   eq((await list()).map((g) => g.name).sort(), ['Beta', 'Gamma', 'My Alpha'], 'once: the copy left behind is not a game of its own');
   await until(async () => (await inLib('My Alpha')).length === 1);
   const e = (await inLib('My Alpha'))[0]; eq([rel(e.gid), e.earned], ['Q\\Stuff\\Alpha', 1], 'with what you unlocked');
-  const p = await prefs(); eq([p.favs.map((k) => rel(k.slice(6))), Object.keys(p.hours).map((k) => rel(k.slice(6)))], [['Q\\Stuff\\Alpha'], ['Q\\Stuff\\Alpha']], 'it is still a favorite, with the hours you gave it');
+  const p = await prefs(), moved = 'local:' + got.root; eq([p.plan[moved].s, p.gameNotes[moved], p.party[moved], p.libSkip, p.collections[0].keys, Object.keys(p.plan).length], ['next', 'At the bridge', 4, [moved], ['steam:1', moved], 1], 'its plan, notes, players and collections come along'); eq([p.favs.map((k) => rel(k.slice(6))), Object.keys(p.hours).map((k) => rel(k.slice(6)))], [['Q\\Stuff\\Alpha'], ['Q\\Stuff\\Alpha']], 'it is still a favorite, with the hours you gave it');
   S.launched.length = 0; await call('play', { type: 'local', root: N('Alpha') }); eq(S.launched.map((l) => rel(l.cmd)), ['Q\\Stuff\\Alpha\\Alpha.exe'], 'Play starts the one there');
   await start(); await quiet(); eq([rel(await root('My Alpha')), (await list()).length], ['Q\\Stuff\\Alpha', 3], 'and it stays there after a restart');
   S.picks = was; await call('game-place', N('Alpha')); ok(await until(async () => await root('My Alpha') === was), 'it can go back'); await quiet(); eq((await list()).length, 3, 'still listed once');

@@ -28,9 +28,11 @@ const jobs = {
   savesOf: ([dest, dir, only]) => require('./saves').versionsOf(dest, dir, only),
   savesBack: ([, dest, t, from, only], onProgress) => require('./saves').restore(dest, t, from, { only, alive: () => onProgress(0, 1) }),
   savesKeep: ([dest, dir, file, on]) => require('./saves').keep(dest, dir, file, on),
+  /** [folder] -> how much is in it, in bytes */
+  bytes: ([dir]) => require('./space').bytesOf(dir),
   savesMove: ([, from, to], onProgress) => require('./saves').move(from, to, () => onProgress(0, 1)),
 };
-const LATER = /^(check|shelf|shelves|inspect|savesRun|saveList)$/;   // nobody waits for these, so everything else goes first
+const LATER = /^(check|shelf|shelves|inspect|bytes|savesRun|saveList)$/;   // nobody waits for these, so everything else goes first
 module.exports = { jobs };
 
 if (require.main === module && process.send) {

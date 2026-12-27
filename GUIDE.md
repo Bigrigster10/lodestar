@@ -219,6 +219,20 @@ website in your normal browser; Lodestar never sees your password.
 Star a game to pin it on top, the eye hides it ("Show hidden" brings it back), and sort by name,
 recently played or completion. A green "Playing" badge shows on local games that are running.
 
+## Your plan and notes
+**Library, Plan** keeps track of what you're playing. Each game can be **Playing now**, **Up next**, **Finished** or **Not for me**.
+Drag the games under Up next into the order you want, or use the arrows. Press **Add to your plan** on a game's page to choose, and to
+write a note, like where you stopped. Games you finished or that aren't for you are no longer recommended. Big picture mode has it, too:
+it's in a game's Options.
+
+## Screenshots
+**Library, Screenshots** shows the pictures that Steam, the Xbox Game Bar, NVIDIA and AMD saved of your games, by month or for one game.
+Open one to copy it or find its file. Your other photos are never shown, and Lodestar changes and sends nothing.
+
+## Storage
+**Library, Storage** shows how full your drives are and which games take the most room. The filters find the big ones you never play.
+**Uninstall** asks Steam, which asks you first. For games in your own folders, press **Measure**: adding them up can take a while.
+
 ## What an achievement asks for
 Every achievement shows its description. Games keep some of them secret: point at such a card and press the eye to see what it
 is, or press **Hidden ones** above the list to show them all, in every game. Steam's texts for these are looked up when you open

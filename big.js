@@ -145,7 +145,7 @@
         const all = every(), pc = all.filter((g) => !g.sys), t = lTaste(), rows = [];
         const recent = all.filter((g) => g.last).sort((a, b) => b.last - a.last).slice(0, 20), favs = all.filter(lIsFav).sort(lName), near = pc.filter(lClose).sort((a, b) => (a.total - a.earned) - (b.total - b.earned) || lName(a, b)).slice(0, 20);
         const put = (id, title, list, note = () => '') => { if (list.length) rows.push(shelf(id, title, list.map((g) => card(g, id, note(g))).join(''))); };
-        put('recent', 'Jump back in', recent); put('favs', 'Favorites', favs.slice(0, 40));
+        put('recent', 'Jump back in', recent); put('now', 'Playing now', Plan.list('now').filter((g) => !lHid(g))); put('upnext', 'Up next', Plan.list('next').filter((g) => !lHid(g)).slice(0, 30)); put('favs', 'Favorites', favs.slice(0, 40));
         put('picked', 'Picked for you', t.picks.map((p) => p.g), (g) => { const p = t.picks.find((x) => x.g === g); return p.from ? `Picked because you played ${p.from.name}` : ''; });
         if (S.roms.systems.length) rows.push(shelf('sys', 'Consoles', lSys().map((s) => sysCard(s, 'sys')).join('')));
         put('near', 'Almost finished', near, (g) => `Only ${count(g.total - g.earned, 'achievement')} to go`);
@@ -464,6 +464,7 @@
     sheet(g.name, () => [
       ...(lPlay(g) ? [{ name: lVerb(g), fn: () => launch(g) }] : []), ...(top().id === 'game' && top().args.key === g.key ? [] : [{ name: 'See the game', fn: () => push('game', { key: g.key }) }]),
       { name: lIsFav(g) ? 'Remove from favorites' : 'Add to favorites', fn: () => fav(g) },
+      { name: 'Your plan', note: Plan.of(g) ? Plan.STATES[Plan.of(g).s] : '', fn: () => sheet('Your plan', () => [...Object.entries(Plan.STATES).map(([k, n]) => ({ name: n, on: (Plan.of(g) || {}).s === k, fn: () => { Plan.set(g, k); note(`${g.name}: ${n}`); } })), ...(Plan.of(g) ? [{ name: 'Take it off your plan', fn: () => { Plan.set(g, ''); note(`${g.name} is off your plan`); } }] : [])]) },
       ...([{ name: 'Collections', fn: () => sheet('Collections', () => [{ name: 'New collection', fn: () => ask('Name the new collection', 'Create', (name) => { lSaveCols([...lCols(), { id: 'c' + Date.now().toString(36), name, keys: [g.key] }]); note(`Added ${g.name} to ${name}`); changed(); }) }, ...lCols().filter((c) => !c.f).map((c) => { const inn = lIn(c)(g); return { name: c.name, on: inn, stay: true, fn: () => { lSaveCols(lCols().map((y) => (y.id !== c.id ? y : { ...y, keys: inn ? y.keys.filter((k) => !g.keys.includes(k)) : [...y.keys, g.key] }))); changed(); } }; })]) }]),
       ...(g.copies ? [{ name: 'Show copies separately', fn: () => { lApart(g); if (top().id === 'game') back(); } }] : []),
       ...(lNew(g) && !g.sys && !(S.prefs.libSkip || []).includes(g.key) ? [{ name: "Don't recommend this", fn: () => { lFlip('libSkip', g, true); note(`Lodestar won't recommend ${g.name} any more`); changed(); } }] : []),

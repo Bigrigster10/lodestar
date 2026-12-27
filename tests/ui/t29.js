@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
     lib.here = ['1', '2', '3', '4', '5'];
   }).toString());
   // the Library
-  const tabs = () => $(() => [...document.querySelectorAll('.ltabs button')].map((x) => x.textContent)); ok((await tabs()).join() === 'Home,For you,Browse', 'the Library has tabs: ' + await tabs());
+  const tabs = () => $(() => [...document.querySelectorAll('.ltabs button')].map((x) => x.textContent)); ok((await tabs()).join() === 'Home,For you,Browse,Plan,Screenshots,Storage', 'the Library has tabs: ' + await tabs());
   await p.click('.ltabs [data-tab="you"]'); await rest(500); const heads = () => $(() => [...document.querySelectorAll('#lhome .lshelf h2')].map((x) => x.textContent)); let h = await heads();
   ok(h.length >= 6 && h[0] === 'Picked for you' && h.some((x) => /^Because you played/.test(x)) && h.includes('Give it another try') && h.includes('Hidden gems') && h.includes('New games you have'), 'For you: ' + h.join(', ')); await pic('l-you');
   const twice = await $(() => { const k = [...document.querySelectorAll('#lhome .lshelf .lcard')].map((x) => x.dataset.k); return k.length - new Set(k).size; }); ok(twice === 0, 'no game is in there twice');

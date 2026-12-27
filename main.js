@@ -1858,7 +1858,9 @@ function inherit(root, olds) {
     move(settings.playtime, old, root);
     move(art, from, to);
     if ((P.hours || {})[from]) { P.hours = { ...P.hours }; move(P.hours, from, to); page = true; }
-    for (const k of ['favs', 'hiddenGames']) {
+    for (const k of ['plan', 'gameNotes', 'party']) if ((P[k] || {})[from] !== undefined) { P[k] = { ...P[k] }; move(P[k], from, to); page = true; }
+    if ((P.collections || []).some((c) => (c.keys || []).includes(from))) { P.collections = P.collections.map((c) => ((c.keys || []).includes(from) ? { ...c, keys: c.keys.filter((x) => x !== to).map((x) => (x === from ? to : x)) } : c)); any = page = true; }
+    for (const k of ['favs', 'hiddenGames', 'libSkip']) {
       if (!(P[k] || []).includes(from)) continue;
       P[k] = P[k].filter((x) => x !== from && x !== to).concat(k === 'hiddenGames' && old.startsWith('left:') ? [] : to);   // hidden while it wasn't even installed
       any = page = true;
@@ -1882,7 +1884,7 @@ function adopt(g) {
 /** A found game that's new in the library. Is it one that was known before? */
 function welcome(f) {
   const k = low(f.root), P = settings.prefs, at = (x) => String(x).startsWith('local:') && x.slice(6);
-  const filed = [settings.names, settings.exes, settings.playtime].flatMap((o) => Object.keys(o)).concat([...(P.favs || []), ...(P.hiddenGames || []), ...Object.values(P.chase || {}).map((c) => (c && c.gk) || '')].map(at).filter(Boolean));
+  const filed = [settings.names, settings.exes, settings.playtime].flatMap((o) => Object.keys(o)).concat([...(P.favs || []), ...(P.hiddenGames || []), ...(P.libSkip || []), ...Object.keys(P.plan || {}), ...Object.keys(P.gameNotes || {}), ...Object.keys(P.party || {}), ...(P.collections || []).flatMap((c) => c.keys || []), ...Object.values(P.chase || {}).map((c) => (c && c.gk) || '')].map(at).filter(Boolean));
   const within = filed.filter((r) => low(r) === k || low(r).startsWith(k + '\\'));   // from when its folder was one of yours
   // Deleted, or never seen installed, but its progress is known: that is this one's from now on.
   const ghost = f.emu && f.emu.appId ? null : Object.values(lib()).find((e) => e.source === 'local' && e.gone && e.appId && e.gid !== f.root && oneGame(f, e));
@@ -2145,12 +2147,20 @@ const schemaFile = () => path.join(app.getPath('userData'), 'schema-cache.json')
 let schemaCache = null, schemaBusy = false;
 const schemaQ = [], schemaTried = new Map();
 const sc = () => { if (!schemaCache) { try { schemaCache = JSON.parse(fs.readFileSync(schemaFile(), 'utf8')); } catch { schemaCache = {}; } } return schemaCache; };
-const schemaFor = (appId) => { const e = sc()[appId]; return e && Date.now() - e.at < 30 * 864e5 ? e.defs : null; };
+const schemaFor = (appId) => { const e = sc()[appId]; return e && !(e.open && !e.defs.length) && Date.now() - e.at < 30 * 864e5 ? e.defs : null; };
 function queueSchema(appId) {
-  if (!loadConn('steam') || schemaQ.includes(appId)) return;
-  if (Date.now() - (schemaTried.get(appId) || 0) < 600000) return;
-  schemaTried.set(appId, Date.now());
+  const had = sc()[appId], own = loadConn('steam');
+  if (!own && (!lookups() || (had && had.open && Date.now() - had.at < 7 * 864e5))) return;   // the open list has nothing for it
+  if (schemaQ.includes(appId)) return;
+  const once = (own ? 'own:' : 'open:') + appId;
+  if (Date.now() - (schemaTried.get(once) || 0) < 600000) return;
+  schemaTried.set(once, Date.now());
   schemaQ.push(appId); pumpSchema();
+}
+/** Without Steam connected: the list Steam's own pages use, which anyone can ask for. When that has nothing, the game can still have achievements. */
+async function openSchema(id) {
+  const j = await steamGet('IPlayerService/GetGameAchievements/v1', { appid: id, language: 'english' }), pic = (f) => (f ? `https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/${id}/${f}` : undefined);
+  return ((j.response && j.response.achievements) || []).map((a) => ({ name: String(a.internal_name), displayName: a.localized_name, description: a.localized_desc, hidden: !!a.hidden, icon: pic(a.icon), icongray: pic(a.icon_gray) }));
 }
 async function pumpSchema() {
   if (schemaBusy) return;
@@ -2159,11 +2169,11 @@ async function pumpSchema() {
   try {
     while (schemaQ.length) {
       const id = schemaQ.shift(), c = loadConn('steam');
-      if (!c) break;
+      if (!c && !lookups()) break;
       try {
-        const j = await steamGet('ISteamUserStats/GetSchemaForGame/v2', { key: c.key, appid: id, l: 'english' });
-        const arr = (j.game && j.game.availableGameStats && j.game.availableGameStats.achievements) || [];
-        sc()[id] = { at: Date.now(), defs: arr.map((d) => ({ name: d.name, displayName: d.displayName, description: d.description, hidden: d.hidden === 1, icon: d.icon, icongray: d.icongray })) };
+        const j = c && await steamGet('ISteamUserStats/GetSchemaForGame/v2', { key: c.key, appid: id, l: 'english' });
+        const arr = (j && j.game && j.game.availableGameStats && j.game.availableGameStats.achievements) || [];
+        sc()[id] = !c ? { at: Date.now(), open: true, defs: await openSchema(id) } : { at: Date.now(), defs: arr.map((d) => ({ name: d.name, displayName: d.displayName, description: d.description, hidden: d.hidden === 1, icon: d.icon, icongray: d.icongray })) };
         try { fs.writeFileSync(schemaFile(), JSON.stringify(sc())); } catch {}
         got = true;
       } catch {}   // offline / bad key: retried in 10 minutes
@@ -2193,6 +2203,58 @@ handle('ach-texts', async (appId) => {
     }).catch(() => (had ? had.t : {})).finally(() => wordsAsked.delete(id)));
   }
   return wordsAsked.get(id);
+});
+
+/* ---------- Your screenshots, and how much room games take (disk/shots.js, disk/space.js) ---------- */
+const shotFinder = require('./disk/shots'), space = require('./disk/space');
+let shots = new Map();   // id -> the picture. The window only knows the ids, so it can't open anything else
+const videosDir = () => (process.env.LODESTAR_DATA_DIR ? path.join(process.env.USERPROFILE || os.homedir(), 'Videos') : app.getPath('videos'));
+handle('shots', async () => {
+  const v = videosDir(), l = await shotFinder.find({ steam: await steamFolder().catch(() => null), videos: (await drives.ok(v)) ? v : null }), now = new Map();
+  const out = l.map((x) => { const id = sha(low(x.file), 16); now.set(id, x); return { id, big: fileHref(x.file), small: x.thumb ? fileHref(x.thumb) : '', app: x.app, name: x.name, at: x.at }; });
+  shots = now; return out;
+});
+const shotOf = (id) => { const x = shots.get(String(id)); if (!x) throw new Error("That picture isn't there any more."); return x; };
+handle('shot-small', async (id) => {   // a small copy, made the first time it comes into view
+  const x = shotOf(id), dir = path.join(app.getPath('userData'), 'shot-thumbs'), to = path.join(dir, sha(low(x.file) + x.at, 20) + '.jpg');
+  if (!fs.existsSync(to)) {
+    const img = await nativeImage.createThumbnailFromPath(x.file, { width: 480, height: 270 });
+    if (img.isEmpty()) return fileHref(x.file);
+    await fs.promises.mkdir(dir, { recursive: true }); await fs.promises.writeFile(to, img.toJPEG(85));
+  }
+  return fileHref(to);
+});
+handle('shot-show', (id) => { shell.showItemInFolder(shotOf(id).file); return true; });
+handle('shot-copy', (id) => { const img = nativeImage.createFromPath(shotOf(id).file); if (img.isEmpty()) throw new Error("Lodestar couldn't read that picture."); clipboard.writeImage(img); return true; });
+
+const roomFile = () => path.join(app.getPath('userData'), 'space.json');
+let room = null, measuring = null;
+const roomNow = () => { if (!room) { try { room = JSON.parse(fs.readFileSync(roomFile(), 'utf8')) || {}; } catch { room = {}; } } return room; };   // folder in lower case -> { bytes, at }
+const localRooms = () => Object.values(lib()).filter((e) => e && e.source === 'local' && !e.gone && !String(e.gid).startsWith('left:')).map((e) => { const f = foundGames().get(low(e.gid)); return { key: 'local:' + e.gid, name: e.name, dir: f ? foundInfo(f).where : e.gid }; });
+/** Steam asks before it does anything. */
+handle('steam-uninstall', (app) => { if (!/^\d{1,10}$/.test(String(app))) throw new Error('That is not a Steam game.'); shell.openExternal('steam://uninstall/' + app); return true; });
+handle('space', async () => {
+  const steam = await steamFolder().catch(() => null), own = steam ? await space.installed(steam, (d) => drives.ok(d)) : [], had = roomNow();
+  const games = own.map((x) => ({ key: 'steam:' + x.app, name: x.name, bytes: x.bytes, drive: drives.driveOf(x.dir) })), out = [];
+  for (const x of localRooms()) { const r = had[low(x.dir)]; games.push({ key: x.key, name: x.name, bytes: r ? r.bytes : null, at: r ? r.at : 0, drive: drives.driveOf(x.dir) }); }
+  for (const d of new Set([...games.map((g) => g.drive), (process.env.SystemDrive || 'C:').toUpperCase()])) {
+    if (!/^[A-Z]:$/.test(d) || !(await drives.ok(d + '\\'))) continue;
+    try { const s = await fs.promises.statfs(d + '\\'); out.push({ name: d, free: s.bavail * s.bsize, total: s.blocks * s.bsize }); } catch { /* it doesn't say */ }
+  }
+  return { games, drives: out.sort((a, b) => a.name.localeCompare(b.name)), busy: measuring };
+});
+/** Adds up the games Steam doesn't know, one after another. */
+handle('space-measure', () => {
+  if (measuring) return false;
+  const l = localRooms(), lost = new Set(); measuring = { done: 0, total: l.length };
+  (async () => {
+    for (const x of l) {
+      const d = drives.driveOf(x.dir);
+      if (!lost.has(d) && await drives.ok(x.dir)) try { const bytes = await drives.outside('bytes', [x.dir]); if (bytes !== null) roomNow()[low(x.dir)] = { bytes, at: Date.now() }; } catch (e) { if (e.silent) lost.add(d); }
+      measuring.done++; tellWindow('space', { ...measuring });
+    }
+  })().finally(() => { try { fs.writeFileSync(roomFile(), JSON.stringify(roomNow())); } catch { /* measured again next time */ } measuring = null; tellWindow('space', null); });
+  return true;
 });
 
 /* ---------- Scan report: what was found, and why a game might be missing ---------- */
@@ -3050,7 +3112,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['plan', 'gameNotes', 'achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- your wishlist: what Steam has on it, and a word when something on it is on sale ---------- */
 handle('steam-wishes', async () => {
