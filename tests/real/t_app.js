@@ -21,14 +21,14 @@ const NAMES_IN = (t) => NAMES.every((n) => t.includes(n));
   const data = path.join(base, 'data');
   fs.mkdirSync(data);
   const look = process.argv[2] || 'galaxy';
-  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, toldTray: true, prefs: { theme: look, startIn: 'hub' } }));
+  fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ galaxyDefault: true, toldTray: true, prefs: { theme: look, startIn: 'hub', jumpKey: 'Control+Alt+Shift+F11' } }));
   const login = '"users"\n{\n\t"76561199999265739"\n\t{\n\t\t"AccountName"\t\t"nova_main"\n\t\t"PersonaName"\t\t"Nova"\n\t\t"MostRecent"\t\t"1"\n\t\t"timestamp"\t\t"1796875940"\n\t}\n\t"76561197960287930"\n\t{\n\t\t"AccountName"\t\t"couch"\n\t\t"PersonaName"\t\t"Couch Co-op"\n\t\t"timestamp"\t\t"1790000000"\n\t}\n}\n';
   const steamDir = H.makeSteam(base, { 2039000011: 'Nova', 22202: 'Couch Co-op' }, login);
   const games = path.join(base, 'Games');
   for (const g of ['Hollow Knight/hollow_knight.exe', 'Celeste/Celeste.exe', 'Hades/x64/Hades.exe', 'Outer Wilds/OuterWilds.exe']) H.makeGame(games, g, 300000);
 
   const env = { ...process.env, ...require('./home')(base), LODESTAR_DATA_DIR: data, LODESTAR_STEAM_DIR: steamDir, LODESTAR_FAKE_STEAM: 'stopped', LODESTAR_FAKE_ACTIVE_USER: '2039000011',
-    LODESTAR_LEGACY_ADDER_CONFIG: path.join(base, 'no-old-adder.json'), AM_SYNC_DELAY: '999999999', LODESTAR_COMMUNITY: '', LODESTAR_DISCORD_ID: '' };
+    LODESTAR_LEGACY_ADDER_CONFIG: path.join(base, 'no-old-adder.json'), AM_SYNC_DELAY: '999999999', LODESTAR_COMMUNITY: '', LODESTAR_DISCORD_ID: '', LODESTAR_KEYS: '1', AM_JUMP_REST_MS: '400' };
   delete env.ELECTRON_RUN_AS_NODE;
   const exe = process.env.LODESTAR_EXE;
   delete env.LODESTAR_EXE;
@@ -71,7 +71,7 @@ const NAMES_IN = (t) => NAMES.every((n) => t.includes(n));
     ok(info.wco && info.wco.visible && info.wco.h === 40, 'Windows draws its buttons over the top bar (40 px tall)');
     ok(parseInt(info.wcoRight, 10) > 100 && parseInt(info.wcoRight, 10) < 200, 'the top bar leaves room for the window buttons (' + info.wcoRight + ')');
     ok(look !== 'galaxy' || (info.galaxy && info.theme === 'galaxy'), 'Galaxy sky is on');
-    ok(info.doors.length === 4 && info.doors.every(Boolean), 'all four home menu cards are filled edge to edge ' + JSON.stringify(info.doors));
+    ok(info.doors.length === 5 && info.doors.every(Boolean), 'all five home menu cards are filled edge to edge ' + JSON.stringify(info.doors));
     ok(info.ringEmpty, 'no achievements yet: the ring shows a trophy instead of 0%');
     ok(/No PC games added to Nova's library yet/.test(info.adderSub), 'home menu reads the pretend Steam: ' + info.adderSub);
     await shot('1-hub-' + look);
@@ -138,6 +138,15 @@ const NAMES_IN = (t) => NAMES.every((n) => t.includes(n));
     await sleep(700);
     ok(await page.isVisible('#app #tabs'), "the tray's Achievements item opens Achievements");
     await shot('6-achievements-' + look);
+
+    // the Jump back in pop-up: a real window of its own, with a shortcut Windows really gives it (one nobody presses)
+    const key = await page.evaluate(() => window.api.jumpKey()); ok(key.ok && key.data.ok && key.data.key === 'Control+Alt+Shift+F11', 'Windows gives Lodestar its shortcut ' + JSON.stringify(key.data));
+    await page.evaluate(() => window.api.jumpList({ games: [{ key: 'steam:1', keys: ['steam:1'], name: 'Hollow Depths', from: 'Steam', play: { type: 'steam', id: '1' }, pc: true, last: Date.now() / 1000 - 7300, got: 1, of: 2 }], look: { vars: { '--ink': '#123456' } } }));
+    const [pop] = await Promise.all([app.waitForEvent('window', { timeout: 15000 }), page.evaluate(() => window.api.jumpOpen())]); pop.on('pageerror', (e) => errs.push('pop-up: ' + e.message)); await pop.waitForSelector('#strip [role=option]', { timeout: 15000 });
+    // Moving it out of sight (quiet.js) can cross to a screen with another scale, which stretches it. Opening it on a screen doesn't.
+    await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'Jump back in'), [x, y] = w.getPosition(); w.setBounds({ x, y, width: 828, height: 580 }); }); await sleep(300);
+    ok(/Hollow Depths/.test(await pop.innerText('#info')) && await pop.evaluate(() => innerWidth === 828 && innerHeight === 580 && getComputedStyle(document.getElementById('card')).backgroundColor === 'rgb(18, 52, 86)'), 'the pop-up opens with your games ' + await pop.evaluate(() => [innerWidth, innerHeight, devicePixelRatio, getComputedStyle(document.getElementById('card')).backgroundColor, document.getElementById('info').innerText].join())); await pop.screenshot({ path: path.join(OUT, '7-jump.png') }).catch(() => {});
+    const n = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((x) => x.getTitle() === 'Jump back in').length); ok(await n() === 1, 'in one window'); await pop.keyboard.press('Escape'); await sleep(1200); ok(await n() === 0, 'Esc closes it, and soon it takes no memory any more');
 
     ok(errs.length === 0, 'no errors in the window ' + JSON.stringify(errs.slice(0, 5)));
   } finally {

@@ -88,14 +88,14 @@ module.exports = (name, timers = {}) => {
     constructor() { super(); const mine = runs.getStore() || app; this.webContents = Object.assign(new EE(), { send: (c, d) => { if (c === 'changed') mine.told.push(d); }, isLoading: () => false, getURL: () => '', setWindowOpenHandler: noop, capturePage: async () => null }); }
     isVisible() { return !!app.front; } isDestroyed() { return false; } isMinimized() { return false; } isFocused() { return !!app.front; }
   }
-  for (const m of ['show', 'hide', 'focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setTitleBarOverlay', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
+  for (const m of ['destroy', 'show', 'hide', 'focus', 'restore', 'loadFile', 'removeMenu', 'flashFrame', 'setTitleBarOverlay', 'setBackgroundColor', 'setBounds', 'setAlwaysOnTop', 'setIgnoreMouseEvents', 'showInactive']) Win.prototype[m] = noop;
   const image = { resize: () => image, isEmpty: () => true, toPNG: () => Buffer.alloc(0) };
   const electron = (mine) => ({
     app: Object.assign(new EE(), { requestSingleInstanceLock: () => true, commandLine: { appendSwitch: (s) => stage.switches.push(s) }, setName: noop, setPath: noop, getPath: () => data, getAppPath: () => data, getVersion: () => '3.0.0', whenReady: () => Promise.resolve(), setAppUserModelId: noop, setLoginItemSettings: noop, quit: noop, isPackaged: false }),
     ipcMain: { handle: (n, f) => { mine.H[n] = (...a) => f({}, ...a); }, on: noop }, BrowserWindow: Win, clipboard: { writeText: noop }, session: stage.session || {},
     dialog: { showOpenDialog: async (_w, o) => { mine.dialogs.push(o); return stage.picks ? { filePaths: [stage.picks] } : { canceled: true, filePaths: [] }; }, showSaveDialog: async () => (stage.saveTo ? { filePath: stage.saveTo } : { canceled: true }) },
     shell: { openExternal: async (u) => { mine.opened.push(u); }, openPath: async (p) => { mine.opened.push(p); return ''; }, showItemInFolder: (p) => { mine.shown.push(p); }, writeShortcutLink: (p, how, o) => { mine.links[p] = o || how; fs.writeFileSync(p, 'link'); return true; } },
-    safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t },
+    globalShortcut: { register: (k, f) => { if (stage.taken === k) return false; mine.keys[k] = f; return true; }, unregister: (k) => { delete mine.keys[k]; } }, safeStorage: { isEncryptionAvailable: () => false }, Menu: { buildFromTemplate: (t) => t },
     Tray: class extends EE { setToolTip() {} setContextMenu() {} }, Notification: class extends EE { constructor(o) { super(); mine.notes.push(o.title); } show() {} static isSupported() { return true; } },
     nativeImage: { createFromPath: () => image, createFromDataURL: () => image, createThumbnailFromPath: async (p, size) => { if (!stage.shrink) throw new Error('no thumbnail'); return stage.shrink(p, size); } }, screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1040 } }) },
   });
@@ -129,13 +129,15 @@ module.exports = (name, timers = {}) => {
     start: async (env = {}) => {
       if (app) { await sleep(1700); app.over = true; app.timers.forEach(clear); await sleep(30); }
       Object.assign(process.env, env);
-      app = { told: [], notes: [], opened: [], shown: [], dialogs: [], links: {}, H: {}, timers: [] };
+      app = { told: [], notes: [], opened: [], shown: [], dialogs: [], links: {}, keys: {}, H: {}, timers: [] };
       app.electron = electron(app);
       const keep = /node_modules|[\\/]tests[\\/]/;
       for (const k of Object.keys(require.cache)) if (!keep.test(k)) delete require.cache[k];
       runs.run(app, () => require(path.join(__dirname, '..', '..', 'main.js')));
       await sleep(20);
     },
+    /** The addresses that were opened in the browser. */
+    openedUrls: () => app.opened, keys: () => app.keys,
     call: async (n, ...a) => {
       if (!app.H[n]) throw new Error('nobody answers "' + n + '"');
       const r = await runs.run(app, () => app.H[n](...a));

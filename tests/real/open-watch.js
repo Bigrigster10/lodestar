@@ -41,7 +41,7 @@ app.on('browser-window-created', (_e, w) => {
         seen.drawn = drawn ? since(drawn) : null;
         seen.entrance = entrance ? since(entrance) : null;
         seen.screen = await ask(`const v = document.body.dataset.view, root = document.getElementById('adder').shadowRoot;
-          const there = v === 'hub' ? document.querySelectorAll('#hub .door').length === 4 : v === 'adder' ? !!(root && root.querySelector('.hero-title')) : v === 'ach' ? document.getElementById('main').childElementCount > 0 : false;
+          const there = v === 'hub' ? document.querySelectorAll('#hub .door').length === 5 : v === 'adder' ? !!(root && root.querySelector('.hero-title')) : v === 'ach' ? document.getElementById('main').childElementCount > 0 : false;
           return v + (there ? ', complete' : ', not complete');`);
         seen.theme = await ask('return document.documentElement.dataset.theme;');
       } catch (e) { seen.error = e.message; }

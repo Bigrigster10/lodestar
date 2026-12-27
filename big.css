@@ -101,6 +101,66 @@ body.bigpic>#appbar,body.bigpic>#views{visibility:hidden}
 .bletter.go{animation:bigLetter .8s ease-out both}
 @keyframes bigLetter{0%,45%{opacity:.95}100%{opacity:0}}
 
+/* the lists in a row, above the covers */
+.bquick{position:absolute;top:14.7rem;left:4rem;right:4rem;z-index:3;display:flex;gap:.8rem}
+.blow{top:18.6rem}
+
+/* For you, Browse, your numbers, the store */
+.byou{top:6rem;padding:.6rem 0 22rem;-webkit-mask:linear-gradient(transparent,#000 1.4rem);mask:linear-gradient(transparent,#000 1.4rem)}
+.bpad .bfive{padding-left:4rem!important;padding-right:4rem!important}
+.byou h1{padding:1.4rem 4rem 0;font:700 3rem/1.2 var(--display)}
+#big .bspot{flex:none;width:44rem;height:21rem;padding:0;border-radius:1.1rem;overflow:hidden;background:var(--ink2)}
+.bspot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.bspott{position:absolute;inset:auto 0 0;padding:7rem 2rem 1.5rem;display:flex;flex-direction:column;gap:.7rem;background:linear-gradient(transparent,#000c 70%);color:#fff}
+.bspott b{font:700 2.6rem/1.1 var(--display)}
+#big .bspott .llogo{max-width:18rem;max-height:6.4rem}
+.bspott small{font-size:1.2rem}
+.bspot.on{z-index:2;transform:scale(1.02);box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2),0 1.6rem 3rem -.6rem #000}
+#big .bcard.named{align-self:flex-start}
+.named b,.named small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.named b{margin-top:.8rem;font-weight:600;font-size:1.1rem}
+.named small{font-size:1rem;color:var(--dim)}
+#big .named.on{box-shadow:none}
+.named.on .bpic{box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2),0 1.6rem 3rem -.6rem #000}
+.named.on b{overflow:visible;white-space:normal;color:var(--gold1);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.btiles{display:flex;flex-wrap:wrap;gap:1.4rem 4rem;padding:1.4rem 4rem .6rem}
+.btiles b{display:block;font:700 3rem/1.1 var(--display);color:var(--gold1)}
+.btiles span{color:var(--dim)}
+.bstatc>div{padding:.25rem 4rem}
+#big .bbar1{display:grid;grid-template-columns:16rem 1fr 9rem;align-items:center;gap:1.4rem;width:62rem;padding:.5rem 1rem;border-radius:.6rem;font-weight:600}
+.bbar1 i{height:.9rem;border-radius:99px;background:var(--gold2)}
+.bbar1 small{font-size:1.1rem;color:var(--dim)}
+#big .bbar1.on{background:color-mix(in srgb,var(--ink2) 70%,var(--text) 14%);box-shadow:0 0 0 .2rem var(--gold2)}
+.bask{width:36rem}
+.bask .bq{margin-top:1.4rem}
+
+#big .bshop{flex:none;align-self:flex-start;width:19rem;padding:0;border-radius:.8rem;background:none}
+.bsp{position:relative;display:block;aspect-ratio:616/353;border-radius:.8rem;overflow:hidden;background:linear-gradient(150deg,hsl(var(--h) 32% 30%),hsl(calc(var(--h) + 30) 35% 14%));box-shadow:0 .7rem 1.6rem -.8rem #000}
+.bsp img{width:100%;height:100%;object-fit:cover;display:block}
+.bsp em{position:absolute;top:.6rem;right:.6rem;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:#000a;color:var(--gold1)}
+.bsp em svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.bshop>b{display:block;margin-top:.7rem;font-weight:600;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bsl{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:2.7rem}
+.bsl small{min-width:0;font-size:1rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bshop.have .bsp img{filter:brightness(.6)}
+.bshop.on{z-index:2;transform:scale(1.05)}
+.bshop.on .bsp{box-shadow:0 0 0 .22rem var(--ink),0 0 0 .5rem var(--gold2),0 1.6rem 3rem -.6rem #000}
+.bshop.on>b{color:var(--gold1)}
+#big .bfive .bshop{width:auto;min-width:0}
+#big .spr{font-size:1.1rem;border-radius:.4rem}
+#big .spr em{font-size:1.2rem;padding:0 .5rem}
+#big .spr s,#big .spr small{font-size:.9rem}
+#big .spr>b,#big .spr>span{padding:.3rem .7rem}
+.bspot .spr{position:absolute;right:1.6rem;bottom:1.6rem;background:#24331a}
+.bspot .spr:not(.off){background:#000a;color:#fff}
+#big .bkind img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+.bsays{max-width:62rem;margin:1.2rem 0 0;font-size:1.25rem;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#big .boffer{height:9.4rem;width:17rem}
+.b-shopg .bfirst{min-height:41rem}
+.boffer .spr{position:absolute;top:1.2rem;left:1.3rem}
+.blowp{margin-left:1.4rem;font:500 1.1rem var(--body);color:var(--dim)}
+.byou .loader,.bpage>.loader{margin:4rem auto}
+
 /* search */
 .bfindl{position:absolute;left:4rem;top:8rem;width:31rem}
 .bq{display:flex;align-items:center;gap:1rem;height:5rem;padding:0 1.5rem;border-radius:.9rem;background:color-mix(in srgb,var(--ink2) 90%,var(--text) 6%);font:600 1.8rem var(--display);white-space:nowrap;overflow:hidden}

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jump back in</title>
+<style>
+@font-face{font-family:Chakra;src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Chakra;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Chakra;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-600-normal.woff2) format('woff2');font-weight:600}
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Orbitron;src:url(fonts/orbitron-latin-500-normal.woff2) format('woff2');font-weight:500}
+@font-face{font-family:Orbitron;src:url(fonts/orbitron-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:PressStart;src:url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2');font-weight:400 700}
+@font-face{font-family:VT323;src:url(fonts/vt323-latin-400-normal.woff2) format('woff2');font-weight:400 700}
+@font-face{font-family:JBMono;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:JBMono;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2');font-weight:600 700}
+@font-face{font-family:Playfair;src:url(fonts/playfair-display-latin-600-normal.woff2) format('woff2');font-weight:500 600}
+@font-face{font-family:Playfair;src:url(fonts/playfair-display-latin-700-normal.woff2) format('woff2');font-weight:700}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-400-normal.woff2) format('woff2');font-weight:400 500}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600 700}
+:root{--ink:#060a1f;--text:#eef1ff;--dim:#a9b1d6;--faint:#7079a6;--line:rgba(160,175,255,.13);--line2:rgba(160,175,255,.26);--gold1:#ffe6a3;--gold2:#f6b545;--gold3:#d5742a;--display:Chakra,"Segoe UI",sans-serif;--body:Manrope,"Segoe UI",sans-serif;--r1:22px;--r2:14px;--r3:10px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:transparent;overflow:hidden;font:14px/1.4 var(--body);color:var(--text);user-select:none}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#card{position:absolute;inset:22px 24px 30px;display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r1);background:var(--ink);border:1px solid var(--line2);box-shadow:0 14px 26px rgba(0,0,0,.5);animation:in .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(-8px) scale(.985)}}
+.still #card{animation:none}
+#top{display:flex;align-items:center;gap:12px;height:58px;padding:0 20px;flex:none}
+#top svg{width:20px;height:20px;color:var(--gold2);flex:none}
+#q{flex:1;min-width:0;background:none;border:0;outline:0;font-size:17px}
+#q::placeholder{color:var(--dim)}
+#q::-webkit-search-cancel-button{display:none}
+#now{display:flex;flex-direction:column;flex:1;min-height:0}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:hsl(var(--h) 35% 18%);color:#fff}
+#stage>img.art,#stage>i{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+#stage>img.art.soft{filter:blur(26px) saturate(1.2);transform:scale(1.2)}
+#stage>i{background:linear-gradient(90deg,rgba(0,0,0,.78),rgba(0,0,0,.35) 55%,rgba(0,0,0,.05)),linear-gradient(0deg,rgba(0,0,0,.55),transparent 55%)}
+#info{position:absolute;left:24px;right:24px;bottom:20px;display:flex;align-items:flex-end;gap:24px}
+#info>div{flex:1;min-width:0}
+#info .logo{display:block;max-width:300px;max-height:96px;object-fit:contain;object-position:0 100%;margin-bottom:10px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+#info h1{font:700 30px/1.12 var(--display);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px;text-wrap:balance}
+#info p{color:rgba(255,255,255,.84);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#go{flex:none;border:0;cursor:pointer;height:46px;padding:0 30px;border-radius:var(--r2);background:linear-gradient(135deg,var(--gold1),var(--gold2) 55%,var(--gold3));color:#1d1204;font:700 17px var(--display)}
+#go:hover{filter:brightness(1.07)}
+#go:disabled{filter:grayscale(.7);cursor:default}
+#strip{display:flex;gap:14px;padding:16px 20px 14px;flex:none}
+#strip div{position:relative;flex:0 0 calc((100% - 70px)/6);aspect-ratio:2/3;border-radius:var(--r3);cursor:pointer;background:hsl(var(--h) 35% 24%);outline:2px solid transparent;outline-offset:3px;transition:transform .14s}
+#strip div img,#strip div span{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+#strip div span{display:grid;place-items:center;padding:8px;text-align:center;color:#fff;font:600 14px/1.2 var(--display);overflow-wrap:anywhere}
+#strip div[aria-selected=true]{outline-color:var(--gold2)}
+#strip em{position:absolute;left:6px;bottom:6px;font:600 12px var(--body);background:rgba(0,0,0,.78);color:#fff;border-radius:6px;padding:2px 7px}
+#found{flex:1;min-height:0;overflow:hidden;padding:0 12px 6px}
+#found div{display:flex;align-items:center;gap:14px;height:49px;padding:0 12px;border-radius:var(--r3);cursor:pointer}
+#found div[aria-selected=true]{background:color-mix(in srgb,var(--gold2) 20%,transparent)}
+#found img,#found .no{width:28px;height:40px;border-radius:5px;object-fit:cover;flex:none;background:hsl(var(--h) 35% 24%)}
+#found .no{display:grid;place-items:center;color:#fff;font:600 12px var(--display)}
+#found b{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#found small{color:var(--dim);font-size:13px;white-space:nowrap}
+.none{padding:70px 40px;text-align:center;color:var(--dim);font-size:15px;margin:auto}
+#foot{display:flex;align-items:center;gap:18px;height:42px;padding:0 20px;flex:none;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+#foot span{white-space:nowrap}
+#say{margin-left:auto;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+kbd{font:600 11.5px var(--body);color:var(--text);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;margin-right:5px}
+</style>
+</head>
+<body>
+<div id="card" role="dialog" aria-label="Jump back in">
+  <div id="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 14.2 9.8 22.5 12l-8.3 2.2L12 22.5l-2.2-8.3L1.5 12l8.3-2.2Z"/></svg>
+    <input id="q" type="search" role="combobox" aria-expanded="true" aria-controls="strip" aria-label="Find a game" placeholder="Jump back in, or type to find any game" autocomplete="off" spellcheck="false"></div>
+  <div id="now"><div id="stage"></div><div id="strip" role="listbox" aria-label="Recent games"></div></div>
+  <div id="found" role="listbox" aria-label="Games" hidden></div>
+  <div id="foot"><span id="h1"></span><span id="h2"></span><span><kbd>Ctrl Enter</kbd>See in Lodestar</span><span><kbd>Esc</kbd>Close</span><span id="say" role="status"></span></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); for (const [n, w] of [[31536000, 'year'], [2592000, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']]) if (s >= n) { const v = Math.floor(s / n); return `${v} ${w}${v > 1 ? 's' : ''} ago`; } return 'just now'; };
+const spent = (s) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${(s / 3600).toFixed(s < 36000 ? 1 : 0)} h`);
+const about = (g) => [g.on ? 'Running now' : g.last ? `Played ${ago(g.last)}` : 'Not played yet', g.secs >= 60 ? `${spent(g.secs)} in total` : '', g.of ? `${g.got} of ${g.of} achievements` : ''].filter(Boolean).join(', ');
+const verb = (g) => (g.on ? 'Running' : g.pc ? 'Play' : 'Install');
+let D = { games: [], recent: [] }, by = new Map(), shown = [], at = 0, starting = false, found = [];
+const typed = () => $('q').value.trim().toLowerCase(), list = () => (typed() ? $('found') : $('strip'));
+const small = (g, cls) => (g.thumb ? `<img src="${esc(g.thumb)}" alt="" data-name="${esc(g.name)}">` : `<span class="${cls}">${esc(cls ? g.name[0] : g.name)}</span>`);
+
+function stage() {
+  const g = shown[at], el = $('stage'); if (!g || typed()) return;
+  el.style.setProperty('--h', hue(g.name));
+  el.innerHTML = `${g.hero || g.thumb ? `<img class="art${g.hero ? '' : ' soft'}" src="${esc(g.hero || g.thumb)}" alt="">` : ''}<i></i><div id="info"><div>${g.logo ? `<img class="logo" src="${esc(g.logo)}" alt="${esc(g.name)}">` : `<h1>${esc(g.name)}</h1>`}<p>${esc(about(g))}</p></div><button id="go" tabindex="-1"${g.on ? ' disabled' : ''}>${verb(g)}</button></div>`;
+  $('go').onclick = () => play();
+}
+function mark() {
+  [...list().children].forEach((b, n) => b.setAttribute('aria-selected', String(n === at)));
+  if (shown[at]) $('q').setAttribute('aria-activedescendant', (typed() ? 'f' : 'r') + at); else $('q').removeAttribute('aria-activedescendant');
+  stage();
+}
+function draw(keep) {
+  const q = typed(), was = keep && shown[at] ? shown[at].key : '';
+  if (q) {
+    const bare = q.replace(/\s/g, ''), rank = (x) => (x.n === q ? 0 : x.n.startsWith(q) ? 1 : bare.length > 1 && x.short.startsWith(bare) ? 2 : x.w.some((w) => w.startsWith(q)) ? 3 : x.n.includes(q) ? 4 : 9);
+    shown = found.map((x) => [x.g, rank(x)]).filter((x) => x[1] < 9).sort((a, b) => a[1] - b[1] || b[0].pc - a[0].pc || b[0].last - a[0].last || a[0].name.localeCompare(b[0].name, undefined, { numeric: true })).slice(0, 7).map((x) => x[0]);
+    $('found').innerHTML = shown.map((g, i) => `<div role="option" id="f${i}" data-n="${i}" style="--h:${hue(g.name)}">${small(g, 'no')}<b>${esc(g.name)}</b><small>${esc(g.from)}${g.pc ? '' : ', not installed'}</small></div>`).join('') || '<p class="none">No game with that name in your library</p>';
+  } else {
+    shown = D.recent.map((k) => by.get(k)).filter(Boolean);
+    $('strip').innerHTML = shown.map((g, i) => `<div role="option" id="r${i}" data-n="${i}" aria-label="${esc(g.name)}" title="${esc(g.name)}" style="--h:${hue(g.name)}">${small(g, '')}${g.on ? '<em>Running</em>' : ''}</div>`).join('');
+    if (!shown.length) $('stage').innerHTML = `<p class="none" style="color:#fff">${D.games.length ? 'The games you play show up here. Type a name to start one.' : 'Open Lodestar once, so it can find your games.'}</p>`;
+  }
+  $('now').hidden = !!q; $('found').hidden = !q; $('strip').hidden = !q && !shown.length; $('q').setAttribute('aria-controls', q ? 'found' : 'strip');
+  at = Math.max(0, was ? shown.findIndex((g) => g.key === was) : 0);
+  $('h1').innerHTML = q ? '<kbd>↑ ↓</kbd>Choose' : '<kbd>← →</kbd>Choose'; $('h2').innerHTML = '<kbd>Enter</kbd>' + (shown[at] && !shown[at].pc ? 'Install' : 'Play');
+  mark();
+}
+const say = (t) => { $('say').textContent = $('say').title = t; };
+async function play() {
+  const g = shown[at]; if (!g || starting) return;
+  starting = true; say(g.pc ? 'Starting…' : 'Opening Steam…');
+  try { const r = await window.jump.play(g.key); say(r && r.ok === false ? r.error : ''); } catch { say("That didn't work. Try again from Lodestar."); }
+  starting = false;
+}
+const move = (n) => { if (!shown.length) return; at = (at + n + shown.length) % shown.length; say(''); $('h2').innerHTML = '<kbd>Enter</kbd>' + (shown[at].pc ? 'Play' : 'Install'); mark(); };
+document.onkeydown = (e) => {
+  const q = typed(), k = e.key;
+  if (k === 'Escape') { e.preventDefault(); if ($('q').value) { $('q').value = ''; draw(); } else window.jump.hide(); }
+  else if (k === 'Enter') { e.preventDefault(); if (e.repeat || e.isComposing) return; if (e.ctrlKey) { if (shown[at]) window.jump.see(shown[at].key); } else play(); }
+  else if (k === 'Tab') { e.preventDefault(); move(e.shiftKey ? -1 : 1); }
+  else if (q ? k === 'ArrowDown' : k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); move(1); }
+  else if (q ? k === 'ArrowUp' : k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); move(-1); }
+  else return;
+};
+$('q').oninput = () => { say(''); draw(); };
+for (const id of ['strip', 'found']) $(id).onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; const n = Number(b.dataset.n), again = n === at; at = n; mark(); if (id === 'found' || again) play(); };
+document.onmousedown = (e) => { if (!e.target.closest('#card')) window.jump.hide(); else if (e.target.id !== 'q') e.preventDefault(); };   // the search box keeps the keyboard
+document.addEventListener('error', (e) => {   // a picture that can't be loaded
+  const i = e.target; if (i.tagName !== 'IMG') return;
+  if (i.classList.contains('logo')) { const h = document.createElement('h1'); h.textContent = i.alt; i.replaceWith(h); } else if (i.classList.contains('art')) i.remove();
+  else { const s = document.createElement('span'), row = !!i.closest('#found'); s.className = row ? 'no' : ''; s.textContent = row ? i.dataset.name[0] : i.dataset.name; i.replaceWith(s); }
+}, true);
+const show = (d) => {
+  D = d; by = new Map(d.games.map((g) => [g.key, g]));
+  found = d.games.map((g) => { const n = g.name.toLowerCase(), w = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean); return { g, n, w, short: w.map((x) => (/^\d+$/.test(x) ? x : x[0])).join('') }; });
+  const root = document.documentElement, L = d.look || {}; for (const [k, v] of Object.entries(L.vars || {})) root.style.setProperty(k, v);
+  root.classList.toggle('light', !!L.light); root.classList.toggle('still', !!L.still);
+  if (d.fresh) { $('q').value = ''; at = 0; say(''); starting = false; $('card').style.animation = 'none'; void $('card').offsetWidth; $('card').style.animation = ''; }
+  draw(!d.fresh); $('q').focus();
+};
+if (window.jump) window.jump.onShow(show);
+window.__show = show;   // for the tests
+</script>
+</body>
+</html>

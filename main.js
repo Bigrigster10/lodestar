@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, Tray, Menu, Notification, nativeImage, clipboard, screen, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, safeStorage, shell, Tray, Menu, Notification, nativeImage, clipboard, screen, session, globalShortcut } = require('electron');
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +11,7 @@ const { finder } = require('./disk/found');
 const { low } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
-const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper');
+const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump');
 const { legacyMotion } = require('./adder/config');
 
 /* ---------- name + data folder ---------- */
@@ -1447,7 +1447,7 @@ handle('prov-game', async (id, gid) => {
 });
 handle('prov-disconnect', (id) => { try { fs.unlinkSync(connFile(id)); } catch {} if (id === 'steam') forgetSteam(); prune((e) => e.source === id); if (id === 'epic') { epicPcSig = ''; epicPc(); } return true; });
 handle('open-external', (url) => {
-  if (/^https:\/\/store\.steampowered\.com\/app\/\d+\/$/.test(url) || /^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
+  if (shopList.linkOk(url) || /^https:\/\/store\.steampowered\.com\/app\/\d+\/$/.test(url) || /^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
     || /^https:\/\/github\.com\/Bigrigster10\/lodestar\/blob\/main\/PRIVACY\.md$/.test(url) || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
   return true;
 });
@@ -1458,6 +1458,9 @@ const DEFAULT_PREFS = {
   accent: 'gold', compact: false, motion: 'system', notifyStyle: 'overlay', sound: 'chime', volume: 0.7, overlayPos: 'bottom-right',
   favs: [], hiddenGames: [], sidebarSort: 'name', showHidden: false, chase: {}, mergeSteam: true,
   theme: 'galaxy', themeAccents: {}, homeSort: 'recent', homePlat: 'all', homeStatus: 'all', discordStatus: true,
+  jumpKey: jumpBack.KEY,   // opens the Jump back in pop-up from anywhere. '' = none
+  wishes: [],   // the Store page: games you want
+  oneEach: true, splitGames: [],   // a game on two platforms is shown once, except these
   collections: [], libSkip: [],   // the Library tab: your collections, and the games it shouldn't recommend
   foundGames: true, localShow: 'all',   // look for installed games without being told where they are
   startIn: 'hub',   // what Lodestar opens to: hub (the home menu), adder, achievements or last
@@ -1645,6 +1648,7 @@ function refreshMenu() {
   });
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Lodestar', click: showWindow },
+    { label: 'Jump back in', click: () => jump.open(), ...(jump.state().ok && jump.state().key ? { accelerator: jump.state().key, registerAccelerator: false } : {}) },
     { label: 'Add games to Steam', click: () => openView('adder') },
     { label: 'Achievements', click: () => openView('ach') },
     { label: 'Big picture mode', click: () => openView('big') },
@@ -3012,8 +3016,21 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['oneEach', 'splitGames', 'wishes', 'esde', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
+/* ---------- the Store page: see disk/shops.js. Asked only while the page is open. ---------- */
+const shops = shopList({
+  file: () => path.join(app.getPath('userData'), 'store.json'), may: () => lookups(), country: () => (app.getLocaleCountryCode ? app.getLocaleCountryCode() : 'US'),
+  get: async (url, kind) => {
+    const base = process.env.LODESTAR_SHOPS; if (base) url = base + '/' + url.replace(/^https:\/\//, '');   // the tests have their own shops
+    const r = await fetch(url, { headers: { 'User-Agent': 'Lodestar/' + app.getVersion() }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('answered ' + r.status); return kind === 'text' ? r.text() : r.json();
+  },
+});
+handle('shop-front', (taste) => shops.front(Array.isArray(taste) ? taste : []));
+handle('shop-list', (kind, tag, page) => shops.list(String(kind), String(tag || ''), page));
+handle('shop-find', (q) => shops.search(String(q || '')));
+handle('shop-game', (id, known) => shops.game(String(id || ''), known && typeof known === 'object' ? known : null));
 handle('app-info', () => ({ site: commUrl(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
 
 /* ---------- new versions: ask the GitHub project for its newest release now and then ---------- */
@@ -3498,7 +3515,7 @@ async function run(exe, args = '', cwd = '') {
   }
 }
 const reach = async (p) => { const why = p && await drives.why(p); if (why) throw new Error(`${drives.says(p, why)}. ${drives.advice(p, why)}, then try again.`); };
-handle('play', async (spec, repick) => {
+async function playGame(spec, repick) {
   if (spec && spec.type === 'steam') {
     if (!/^\d+$/.test(String(spec.id))) throw new Error('Bad game id.');
     await shell.openExternal('steam://rungameid/' + spec.id);
@@ -3523,11 +3540,23 @@ handle('play', async (spec, repick) => {
   settings.exes[root] = exe; saveSettings();
   await run(exe);
   return true;
-});
+}
+handle('play', playGame);
 // Emulated games, from ES-DE's folder (see disk/roms.js). What you play there and in which emulator is kept in Lodestar's settings.
 const romNotes = Object.assign(() => { const s = settings.roms = settings.roms || {}; s.play = s.play || {}; s.emu = s.emu || {}; return s; }, { save: () => saveSettings() });
 const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', may: () => settings.prefs.esde !== false,
   reach: (p) => drives.ok(p), shell, changed: () => tellWindow('roms'), notes: romNotes, ended: (exe) => { const id = keeper.emuOf(exe); if (id) keeper.played('emu:' + id); } });
+// "Jump back in", the pop-up with your recent games (see disk/jump.js)
+const jump = jumpBack({
+  file: () => path.join(app.getPath('userData'), 'jump.json'), BrowserWindow, screen, prefs: () => settings.prefs,
+  globalShortcut: DATA_OVERRIDE && !process.env.LODESTAR_KEYS ? null : globalShortcut,   // a test run takes no keys from the rest of the PC
+  save: (k) => { settings.prefs.jumpKey = k; saveSettings(); if (tray) refreshMenu(); },
+  lastOf: (key) => { if (key.startsWith('rom:')) { const t = romNotes().play[key.slice(4)]; return t ? t.last || 0 : null; } const e = lib()[key]; return e ? shown(e).last || 0 : null; },
+  playing: (g) => (g.keys || []).some((k) => (k.startsWith('local:') ? playing.has(k.slice(6)) : k.startsWith('rom:') && roms.playing().includes(k.slice(4)))),
+  start: (p) => (p.type === 'rom' ? roms.play(p.id) : playGame(p)), show: (key) => openView(key ? { game: key } : 'lib'), ask: () => tellWindow('jump'), failed: (name, why) => toast(`${name} didn't start`, why),
+});
+handle('jump-list', (d) => jump.take(d)); handle('jump-play', (key) => jump.play(String(key))); handle('jump-see', (key) => jump.see(key)); handle('jump-hide', () => jump.hide()); handle('jump-open', () => jump.open());
+handle('jump-key', (k) => jump.setKey(k));
 handle('roms', (since) => roms.list(since));
 handle('roms-look', async () => { await roms.look(); return true; });
 handle('rom-more', (id) => roms.more(id));
@@ -3622,7 +3651,7 @@ if (!app.requestSingleInstanceLock()) {
   let quitAfterAdder = false;
   app.on('before-quit', (e) => {
     quitting = true;   // from here on a closing window closes, instead of hiding in the tray
-    roms.flush();
+    roms.flush(); jump.drop();
     if (!adder.busy() && !keeper.busy()) return;
     e.preventDefault();
     if (quitAfterAdder) return;
@@ -3637,6 +3666,7 @@ if (!app.requestSingleInstanceLock()) {
     checkAway(allDirs()).catch(() => {});   // send the helpers ahead, the answers are needed in a moment
     createWindow();
     startUpdateChecks();
+    jump.bind();
     createTray();
     ensureStartMenu();
     // Start with Windows points at this copy of Lodestar (settings brought over from the old app included).

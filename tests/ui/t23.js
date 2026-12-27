@@ -72,7 +72,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   // quick search
   await p.keyboard.press('Control+k'); await p.keyboard.type('gtav'); await rest(); ok(await p.textContent('#lfound .on span:not(.lico)') === 'Grand Theft Auto V', 'Ctrl+K finds it by its initials');
   await p.keyboard.press('Enter'); await p.waitForTimeout(300); ok(/Grand Theft Auto V/.test(await p.textContent('#lpage h1')) && !await p.locator('.lmod').count(), 'and Enter opens it');
-  await p.keyboard.press('Control+k'); await p.keyboard.type('zzz'); await rest(); ok(/Nothing found/.test(await p.textContent('#lfound')), 'says so when there is nothing'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape'); await rest();
+  await p.keyboard.press('Control+k'); await p.keyboard.type('zzz'); await rest(); ok(await p.locator('#lfound [role=option]').count() === 1 && /Search the store for "zzz"/.test(await p.textContent('#lfound')), 'what you do not have can be looked for in the store'); await p.keyboard.press('Escape'); await rest();
   ok(!await p.locator('.lmod').count() && await $(() => !!L.sel), 'Esc closes only the search');
 
   // a game's page

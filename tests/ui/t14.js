@@ -45,7 +45,8 @@ const eq = (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); ok
       a.provGame = (id, gid) => answer({ idText: 'GOG', name: 'x', meta: 'From GOG.', achievements: ach(40, 10) });
     } });
   });
-  const go = async (file = 'index.html') => { await p.goto(site(file)); await p.waitForTimeout(700); };
+  // These are about which copies belong together at all, so games are not joined by name here (that is in t28).
+  const go = async (file = 'index.html') => { await p.goto(site(file)); await p.waitForTimeout(700); await p.evaluate(() => { S.prefs.oneEach = false; renderAll(); }); };
   await go();
   const text = (q) => p.evaluate((q) => { const e = document.querySelector(q); return e && e.getClientRects().length ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, q);
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#games .game')].map((g) => ({ gid: g.dataset.gid, name: g.querySelector('b').textContent, sub: [...g.querySelector('small').childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim(), tag: (g.querySelector('.src') || {}).textContent || '', bar: !!g.querySelector('.gbar'), img: !!g.querySelector('img.gthumb'), on: g.classList.contains('on'), fav: g.classList.contains('fav') })));

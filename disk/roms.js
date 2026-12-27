@@ -273,6 +273,7 @@ module.exports = ({ file, home, env = process.env, picked, may, reach, shell, ch
     return null;
   }
   return {
+    playing: () => [...playing.keys()],
     look, play, more, open, isEs, emus, uses, folder: () => (may() ? known().roms : ''),
     flush: () => { for (const [id, p] of playing) tally(id, p); if (playing.size) notes.save(); },
     list: (since) => {

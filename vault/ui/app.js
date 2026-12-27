@@ -699,8 +699,8 @@ function moveFocus(dir) {
 }
 
 document.addEventListener('keydown', (e) => {
-  // Lodestar's own keys (Ctrl+0 to 4, Ctrl+comma, Alt+Home) go to the window around this page.
-  const own = e.ctrlKey && !e.altKey && !e.shiftKey && /^[0-4,]$/.test(e.key) ? e.key : e.altKey && !e.ctrlKey && e.key === 'Home' ? '0' : '';
+  // Lodestar's own keys (Ctrl+0 to 5, Ctrl+comma, Alt+Home) go to the window around this page.
+  const own = e.ctrlKey && !e.altKey && !e.shiftKey && /^[0-5,]$/.test(e.key) ? e.key : e.altKey && !e.ctrlKey && e.key === 'Home' ? '0' : '';
   if (own && parent !== window) { e.preventDefault(); parent.postMessage({ lodestarKey: own }, '*'); return; }
   if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];

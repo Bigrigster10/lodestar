@@ -20,7 +20,7 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
       const fan = [...d.querySelectorAll('.fan > *')].map((e) => e.getBoundingClientRect());
       return Math.abs(a.width - (r.width - 2)) < 2 && Math.abs(t.width - (r.width - 2)) < 2 && fan.every((b) => b.left >= r.left - 1 && b.right <= r.right + 1);
     }));
-    ok(lay.length === 4 && lay.every(Boolean), T + ' each card is filled edge to edge, covers inside it ' + JSON.stringify(lay));
+    ok(lay.length === 5 && lay.every(Boolean), T + ' each card is filled edge to edge, covers inside it ' + JSON.stringify(lay));
     ok(await p.evaluate(() => document.documentElement.dataset.theme === 'galaxy' && document.documentElement.classList.contains('galaxy-on')), T + ' Galaxy theme and its sky are the default');
     ok(await p.evaluate(() => document.title) === 'Lodestar', T + ' window title');
     ok(/^368 PC games in Nova's Steam library$/.test(await text(p, '#door-adder-sub')), T + ' adder door: game count (' + await text(p, '#door-adder-sub') + ')');
@@ -32,7 +32,7 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
 
     // the line under the doors: the keys, or the offer to wake the sky when it only stands still because of Windows
     const foot = () => text(p, '#hub-foot'), isStill = () => p.evaluate(() => document.body.classList.contains('still'));
-    const KEYS = /^Press 1, 2, 3 or 4 to open one/, NOTE = /^Windows has animations turned off, so the stars stand still/;
+    const KEYS = /^Press 1 to 5 to open one/, NOTE = /^Windows has animations turned off, so the stars stand still/;
     if (rm === 'reduce') {
       ok(await isStill() && NOTE.test(await foot()), T + ' Windows has animations off: the sky is still and the menu says why (' + await foot() + ')');
       await p.click('#hub-calm'); await p.waitForTimeout(100);
@@ -166,8 +166,8 @@ const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || 
     await shot('hub_paper');
     await p.evaluate(() => setPref({ theme: 'galaxy' }));
     await p.setViewportSize({ width: 820, height: 560 }); await p.waitForTimeout(400);
-    const fit = await p.evaluate(() => { const h = document.getElementById('hub'), d = [...document.querySelectorAll('.door')].map((e) => e.getBoundingClientRect()); return { x: h.scrollWidth - h.clientWidth, y: h.scrollHeight - h.clientHeight, side: d.length === 4 && Math.abs(d[0].top - d[1].top) < 2 && Math.abs(d[2].top - d[3].top) < 2 && d[2].top >= d[0].bottom && Math.abs(d[0].left - d[2].left) < 2, cut: [...document.querySelectorAll('.door-title > span')].filter((e) => e.getClientRects().length > 1 || e.parentNode.scrollWidth > e.parentNode.clientWidth + 1).length }; });
-    ok(fit.x <= 1 && fit.y <= 1 && fit.side && !fit.cut, T + ' home menu fits the smallest window, the four choices two by two, names whole ' + JSON.stringify(fit));
+    const fit = await p.evaluate(() => { const h = document.getElementById('hub'), d = [...document.querySelectorAll('.door')].map((e) => e.getBoundingClientRect()); return { x: h.scrollWidth - h.clientWidth, y: h.scrollHeight - h.clientHeight, side: d.length === 5 && d[4].top >= d[2].bottom && Math.abs(d[0].top - d[1].top) < 2 && Math.abs(d[2].top - d[3].top) < 2 && d[2].top >= d[0].bottom && Math.abs(d[0].left - d[2].left) < 2, cut: [...document.querySelectorAll('.door-title > span')].filter((e) => e.getClientRects().length > 1 || e.parentNode.scrollWidth > e.parentNode.clientWidth + 1).length }; });
+    ok(fit.x <= 1 && fit.y <= 1 && fit.side && !fit.cut, T + ' home menu fits the smallest window, the choices two by two, names whole ' + JSON.stringify(fit));
     await shot('hub_small');
     ok(errs.length === 0, T + ' no page errors ' + JSON.stringify(errs));
     await p.close();

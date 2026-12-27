@@ -72,7 +72,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   ok(await shown('#libv'), 'it works in the Steam theme');
   // the home menu has a Library choice, with key 3
   await p.keyboard.press('Control+0'); await p.waitForTimeout(400);
-  ok(await p.locator('#hub .door').count() === 4 && await p.locator('#hub .door[data-go=lib]').count() === 1 && await p.locator('#hub .door[data-go=series]').count() === 1, 'the home menu has four choices, Library and Series among them');
+  ok(await p.locator('#hub .door').count() === 5 && await p.locator('#hub .door[data-go=lib]').count() === 1 && await p.locator('#hub .door[data-go=series]').count() === 1, 'the home menu has five choices, Library and Series among them');
   ok(/Series/.test(await p.textContent('#door-series')) && await p.locator('#door-series .door-art.series i').count() >= 4, 'the Series card has a name and a picture');
   await p.evaluate(() => go('hub')); await p.waitForTimeout(300); await p.keyboard.press('4'); await p.waitForTimeout(300); ok(await p.evaluate(() => document.body.dataset.view) === 'series', 'pressing 4 on the home menu opens Series'); await p.evaluate(() => go('hub')); await p.waitForTimeout(300);
   ok(/\d+ games?/.test(await p.textContent('#door-lib-sub')) && (await p.locator('#door-lib-art img, #door-lib-art .ph').count()) >= 3, 'it says how many games and shows covers: ' + await p.textContent('#door-lib-sub'));
@@ -82,7 +82,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
   ok(await p.evaluate(() => document.body.dataset.view) === 'lib', 'pressing 3 on the home menu opens it too');
   await p.keyboard.press('Control+0'); await p.waitForTimeout(300);
   const fit = await p.evaluate(() => { const d = [...document.querySelectorAll('#hub .door')].map((e) => e.getBoundingClientRect()); return d.every((r) => Math.abs(r.top - d[0].top) <= 6) && d.every((r) => r.right <= innerWidth); });
-  ok(fit, 'the four sit side by side and fit the window');
+  ok(fit, 'the five sit side by side and fit the window');
   await p.screenshot({ path: 'r19_hub.png' });
   for (const [w, h] of [[1100, 720], [1240, 840]]) {
   await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);

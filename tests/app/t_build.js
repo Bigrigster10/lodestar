@@ -5,7 +5,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
 const ROOT = path.join(__dirname, '..', '..'), pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const listed = (rel) => pkg.build.files.some((f) => (f.endsWith('/**') ? rel.startsWith(f.slice(0, -2)) : f === rel));
 
-const seen = new Set(), queue = [pkg.main, 'preload.js', 'overlay-preload.js', 'index.html', 'overlay.html'];
+const seen = new Set(), queue = [pkg.main, 'preload.js', 'overlay-preload.js', 'jump-preload.js', 'index.html', 'overlay.html', 'jump.html'];
 while (queue.length) {
   let rel = queue.shift().replace(/\\/g, '/');
   if (fs.existsSync(path.join(ROOT, rel.replace(/\.js$/, ''), 'index.js'))) rel = rel.replace(/\.js$/, '') + '/index.js';   // a folder: its index.js
@@ -50,11 +50,12 @@ if (ts) {
     }
     ok(!bad.length, `${what}: every name that's used is defined (${files.length} ${files.length === 1 ? 'file' : 'files'})` + (bad.length ? ': ' + bad.join(' | ') : ''));
   };
-  const onPage = ['galaxy.js', 'adder.js', 'big.js', 'vault/ui/app.js'], shared = path.join(tmp, 'shared.d.ts'), program = files.filter((f) => f.endsWith('.js') && !onPage.includes(f));
+  const onPage = ['galaxy.js', 'adder.js', 'big.js', 'store.js', 'vault/ui/app.js'], shared = path.join(tmp, 'shared.d.ts'), program = files.filter((f) => f.endsWith('.js') && !onPage.includes(f));
   unknown('the program', [...program, 'install.js', 'setup.js', 'set-icon.js'].map(at), ['esnext'], ['node']);
   fs.writeFileSync(shared, onPage.flatMap((f) => [...fs.readFileSync(at(f), 'utf8').matchAll(/window\.([A-Z]\w+) = /g)].map((m) => `declare var ${m[1]}: any;`)).join('\n') + '\ndeclare var vault: any;');   // what they hand to the page (and the Series tab's calls, from preload.js)
   unknown('the window', [...onPage.map(at), scripts('index.html'), shared], ['esnext', 'dom', 'dom.iterable'], []);
   unknown('the popup', [scripts('overlay.html')], ['esnext', 'dom', 'dom.iterable'], []);
+  unknown('the Jump back in pop-up', [scripts('jump.html')], ['esnext', 'dom', 'dom.iterable'], []);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

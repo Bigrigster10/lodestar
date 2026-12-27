@@ -27,7 +27,7 @@ Four tools in one window, with a home menu to pick between them:
 
 ## Home menu
 Opens first. Each card shows where you are: how many PC games are in your Steam library with the newest
-covers, the last add, your average completion and latest unlock. Press **1**, **2**, **3** or **4**, click one, or drop
+covers, the last add, your average completion and latest unlock. Press **1** to **5**, click one, or drop
 a folder or a game's .exe on the first card to start adding right away.
 Settings, then **Start and window**, picks what opens first: the home menu, one of the tools, or wherever you
 were last time.
@@ -40,10 +40,12 @@ were last time.
 | Ctrl+3 | Library |
 | Ctrl+K | Quick search |
 | Ctrl+4 | Series |
+| Ctrl+5 | Store |
+| Ctrl+Alt+J | Jump back in, from anywhere in Windows |
 | F11 | Big picture mode |
 | Ctrl+0 or Alt+Home | Home menu |
 | Ctrl+, | Settings (Esc goes back) |
-| 1, 2, 3, 4 | On the home menu: open that tool |
+| 1 to 5 | On the home menu: open that tool |
 
 ## Add to Steam
 1. **Choose a folder** (or drop one anywhere on the screen). Lodestar looks through it for games: one per
@@ -70,6 +72,11 @@ Good to know:
 
 ## Library
 
+- **Three tabs:** Home, **For you** (rows of games you own that fit you: almost finished, hidden gems, because you played
+  something) and **Browse** (your collections, genres and moods).
+- **Each game once:** a game you have on Steam and on Xbox, for example, is one game in the lists, with all its copies
+  under **Your copies** on its page. To see them separately, right-click the game and choose **Show copies separately**,
+  or switch it off for all games in Settings, under **Your library**.
 - **Spotlight:** the game you played last, a few picks, and one you've nearly finished. It moves on by itself; the
   pause button stops it.
 - **Picked for you:** games you own and haven't played, chosen by the genres of what you play and finish, and by
@@ -93,9 +100,21 @@ Good to know:
 
 Genres, reviews and screenshots come from Steam's store, so a game Steam doesn't sell has none.
 
+## Store
+
+Games from Steam, GOG, Epic, Xbox, itch.io and smaller shops on one page. Lodestar sells nothing: every button opens the shop's own page in your browser.
+
+- **The front page** has what's free right now, special offers, suggestions for the genres you play, what's new on PC Game Pass, low prices in smaller shops, games without copy protection on GOG, and lists by genre.
+- **A game's page** shows pictures, reviews and **Where to get it**: each shop's price, the lowest one marked, whether Game Pass has it, and the lowest price there has ever been. Games you have say so.
+- **Search** looks in Steam, GOG and Xbox at once. From anywhere, Ctrl+K has **Search the store** too.
+- **Wishlist:** the star on a game. It's kept on your PC and shows today's prices for games on Steam.
+- Prices are for your country. The ones from smaller shops are in US dollars, and marked with "US" if you pay with something else.
+
+The store needs **Look things up online** in Settings. What it sends is in the [privacy policy](PRIVACY.md).
+
 ## Big picture mode
 
-Your whole library in full screen, made for a controller and a TV. Open it with the screen button at the top, with F11, with the menu button of a controller, or from the tray icon. In Settings you can also make Lodestar open in it.
+Your whole library in full screen, made for a controller and a TV. Open it with the screen button at the top, with F11, with the menu button of a controller, or from the tray icon. In Settings you can also make Lodestar open in it. It has the Library's tabs, filters, collections and stats, and the Store.
 
 | | Controller | Keyboard |
 |---|---|---|
@@ -103,13 +122,19 @@ Your whole library in full screen, made for a controller and a TV. Open it with 
 | Select | A | Enter |
 | Back | B | Esc |
 | Options of a game (emulator, collections, hide) | X | O |
-| Favorite | Y | F |
+| Favorite, or the wishlist in the Store | Y | F |
 | Next or previous screen | LB, RB | Tab |
 | Skip ahead, or to the next letter in a list sorted by name | LT, RT | Page Up, Page Down |
 | Search | View | / |
 | Menu (close it, theme, sounds) | Menu | M |
 
 PlayStation controllers work the same way, and see their own buttons. The mouse works, too. While a game is in front, Lodestar ignores the controller.
+
+## Jump back in
+
+Press **Ctrl+Alt+J** anywhere in Windows, and your last six games open in a small window. Enter plays the one in front, the arrow keys choose another. Type to find any game in your library; initials work, too (gtav). Ctrl+Enter shows the game in Lodestar, and Esc closes the window.
+
+It works while Lodestar is running, also from the tray, so **Start with Windows** goes well with it. Choose other keys, or none, in Settings under **Start and window**. The tray icon's menu opens it as well.
 
 ## Save backups
 

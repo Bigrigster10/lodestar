@@ -14,6 +14,7 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Steam | Names of games found on your PC or in the other stores you connected, and Steam game numbers | To match a game to its Steam page, and to get game details, its pictures and how rare achievements are |
 | Steam's image servers | Steam game numbers | Pictures of games |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
+| Steam, GOG, Epic Games, Microsoft (Xbox and Game Pass), itch.io and CheapShark | Your country, for prices; what you search for in the Store tab; the Steam numbers and names of games you open there or keep on the wishlist; and a few genre names, such as "RPG", for suggestions | Only while you use the Store tab: games, pictures and prices |
 | GitHub (the Ludusavi project) | Lodestar's version number | Only if you use save backups: a list of where games keep their saves, at most once every two weeks |
 
 Like every website you visit, these services also see your internet address.
@@ -36,13 +37,13 @@ Each of these is off until you connect it in Lodestar.
 
 Each service handles what it receives under its own privacy policy.
 
-A link you click opens in your browser. The guide button on an achievement opens a Google search with the names of the game and the achievement.
+A link you click opens in your browser. The Store tab's links to smaller shops go through CheapShark, which lists their prices. The developer gets no money from any of them. The guide button on an achievement opens a Google search with the names of the game and the achievement.
 
 ## What stays on your PC
 
 - Your files, and the folders they're in.
 - The achievements and progress of the games and emulators on your PC, and backups of their saves.
-- Your history, settings and exports.
+- Your history, settings, wishlist and exports, and the list of games for the Jump back in window.
 - Reports made with **Show report**. They only go somewhere if you post them yourself.
 
 Keys and sign-ins are saved on your PC, encrypted by Windows when that's available. They're only sent to the service they belong to.
