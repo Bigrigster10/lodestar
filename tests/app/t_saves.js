@@ -42,6 +42,11 @@ const T = (find, more = {}) => ({ key: 'local:star', name: 'Star: The Game', pla
   const gate = at('Games', 'Star', 'live', 'l.sav'); w(gate, 'a'); const writer = setInterval(() => fs.appendFileSync(gate, 'more'), 20); await sleep(80); const live = await saves.backup(dest, { ...t, key: 'local:l', find: ['<Game>/live'] }); clearInterval(writer);
   ok(live.busy === 'l.sav' && !(await saves.list(dest)).some((s) => s.key === 'local:l'), 'a file that is being written makes no half backup');
 
+  // A file written this very moment can carry a time just ahead of the clock. It has to settle too.
+  const ahead = at('Games', 'Star', 'ahead', 'a.sav'); w(ahead, 'a'); const push = () => { fs.appendFileSync(ahead, 'more'); const d = new Date(Date.now() + 60); fs.utimesSync(ahead, d, d); }; push(); const pusher = setInterval(push, 40); const early = await saves.backup(dest, { ...t, key: 'local:a', find: ['<Game>/ahead'] }); clearInterval(pusher);
+  ok(early.busy === 'a.sav' && !(await saves.list(dest)).some((s) => s.key === 'local:a'), 'nor one whose time is a little ahead of the clock');
+  const far = at('Games', 'Star', 'far', 'f.sav'); w(far, 'f'); fs.utimesSync(far, new Date(Date.now() + 9e7), new Date(Date.now() + 9e7)); const fr = await saves.backup(path.join(dest, '..', 'dest-far'), { ...t, key: 'local:f', find: ['<Game>/far'] }); ok(fr.made && fr.made.n === 1, 'a file dated tomorrow is still backed up');
+
   // putting back
   const [s] = await saves.list(dest), from = { dir: s.dir, file: s.versions[0].file }; ok(s.key === 'local:star' && s.name === 'Star: The Game' && s.versions.length === 2 && s.versions[1].n === 4, 'what there is can be listed');
   await sleep(1100); w(at('Games', 'Star', 'saves', 'one.sav'), 'ONE, UNSAVED');

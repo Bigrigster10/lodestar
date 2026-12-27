@@ -182,7 +182,7 @@ async function backup(dest, t, { why = 'played', alive = () => {} } = {}) {
         try {
           h = await fsp.open(f.p, 'r');
           const a = await h.stat();
-          if (Date.now() - a.mtimeMs < 300 && Date.now() >= a.mtimeMs) continue;
+          if (Math.abs(Date.now() - a.mtimeMs) < 300) continue;
           const r = await z.add(f.rel, h, a.mtimeMs), b = await h.stat();
           if (a.size !== b.size || a.mtimeMs !== b.mtimeMs || r.size !== a.size) { await drop(); return { busy: path.basename(f.p) }; }
           list.push([f.rel, a.size, Math.floor(a.mtimeMs)]); hashes.push([f.rel, r.sha]); done = true;
