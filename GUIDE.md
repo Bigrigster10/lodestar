@@ -318,6 +318,9 @@ Every game you have, installed or not, played or not:
 - **GOG:** every game on your public profile.
 - **PlayStation:** everything with trophies, and the PS4 and PS5 games you bought but never started.
 - **Xbox and RetroAchievements:** every game you've started. They don't tell Lodestar about games you own but never started.
+- **Microsoft Store (UWP) games in your own folders**, like Forza Motorsport 6: Apex, are found by themselves, with Microsoft's
+  pictures and description. They have to be installed in Windows, because it only starts them as an app. **Add to Steam** works
+  with them, too, but Steam's overlay and play time usually don't.
 - **Local:** the games installed on this PC that Lodestar found by itself, the ones in your folders, deleted games with what you
   unlocked ("Not installed"), and games whose saved progress is still on this PC ("Progress only"). "Remove from list" on the
   game's page takes one out.

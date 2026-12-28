@@ -20,7 +20,7 @@ const { looks } = require('./games');
 const { cleanName, norm } = require('../adder/names');
 
 const VERSION = 1;              // of the file. Another one, and everything is found anew
-const RULES = 2;                // raised when more folders count as games: those that didn't are looked at again
+const RULES = 3;                // raised when more folders count as games: those that didn't are looked at again
 const AT_ONCE = 10;             // games per process
 const OLD = 14 * 864e5, OLD_AT_ONCE = 25;   // after two weeks a game is read again, a few with every look
 const DAY = 864e5;
@@ -36,10 +36,11 @@ const nameOf = (r) => (r.guess && r.in && r.in.name) || r.name;   // named after
 
 /** A game the way the rest of Lodestar sees it: what the lists said and, where they said nothing, what was read in its folder.
     `unread`: nobody has looked into the folder yet. One that a drive hung on twice isn't waited for any longer. */
+// `loose`: its folder says it's an app, but Windows may not have it installed
 function view(r) {
   const i = r.in || {}, on = r.on && r.on !== 'store' ? r.on : i.on || r.on || '', from = r.exe ? r : i;
   return { root: r.root, name: nameOf(r), how: r.how, on, id: r.on === on && r.id ? r.id : (i.on === on && i.id) || '', exe: from.exe || '', args: from.args || '', cwd: from.cwd || '',
-    store: r.store || '', run: r.run || '', dir: r.dir || '', only: !!r.only, last: r.last || 0, art: r.art || {}, exes: i.exes || (r.exe ? [low(path.basename(r.exe))] : []), emu: i.emu || null, was: r.was || [],
+    store: r.store || i.store || '', loose: !r.store && !!i.store, run: r.run || '', dir: r.dir || '', only: !!r.only, last: r.last || 0, art: r.art || {}, exes: i.exes || (r.exe ? [low(path.basename(r.exe))] : []), emu: i.emu || null, was: r.was || [],
     unread: !r.only && !r.read && !(r.hung > 1) };
 }
 
@@ -335,10 +336,10 @@ function finder({ file, off = () => ({}), placed = () => [], busy = () => false,
   /** Is it called like its program, or like the folder it's in? */
   const named = (r, exes) => exes.some((x) => { const s = norm(x.replace(/\.\w+$/, '')); return s.length >= 3 && [r.name, path.basename(r.root), cleanName(path.basename(r.root))].some((n) => norm(n) === s); });
   function learn(r, got) {
-    const { looks: sig, gone, found, exe, args, cwd, on, id, name, exes, marks, emu } = got;
+    const { looks: sig, gone, found, exe, args, cwd, on, id, name, exes, marks, emu, store } = got;
     // Only a shortcut to a program that isn't there any more speaks for this folder, so what's in it has to look like a game.
     const unsure = r.maybe || (r.like && /^(steam|folder)$/.test(r.how)), real = r.store || r.exe || (!gone && exe && (!unsure || found || marks || named(r, exes)));
-    Object.assign(r, { read: Date.now(), sig, in: { exe: exe || '', args: args || '', cwd: cwd || '', on: on || '', id: id || '', name: name || '', exes, emu } });
+    Object.assign(r, { read: Date.now(), sig, in: { exe: exe || '', args: args || '', cwd: cwd || '', on: on || '', id: id || '', name: name || '', exes, emu, ...(store ? { store } : {}) } });
     for (const k of ['again', 'alone', 'hung', 'hungAt', 'none']) delete r[k];
     if (!real) { if (r.how === 'folder') all().delete(low(r.root)); else r.none = true; return; }
     delete r.like; delete r.maybe;

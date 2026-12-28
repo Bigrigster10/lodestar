@@ -11,6 +11,7 @@ const { finder } = require('./disk/found');
 const { low, placeTest, isShelfName } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
 const { findSteam, accountGames, installedApps } = require('./adder/steam');
+const appx = require('./disk/appx'), { appFolder } = require('./disk/lists');
 const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump'), yearList = require('./disk/years');
 const { legacyMotion } = require('./adder/config');
 
@@ -3406,7 +3407,13 @@ const facts = storeFacts({
   file: () => path.join(app.getPath('userData'), 'steam-facts.json'), gap: Number(process.env.AM_STEAMART_MS) || 1500,
   may: () => lookups() || !!loadConn('steam'), ask: (endpoint, params) => steamGet(endpoint, params), changed: () => tellWindow('library'),
 });
-handle('game-facts', (key) => { const e = lib()[key]; return e ? facts.more(pictureId(e)) : null; });
+handle('game-facts', (key) => { const e = lib()[key]; return e ? facts.more(pictureId(e)) || msStore.more(familyFor(key)) : null; });
+// The same for apps from Microsoft's store, which Steam often doesn't have (see disk/msstore.js)
+const msStore = require('./disk/msstore')({
+  file: () => path.join(app.getPath('userData'), 'ms-store.json'), gap: Number(process.env.AM_MSSTORE_MS) || 700, may: () => lookups(),
+  get: async (url) => { const { status, text } = await http(url, "Microsoft's store"); return status === 200 ? parse(text) : null; }, changed: () => { tellWindow('library'); tellWindow('meta'); },
+});
+const familyFor = (gk) => { const f = String(gk).startsWith('local:') && foundFor(String(gk).slice(6)); return f && f.store ? f.store.split('!')[0] : ''; };
 /** The App ID whose pictures a game gets. One from another store has the pictures of the Steam game with exactly its name. */
 const NAMED = new Set(['epic', 'gog', 'xbox', 'psn']);
 function pictureId(e) {
@@ -3417,9 +3424,9 @@ function pictureId(e) {
 }
 /** What the window gets of a game: the entry, with the cover it should have now, and `pic`: the rest of its pictures. */
 function shown(e) {
-  const pick = !!(settings.artOverride || {})[e.key], own = steamArt(e.key) || {}, id = pictureId(e), s = pick ? {} : originals.of(id), about = facts.of(id);
+  const pick = !!(settings.artOverride || {})[e.key], own = steamArt(e.key) || {}, id = pictureId(e), s = pick ? {} : originals.of(id), family = familyFor(e.key), about = facts.of(id) || msStore.of(family);
   const m = mc()[artKeyOf(e.key, artAppId(e.source, e.gid, e.appId), e.name)], found = m && !m.miss ? m : {};
-  const web = pick || m && m.official || !NAMED.has(e.source) || normName(found.name) === normName(cleanTerm(e.name)) ? found : {};   // the first result of a search can be another game
+  const web = pick || m && m.official || !NAMED.has(e.source) || normName(found.name) === normName(cleanTerm(e.name)) ? !pick && msStore.art(family) || found : {};   // the first result of a search can be another game
   const thumb = own.thumb || s.thumb || (/^(epic|gog)$/.test(e.source) && !pick && e.thumb) || web.thumb || e.thumb || null;
   const pic = { cover: own.cover || s.cover || (thumb === web.thumb ? web.cover : null), hero: own.hero || s.hero || web.hero, logo: own.logo || s.logo, icon: own.icon || s.icon, wide: s.wide, release: web.official && web.release };
   for (const k of Object.keys(pic)) if (!pic[k]) delete pic[k];
@@ -3490,7 +3497,7 @@ function steamArt(gk) {
 }
 function queueArt(gk, appId, term, force) {
   const key = artKeyOf(gk, appId, term), hit = mc()[key], own = steamArt(gk);
-  if (own && own.cover && own.hero && !(settings.artOverride || {})[gk]) return false;
+  if ((own && own.cover && own.hero || msStore.art(familyFor(gk))) && !(settings.artOverride || {})[gk]) return false;
   if (!force && hit && Date.now() - hit.at < (hit.miss ? 7 : 30) * 864e5) return false;
   if (queued.has(key) || !loadConn('sgdb') || key === 'name:') return false;
   queued.add(key);
@@ -3539,11 +3546,12 @@ async function fetchMeta(key, job) {
   return { id: sg.id, name: sg.name, official, release: sg.release_date || null, cover: gr ? gr.url : null, thumb: gr ? gr.thumb || gr.url : null, hero: he ? he.url : null, at: Date.now() };
 }
 function applyMeta(g) {
-  const m = mc()[metaKey(g)], own = steamArt('local:' + g.root);
+  const gk = 'local:' + g.root, m = mc()[metaKey(g)], own = steamArt(gk), ms = (settings.artOverride || {})[gk] ? null : msStore.art(familyFor(gk));
   if (m && !m.miss) {
     g.art = { cover: m.cover, thumb: m.thumb, hero: m.hero, release: m.release };
     if (m.official && !g.renamed && !g.named) g.name = m.name;   // `named`: by you in Steam, or by its launcher
   }
+  if (ms) g.art = { cover: ms.cover || null, thumb: ms.thumb || null, hero: ms.hero || null, release: ms.release || null };
   const s = (settings.artOverride || {})['local:' + g.root] ? {} : originals.of(g.appId);
   if (s.thumb || s.hero) g.art = { cover: null, thumb: null, hero: null, release: null, ...g.art, ...(s.thumb ? { cover: s.cover, thumb: s.thumb } : {}), ...(s.hero ? { hero: s.hero } : {}) };
   if (own) g.art = { cover: null, thumb: null, hero: null, release: null, ...g.art, ...own };
@@ -3638,7 +3646,11 @@ const sgdbKey = () => { const c = loadConn('sgdb'); return c && c.key ? String(c
 // The Series tab (The Vault, vault/).
 // It asks for covers Steam and the Library don't have: the game on SteamGridDB with exactly that name, and of that year if there are several.
 let seriesLine = Promise.resolve();
-function seriesCover(g) {
+async function seriesCover(g) {
+  const found = await gridCover(g); if (found || !g.app) return found;
+  const m = await msStore.artLater(g.app); return m && { cover: m.cover, thumb: m.thumb, hero: m.hero };
+}
+function gridCover(g) {
   const k = 'series:' + g.key, word = (s) => low(s).replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ''), give = () => { const m = mc()[k]; return m && Date.now() - m.at < (m.miss ? 14 : 60) * 864e5 ? (m.miss ? null : { cover: m.cover, thumb: m.thumb, hero: m.hero }) : undefined; };
   const job = async () => {
     const had = give(), c = loadConn('sgdb'); if (had !== undefined) return had; if (!c) return null;
@@ -3660,7 +3672,7 @@ function seriesCover(g) {
 const series = require('./vault/host.js')({ app, ipcMain, dialog, shell, getWin: () => win, steamDir: () => require('./adder/steam').findSteam(), start: (p) => { if (!p) throw new Error("Lodestar doesn't know this game any more."); return p.type === 'rom' ? roms.play(p.id) : playGame(p); }, cover: seriesCover, program: programOf });
 handle('series-have', (list) => series.take(list));
 const adder = registerAdder({
-  ipcMain, app, dialog, shell, getWin: () => win, getKey: sgdbKey, isWatched,
+  ipcMain, app, dialog, shell, getWin: () => win, getKey: sgdbKey, isWatched, listing: async (family) => { const e = await msStore.find(family); return e && { name: e.name, ...(await msStore.artLater(family)) }; },
   saveKey: (key) => {
     if (key) saveConn('sgdb', { key }); else { try { fs.unlinkSync(connFile('sgdb')); } catch {} }
     tellWindow('sgdb');
@@ -3757,7 +3769,10 @@ async function playGame(spec, repick) {
   if (exe && !isFile(exe)) exe = null;
   // A found game starts the way Steam or its launcher starts it. Only a program you picked yourself counts more.
   const f = !exe && !repick && foundFor(root);
-  if (f && f.store) { await run(path.join(process.env.SystemRoot || 'C:\\Windows', 'explorer.exe'), `shell:AppsFolder\\${f.store}`); return true; }
+  if (f && f.store) {
+    if (f.loose && !(await appFolder(f.store))) throw new Error(`${f.name} ${appx.NOT_IN_WINDOWS}`);   // Windows would only open a folder
+    const by = appx.starter(f.store); await run(by.exe, by.args); return true;
+  }
   // Epic's games don't start by themselves when an update is due. Through its launcher they get that first.
   if (f && f.run) { try { await shell.openExternal(`com.epicgames.launcher://apps/${f.run.split(':').map(encodeURIComponent).join('%3A')}?action=launch&silent=true`); return 'epic'; } catch { /* there's no launcher: maybe it starts all the same */ } }
   if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) { await begin(root, f.exe, f.args || (isAzimuth(f.exe) ? await argsFor(f.exe, f.name) : ''), f.cwd && await drives.ok(f.cwd) && dirOk(f.cwd) ? f.cwd : ''); return true; } }

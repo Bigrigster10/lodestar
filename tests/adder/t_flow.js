@@ -10,7 +10,7 @@ const { ImageCache } = require('../../adder/sgdb');
 
 const MAIN = '2039000011';
 
-async function setup({ sgdb = {}, running = true, closes = true } = {}) {
+async function setup({ sgdb = {}, running = true, closes = true, more = {} } = {}) {
   const tmp = H.tmpdir();
   const steamDir = H.makeSteam(tmp, { [MAIN]: 'Main', 1148313622: 'Alt' });
   const old = 1740000000;
@@ -30,7 +30,7 @@ async function setup({ sgdb = {}, running = true, closes = true } = {}) {
     config, dataDir: path.join(tmp, 'data'), version: '3.0.0', steamDir, registry: new H.FakeRegistry(Number(MAIN)), process: proc,
     sgdbFactory: (k) => { fake.key = k; return fake; }, images: new ImageCache(path.join(tmp, 'data', 'image-cache'), { fetchImpl: cdn.fetch, retryScale: 0.001 }),
     getKey: () => key, saveKey: (k) => { key = k; }, emit: (e) => events.push(e), openUrl: async (u) => { opened.push(u); }, openPath: async () => '',
-    isWatched: () => watched,
+    isWatched: () => watched, ...more,
   });
   await svc.ready;
   const paths = new steam.AccountPaths(steamDir, MAIN);
@@ -328,8 +328,37 @@ async function steamChangedMeanwhile() {
   eq(await shortcutNames(T), ['Celeste', 'Steam Added This'], 'existing shortcuts: other shortcuts are kept');
 }
 
+// Apps from Microsoft's store can't be started by their program, only through Windows. And SteamGridDB often doesn't have them.
+async function storeApps() {
+  const MS = 'https://store-images.s-microsoft.com/image/', installed = new Set(['Big.Apex_8wekyb3d8bbwe', 'Big.Celeste_8wekyb3d8bbwe']), asked = [];
+  const T = await setup({ more: { appFolder: async (s) => (installed.has(s.split('!')[0]) ? 'C:\\x' : ''), listing: async (f) => { asked.push(f); return f === 'Big.Apex_8wekyb3d8bbwe' ? { name: 'Celeste 6: Apex', cover: MS + 'c?w=720', thumb: MS + 'c?w=400', hero: MS + 'h', wide: MS + 'w', release: 1457100000 } : null; } } });
+  const app = (folder, exe, id, title) => { H.makeGame(T.lib, `${folder}/${exe}`); fs.writeFileSync(path.join(T.lib, folder, 'AppxManifest.xml'), `<Package><Identity Name="${id}" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"/><Properties><DisplayName>${title}</DisplayName></Properties><Applications><Application Id="App" Executable="${exe}"/></Applications></Package>`); };
+  app('Celeste 6 Apex Premium Edition', 'game.exe', 'Big.Apex', 'Celeste 6: Apex'); H.makeGame(T.lib, 'Celeste 6 Apex Premium Edition/Celeste 6 Tool.exe'); app('Only Files', 'only.exe', 'Big.Files', 'Only Files'); app('Boxed', 'boxed.exe', 'Big.Celeste', 'Celeste');
+  fs.rmSync(path.join(T.lib, 'Celeste'), { recursive: true });
+  const sf0 = await steam.ShortcutFile.load(T.paths.shortcuts); sf0.add('Some Other App', 'C:\\Windows\\explorer.exe', 'shell:AppsFolder\\Not.This_8wekyb3d8bbwe!App'); sf0.add('Typed In By Hand', path.join(T.lib, 'Boxed', 'boxed.exe')); await sf0.save();
+  await T.scanned();
+  const g = T.byName(), apex = g['Celeste 6: Apex'];
+  ok(!!apex && path.basename(apex.exe) === 'game.exe', 'store apps: named after their manifest, with the program it names');
+  eq([apex.status, apex.match.name, apex.match.year, apex.art.cover.url, apex.art.cover.thumb, apex.art.hero.url, apex.art.wide.url, apex.art.logo], ['matched', 'Celeste 6: Apex', 2016, MS + 'c?w=720', MS + 'c?w=400', MS + 'h', MS + 'w', null], "store apps: Microsoft's own pictures, rather than those of a similar name");
+  ok(!apex.existing && apex.include, 'store apps: another app in Steam is not this one');
+  ok(/steamgriddb/.test(g.Celeste.art.cover.url), 'store apps: one that SteamGridDB has by exactly its name gets its pictures from there');
+  eq([await T.svc.artOptions(apex.id, 'logo'), (await T.svc.artOptions(apex.id, 'cover')).options.length], [{ options: [] }, 1], 'store apps: what there is can be looked at');
+  await throws(() => T.svc.startAdd([g['Only Files'].id], true), (e) => e instanceof ApiError && /Only Files isn't installed in Windows/.test(e.message), "store apps: one that isn't installed is explained");
+  await T.runAdd([apex.id, g.Celeste.id]);
+  eq([T.svc.job.phase, T.svc.job.result.added, T.svc.job.result.updated], ['done', 1, 1], `store apps: added${T.svc.job.error ? ` (${T.svc.job.error})` : ''}`);
+  const all = [...(await steam.ShortcutFile.load(T.paths.shortcuts)).each()], get = (e, k) => steam.ShortcutFile.text(e, k), of = (n) => all.find((e) => get(e, 'AppName') === n), how = (e) => [path.basename(get(e, 'Exe').replace(/"/g, '')).toLowerCase(), get(e, 'LaunchOptions')];
+  eq(how(of('Celeste 6: Apex')), ['explorer.exe', 'shell:AppsFolder\\Big.Apex_8wekyb3d8bbwe!App'], 'store apps: Steam starts it through Windows');
+  ok(/game\.exe$/.test(get(of('Celeste 6: Apex'), 'icon')), 'store apps: without an icon it gets the one of its program');
+  eq([how(of('Typed In By Hand')), all.length], [['explorer.exe', 'shell:AppsFolder\\Big.Celeste_8wekyb3d8bbwe!App'], 3], "store apps: a shortcut to the program itself, which can't work, is put right");
+  ok(!!apex.existing && !!g.Celeste.existing && !g['Only Files'].existing, 'store apps: they are known to be in Steam now');
+  await T.runAdd([apex.id]); eq([...(await steam.ShortcutFile.load(T.paths.shortcuts)).each()].length, 3, 'store apps: adding again never duplicates');
+  const one = await T.svc.addExe(path.join(T.lib, 'Celeste 6 Apex Premium Edition', 'game.exe')); eq(one.id, apex.id, 'store apps: picking its program finds the same game');
+  await T.svc.updateGame(apex.id, { exe: path.join(T.lib, 'Celeste 6 Apex Premium Edition', 'Celeste 6 Tool.exe') }); ok(!T.svc.games.get(apex.id).existing, 'store apps: another program you pick is just a program');
+  eq(asked.filter((f) => f === 'Big.Apex_8wekyb3d8bbwe').length, 1, 'store apps: Microsoft is asked once');
+}
+
 (async () => {
-  for (const t of [fullFlow, waitsForLookups, fallsBack, userChoices, noArtByChoice, smallActions, keyHandling, missingArt, offline, stuckSteam, gameOpenInSteam, quietRestart, steamChangedMeanwhile]) {
+  for (const t of [fullFlow, storeApps, waitsForLookups, fallsBack, userChoices, noArtByChoice, smallActions, keyHandling, missingArt, offline, stuckSteam, gameOpenInSteam, quietRestart, steamChangedMeanwhile]) {
     try { await t(); } catch (e) { ok(false, `${t.name} crashed: ${e && e.stack}`); }
   }
   H.summary();

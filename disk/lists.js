@@ -12,6 +12,7 @@ const fs = require('fs/promises');
 const path = require('path').win32;
 const drives = require('./drives');
 const { azimuth } = require('./azimuth');
+const { storeLink } = require('./appx');
 const steam = require('../adder/steam');
 
 const pretend = async () => {
@@ -65,13 +66,6 @@ function command(exe) {
 }
 // "FOO=1 %command% -x": Steam puts the program in the middle, and what comes after it are its options.
 const options = (s) => { const at = /%command%/i.exec(text(s)); return text(at ? s.slice(at.index + at[0].length) : s); };
-
-/** A game from the Microsoft Store is started by a little helper (UWPHook) or by Windows: "family!app", or ''. */
-function storeLink(exe, args) {
-  const name = path.basename(exe).toLowerCase();
-  const m = name === 'uwphook.exe' ? /^\s*"?([\w.-]+_[a-z0-9]{13}![^\s"]+)/i.exec(args) : name === 'explorer.exe' ? /shell:AppsFolder\\([\w.-]+_[a-z0-9]{13}![^\s"]+)/i.exec(args) : null;
-  return m ? m[1] : '';
-}
 
 /** The ids of the games an account hid. Steam used to mark the game itself, now it keeps a list. */
 async function hiddenIds(config) {
@@ -226,6 +220,9 @@ function storeFolders(pc) {
   };
 }
 
+/** Where Windows has an app installed ("family" or "family!app"), or ''. */
+const appFolder = async (store) => { const pc = await pretend(); return pc && pc.none ? '' : storeFolders(pc)(String(store).split('!')[0]); };
+
 /** The drives in this PC, without those that are really a folder on another one. */
 async function localDrives(pc) {
   if (pc) return pc.drives || [];
@@ -249,4 +246,4 @@ async function pcGames() {
   return { games: [...mine.games, ...rest.flat(), ...await quietly(ubisoft(pc, list.ubisoft), []), ...list.games, ...await quietly(azimuth(mine.games, process.env.USERPROFILE), [])], files: [...mine.files, ...(!(pc && pc.none) && await fs.access(epicJournal()).then(() => true, () => false) ? [epicJournal()] : [])], roots: await quietly(localDrives(pc), []) };
 }
 
-module.exports = { pcGames };
+module.exports = { pcGames, appFolder };

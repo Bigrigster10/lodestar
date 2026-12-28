@@ -9,6 +9,8 @@ const names = require('./names');
 const scan = require('./scan');
 const steam = require('./steam');
 const drives = require('../disk/drives');
+const { appFolder } = require('../disk/lists');
+const { starter, NOT_IN_WINDOWS } = require('../disk/appx');
 const { SteamGridDB, ImageCache, SGDBError, KINDS, KEY_PAGE } = require('./sgdb');
 
 const KIND_ORDER = ['cover', 'hero', 'logo', 'wide', 'icon'];
@@ -101,8 +103,10 @@ const orList = (words) => (words.length === 1 ? words[0] : `${words.slice(0, -1)
 
 // ------------------------------------------------------------------ games
 
+const MS_MATCH = -1;   // a match that comes from Microsoft's store, not from SteamGridDB
+
 class Game {
-  constructor(id, name, exe, exes, folder, loose = false) {
+  constructor(id, name, exe, exes, folder, loose = false, app = null) {
     this.id = id;
     this.name = name;
     this.nameLocked = false;
@@ -110,6 +114,7 @@ class Game {
     this.exes = exes;
     this.folder = folder;
     this.loose = loose;
+    this.app = app;   // an app from Microsoft's store: { store: "family!app", exe }
     this.include = !loose;
     this.userToggled = false;
     this.existing = null;
@@ -121,6 +126,11 @@ class Game {
     this.token = 0;
     this.resetArt();
   }
+
+  /** "family!app" when Windows has to start it. Not with another program you picked. */
+  get store() { return this.app && steam.exeKey(this.exe) === steam.exeKey(this.app.exe) ? this.app.store : ''; }
+  /** What its shortcut in Steam goes by */
+  get key() { return this.store ? steam.storeKey(this.store) : steam.exeKey(this.exe); }
 
   resetArt() {
     this.art = Object.fromEntries(KIND_ORDER.map((k) => [k, null]));
@@ -149,7 +159,7 @@ class Game {
 function snapOf(g) {
   const cover = g.art.cover;
   return {
-    id: g.id, name: g.name, exe: g.exe, status: g.status,
+    id: g.id, name: g.name, exe: g.exe, store: g.store, status: g.status,
     art: { ...g.art }, options: Object.fromEntries(Object.entries(g.options).map(([k, v]) => [k, [...v]])),
     artOff: new Set(g.artOff), artMissing: [...g.artMissing], artErrors: { ...g.artErrors }, artPicked: new Set(g.artPicked),
     cover: cover && !g.artOff.has('cover') ? cover.thumb : null, existing: g.existing,
@@ -200,6 +210,7 @@ class AdderService {
   /**
    * opts: config (AdderConfig), dataDir, emit(event), version, getKey(), saveKey(key), openUrl(url), openPath(p),
    *       isWatched() (is Lodestar's window in front?), knownFolders {desktop, downloads, documents};
+   *       listing(family) -> the pictures Microsoft's store has of an app, appFolder(store) -> where Windows has it installed;
    *       for tests: steamDir, registry, process, sgdbFactory, images.
    */
   constructor(opts = {}) {
@@ -212,6 +223,8 @@ class AdderService {
     this.openPathFn = opts.openPath || (async () => 'not available');
     this.isWatched = opts.isWatched || (() => true);
     this.knownFolders = opts.knownFolders || {};
+    this.listing = opts.listing || (async () => null);
+    this.appFolder = opts.appFolder || appFolder;
     this.registry = opts.registry || null;
     this.sgdbFactory = opts.sgdbFactory || ((key) => new SteamGridDB(key));
     this.images = opts.images || new ImageCache(path.join(opts.dataDir || os.tmpdir(), 'image-cache'));
@@ -464,7 +477,7 @@ class AdderService {
     let changed = false;
     this.libraryError = error;
     for (const g of this.games.values()) {
-      const found = existing.get(steam.exeKey(g.exe));
+      const found = existing.get(g.key);
       const was = g.existing;
       g.existing = found ? { appid: found[0], name: found[1] } : null;
       if (JSON.stringify(g.existing) !== JSON.stringify(was)) changed = true;
@@ -565,7 +578,7 @@ class AdderService {
     this.scanning = false;
     this.games = new Map();
     for (const f of found) {
-      const g = new Game(`g${this.nextGameId++}`, f.name, f.exes[0], f.exes, f.folder, f.loose);
+      const g = new Game(`g${this.nextGameId++}`, f.name, f.exes[0], f.exes, f.folder, f.loose, f.app);
       this.games.set(g.id, g);
     }
     this.folder = folder;
@@ -587,7 +600,7 @@ class AdderService {
     const key = steam.exeKey(found.exes[0]);
     const dup = [...this.games.values()].find((g) => steam.exeKey(g.exe) === key);
     if (dup) return { id: dup.id };
-    const g = new Game(`g${this.nextGameId++}`, found.name, found.exes[0], found.exes, found.folder);
+    const g = new Game(`g${this.nextGameId++}`, found.name, found.exes[0], found.exes, found.folder, false, found.app);
     this.games.set(g.id, g);
     if (!this.folder) this.folder = found.folder;
     await this.refreshExisting();
@@ -668,6 +681,13 @@ class AdderService {
         return;
       }
       this.reachedSgdb(client);
+      // SteamGridDB doesn't have many apps of Microsoft's store, and the nearest name is another game.
+      g = this.current(gid, token);
+      if (!g) return;
+      if (g.store && !query && !(match && names.norm(match.name) === names.norm(term))) {
+        const own = await this.listing(g.store.split('!')[0]).catch(() => null);
+        if (own && own.cover) match = { id: MS_MATCH, name: own.name || g.name, year: own.release ? new Date(own.release * 1000).getUTCFullYear() : null, verified: false, own };
+      }
       g = this.current(gid, token);
       if (!g) return;
       for (const r of results) this.searchIndex.set(r.id, r);
@@ -690,6 +710,7 @@ class AdderService {
   /** Returns the token for the artwork lookup. */
   applyMatch(g, match) {
     g.match = { id: Math.trunc(Number(match.id)), name: match.name || '', year: match.year ?? null, verified: !!match.verified };
+    g.own = match.own || null;
     if (!g.nameLocked) g.name = names.displayName(g.match.name, g.name);
     g.status = 'matched';
     g.message = '';
@@ -703,6 +724,15 @@ class AdderService {
     let g = this.current(gid, token);
     if (!g || !g.match) return;
     const gameId = g.match.id;
+    if (gameId === MS_MATCH) {
+      for (const kind of KIND_ORDER) {
+        const url = g.own[kind];
+        if (url) { g.options[kind] = [{ id: null, url, thumb: kind === 'cover' ? g.own.thumb || url : url, width: null, height: null, mime: null, style: null }]; g.art[kind] = g.options[kind][0]; if (g.include) this.images.get(url).catch(() => {}); } else g.artMissing.push(kind);
+      }
+      g.artState = 'ready';
+      this.publishGame(gid);
+      return;
+    }
     const client = this.sgdb;
     if (!client) { g.artState = 'ready'; this.publishGame(gid); return; }
     for (const kind of KIND_ORDER) {
@@ -797,7 +827,7 @@ class AdderService {
     if (g.options[kind] !== undefined) return { options: g.options[kind] };
     const gameId = g.match.id;
     const client = this.sgdb;
-    if (!client) return { options: [] };
+    if (!client || gameId === MS_MATCH) return { options: [] };
     let opts;
     try { opts = (await client.art(kind, gameId)).slice(0, 30); } catch (e) {
       if (!(e instanceof SGDBError)) throw e;
@@ -893,6 +923,7 @@ class AdderService {
     const missing = [];
     for (const g of games) if (!(await isFileNow(g.exe))) missing.push(g.name);
     if (missing.length) throw new ApiError(`I can't find the program for: ${missing.slice(0, 5).join(', ')}`);
+    for (const g of games) if (g.store && !(await this.appFolder(g.store))) throw new ApiError(`${g.name} ${NOT_IN_WINDOWS}`);
     const snaps = games.map(snapOf);
     const accountId = this.accountId;
     const question = await this.restartQuestion(confirmed, okGames);
@@ -992,14 +1023,17 @@ class AdderService {
       const added = [];
       for (const snap of job.snaps) {
         const item = job.items[snap.id];
-        const entry = sf.findByExe(snap.exe);
+        const entry = (snap.store && sf.findByStore(snap.store)) || sf.findByExe(snap.exe);
         let appid;
         if (entry) {
+          if (snap.store) sf.startsStore(entry, snap.store);   // it may have been one to its program, which Windows doesn't start
           appid = sf.entryAppid(entry);
           item.mode = 'updated';
           item.steamName = steam.ShortcutFile.raw(entry, 'AppName') === undefined ? snap.name : steam.ShortcutFile.text(entry, 'AppName');
         } else {
-          appid = sf.add(snap.name, snap.exe);
+          const by = snap.store ? starter(snap.store) : { exe: snap.exe };
+          appid = sf.add(snap.name, by.exe, by.args);
+          if (snap.store) sf.setIcon(appid, snap.exe);   // until there's a better one
           item.mode = 'added';
           added.push(appid);
         }

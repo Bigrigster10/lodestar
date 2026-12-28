@@ -17,7 +17,7 @@ module.exports = {
     // Plain "Forza Motorsport" is the 2023 reboot on PC, the 2005 original on Xbox.
     [/motorsport/, (p) => (p === 'pc' ? 'fm2023' : 'fm1')],
   ],
-  store: { 'Microsoft.ApolloBaseGame': 'fm7' },
+  store: { 'Microsoft.ApolloBaseGame': 'fm7', 'Microsoft.ApexPG': 'fm6apex' },
   games: [
     { id: 'fm1', title: 'Forza Motorsport', year: 2005, era: 'classic',
       blurb: 'Turn 10\'s debut: simulation handling, car tuning and Drivatar AI on the original Xbox.',

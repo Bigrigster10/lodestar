@@ -10,7 +10,7 @@ const { norm } = require('./names');
 
 const API = 'https://www.steamgriddb.com/api/v2';
 const KEY_PAGE = 'https://www.steamgriddb.com/profile/preferences/api';
-const IMAGE_HOSTS = new Set(['cdn2.steamgriddb.com', 'cdn.steamgriddb.com', 'cdn3.steamgriddb.com']);
+const IMAGE_HOSTS = new Set(['cdn2.steamgriddb.com', 'cdn.steamgriddb.com', 'cdn3.steamgriddb.com', 'store-images.s-microsoft.com']);   // the last one: apps from Microsoft's store (see service.js)
 const IMG = 'image/png,image/jpeg';
 const KINDS = {
   cover: { endpoint: 'grids', label: 'Cover', params: { dimensions: '600x900', mimes: IMG }, fallback: { dimensions: '660x930,342x482', mimes: IMG } },
@@ -166,7 +166,7 @@ class ImageCache {
   async download(url) {
     let u;
     try { u = new URL(url); } catch { u = null; }
-    if (!u || u.protocol !== 'https:' || !IMAGE_HOSTS.has(u.hostname)) throw new SGDBError("That image isn't from SteamGridDB, so I skipped it.", 'http');
+    if (!u || u.protocol !== 'https:' || !IMAGE_HOSTS.has(u.hostname)) throw new SGDBError("That image isn't from a place I know, so I skipped it.", 'http');
     const stem = this.stem(url);
     for (const ext of ['.png', '.jpg', '.ico']) {
       const cached = path.join(this.folder, stem + ext);

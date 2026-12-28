@@ -5,6 +5,7 @@ const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
 const { execFile, spawn } = require('child_process');
+const { storeLink, starter } = require('../disk/appx');
 const vdf = require('./vdf');
 const textvdf = require('./textvdf');
 const drives = require('../disk/drives');
@@ -279,6 +280,8 @@ function exeKey(p) {
   return raw ? path.win32.normalize(raw).toLowerCase() : '';
 }
 
+const storeKey = (store) => 'store:' + String(store).toLowerCase();
+
 const CRC_TABLE = (() => {
   const t = new Int32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -359,18 +362,33 @@ class ShortcutFile {
     return null;
   }
 
-  /** exeKey -> [appid, name] for every shortcut. */
+  /** What an entry starts: a program (its exeKey), or an app from Microsoft's store ("store:family!app"). */
+  static keyOf(e) {
+    const exe = ShortcutFile.text(e, 'Exe'), store = storeLink(unquote(exe), ShortcutFile.text(e, 'LaunchOptions'));
+    return store ? storeKey(store) : exeKey(exe);
+  }
+  findByStore(store) {
+    for (const e of this.each()) if (ShortcutFile.keyOf(e) === storeKey(store)) return e;
+    return null;
+  }
+  /** Makes an entry start an app from Microsoft's store. */
+  startsStore(e, store) {
+    const by = starter(store), put = (name, v) => e.set([...e.keys()].find((k) => k.toLowerCase() === name.toLowerCase()) ?? name, vdf.bytes(v));
+    put('Exe', `"${by.exe}"`); put('StartDir', path.win32.dirname(by.exe) + '\\'); put('LaunchOptions', by.args);
+  }
+
+  /** What it starts (see keyOf) -> [appid, name] for every shortcut. */
   byExe() {
     const out = new Map();
     for (const e of this.each()) {
-      const key = exeKey(ShortcutFile.text(e, 'Exe'));
+      const key = ShortcutFile.keyOf(e);
       if (key) out.set(key, [this.entryAppid(e), ShortcutFile.text(e, 'AppName')]);
     }
     return out;
   }
 
   /** Add a shortcut laid out exactly like the ones Steam itself writes. Returns its (unsigned) appid. */
-  add(name, exe) {
+  add(name, exe, options = '') {
     exe = path.win32.normalize(String(exe));
     const exeQuoted = `"${exe}"`;
     let appid = shortcutAppid(exeQuoted, name);
@@ -387,7 +405,7 @@ class ShortcutFile {
       ['StartDir', vdf.bytes(startDir)],
       ['icon', ''],
       ['ShortcutPath', ''],
-      ['LaunchOptions', ''],
+      ['LaunchOptions', vdf.bytes(options)],
       ['IsHidden', 0],
       ['AllowDesktopConfig', 1],
       ['AllowOverlay', 1],
@@ -531,6 +549,6 @@ async function removeArt(grid, appid, movedTo) {
 module.exports = {
   SteamError, Registry, BlankRegistry, findSteam, listAccounts, accountGames, installedApps, accountJson, steamId64, STEAMID64_BASE,
   SteamProcess, FakeSteamProcess, makeProcessController, steamRunning,
-  unquote, exeKey, crc32, shortcutAppid, toSigned32, ShortcutFile, writeBackup, replaceWithRetry, stamp,
+  unquote, exeKey, storeKey, crc32, shortcutAppid, toSigned32, ShortcutFile, writeBackup, replaceWithRetry, stamp,
   AccountPaths, ART_SLOTS, ART_EXTS, slotFiles, installArt, removeArt,
 };

@@ -9,7 +9,7 @@ const { AdderConfig, importLegacy, legacyFile } = require('./config');
 const sgdb = require('./sgdb');
 const drives = require('../disk/drives');
 
-function registerAdder({ ipcMain, app, dialog, shell, getWin, getKey, saveKey, isWatched, log = () => {}, onJobDone = () => {} }) {
+function registerAdder({ ipcMain, app, dialog, shell, getWin, getKey, saveKey, isWatched, log = () => {}, onJobDone = () => {}, listing }) {
   let svc = null;
   const idleWaiters = [];
   const runningJobs = new Set();
@@ -50,6 +50,7 @@ function registerAdder({ ipcMain, app, dialog, shell, getWin, getKey, saveKey, i
       openUrl: (u) => shell.openExternal(u),
       openPath: (p) => shell.openPath(p),
       isWatched,
+      listing,
       knownFolders: { desktop: appPath('desktop'), downloads: appPath('downloads'), documents: appPath('documents') },
     });
     return svc;

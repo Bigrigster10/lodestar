@@ -113,7 +113,9 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
     return c.exe ? [c.exe, ...c.args].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ') : '(no emulator set)';
   });
   const NAMES = {}; for (const g of Object.values(GAME_BY_ID)) { const n = bare(g.title); NAMES[n] = (NAMES[n] || 0) + 1; }
-  on('art', (key) => { const g = typeof key === 'string' && Object.prototype.hasOwnProperty.call(GAME_BY_ID, key) && GAME_BY_ID[key]; return g ? cover({ key, name: bare(g.title), year: g.year, steam: (g.steam || [])[0], twin: NAMES[bare(g.title)] > 1 }) : null; });
+  // Which app of Microsoft's store a game is. Those in the series are all Microsoft's own.
+  const APPS = Object.fromEntries(SERIES.flatMap((s) => Object.entries(s.store || {}).map(([pkg, id]) => [`${s.id}/${id}`, `${pkg}_8wekyb3d8bbwe`])));
+  on('art', (key) => { const g = typeof key === 'string' && Object.prototype.hasOwnProperty.call(GAME_BY_ID, key) && GAME_BY_ID[key]; return g ? cover({ key, name: bare(g.title), year: g.year, steam: (g.steam || [])[0], twin: NAMES[bare(g.title)] > 1, app: APPS[key] }) : null; });
   on('title-bar', () => {});   // Lodestar keeps its own title bar
   on('open-external', (url) => web(url));
   on('show-in-folder', (p) => { if (p && fs.existsSync(p)) shell.showItemInFolder(p); });

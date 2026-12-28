@@ -3,6 +3,7 @@
 const fsp = require('fs/promises');
 const path = require('path');
 const drives = require('../disk/drives');
+const appx = require('../disk/appx');
 const { cleanName, norm } = require('./names');
 
 // Programs that are never the game itself.
@@ -135,11 +136,20 @@ async function pool(items, limit, fn) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
+/** A game that's an app from Microsoft's store goes by the name and the program its manifest says. `app`: how Windows starts it. */
+async function asApp(g) {
+  const a = g.loose ? null : await appx.read(g.folder) || await appx.read(path.dirname(g.exes[0]));
+  if (!a) return g;
+  const exe = a.exe || g.exes[0];
+  return { ...g, name: a.name || g.name, exes: [exe, ...g.exes.filter((p) => !sameFile(p, exe))].slice(0, 12), app: { store: a.store, exe } };
+}
+
 /**
  * Each sub-folder is one game, unless the chosen folder is itself a game.
- * Returns [{ name, folder, exes: [...], loose }]; exes[0] is the best guess.
+ * Returns [{ name, folder, exes: [...], loose, app }]; exes[0] is the best guess.
  */
-async function scanFolder(root, progress) {
+const scanFolder = async (root, progress) => Promise.all((await gamesIn(root, progress)).map(asApp));
+async function gamesIn(root, progress) {
   root = path.normalize(String(root));
   if (!(await isDir(root))) throw new ScanError("That folder doesn't exist (or I'm not allowed to open it).");
   let entries;
@@ -159,7 +169,7 @@ async function scanFolder(root, progress) {
     const found = await collect(root);
     return found.length ? [{ name: cleanName(rootBase), folder: root, exes: rankExes(root, found), loose: false }] : [];
   };
-  if ((await hasMarkers(root)) || directNamed) return single();
+  if ((await hasMarkers(root)) || directNamed || (direct.length && await appx.read(root))) return single();
 
   const results = new Map();
   let done = 0;
@@ -193,7 +203,8 @@ async function gameFromExe(exe) {
   const atDriveRoot = path.parse(named).root.toLowerCase() === named.toLowerCase();
   const found = atDriveRoot ? [] : await collect(named);
   const others = found.length ? rankExes(named, found).filter((p) => !sameFile(p, exe)) : [];
-  return { name: cleanName(path.basename(named)), folder: named, exes: [exe, ...others.slice(0, 11)], loose: false };
+  const plain = { name: cleanName(path.basename(named)), folder: named, exes: [exe, ...others.slice(0, 11)], loose: false }, app = await asApp(plain);
+  return app.app && sameFile(app.exes[0], exe) ? app : plain;   // you picked another program of it
 }
 
 module.exports = { scanFolder, gameFromExe, collect, rankExes, readDir, ScanError, GENERIC_DIRS, SKIP_DIR, MARKER_FILES, isGameExe, isStarter, initials, hidden };

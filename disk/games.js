@@ -9,6 +9,7 @@ const { isRoot, EMU_INIS, SKIP_DIRS, ROOT_DEPTH } = require('./roots');
 const { readDir, rankExes, isGameExe, isStarter, initials, hidden, GENERIC_DIRS, SKIP_DIR, MARKER_FILES } = require('../adder/scan');
 const { cleanName, norm } = require('../adder/names');
 const { isShelfName } = require('./homes');
+const appx = require('./appx');
 const files = require('./gamefiles')();
 
 const GONE = /^(ENOENT|ENOTDIR)$/;
@@ -55,10 +56,10 @@ const looks = (file, dir) => (file ? [file.size, file.at, file.around, dir || 0]
 // ------------------------------------------------------------------ one game
 
 // What a game's folder has and other programs' folders don't.
-const MARK = /^(eossdk-win64-shipping\.dll|.*-win(64|32|gdk)-shipping\.exe|goggame-\d+\.info|fuel\.json|microsoftgame\.config)$/;
+const MARK = /^(eossdk-win64-shipping\.dll|.*-win(64|32|gdk)-shipping\.exe|goggame-\d+\.info|fuel\.json|microsoftgame\.config|appxmanifest\.xml)$/;
 const ALIEN_PAK = /^(resources|chrome_\d+_percent|[a-z]{2,3}(-[a-z0-9]{2,4})?)\.pak$/;   // every program with a web page in it has these
 const isMark = (n) => MARKER_FILES.has(n) || /^(dos4gw|dos32a)\.exe$/.test(n) || MARK.test(n) || EMU_INIS.includes(n) || (n.endsWith('.pak') && !ALIEN_PAK.test(n));
-const PLATFORM = /^(goggame-\d+\.info|fuel\.json|microsoftgame\.config)$/;
+const PLATFORM = /^(goggame-\d+\.info|fuel\.json|microsoftgame\.config|appxmanifest\.xml)$/;
 const PROGRAM_DEPTH = 5, MOST = 60000;
 
 /** Reads through a folder once: its programs, the folders with emulator or Steam files, and whose game it is. `skip`: not in there. */
@@ -100,7 +101,7 @@ async function walk(dir, skip = []) {
 
 const json = async (p) => { try { return JSON.parse((await fsp.readFile(p, 'utf8')).replace(/^\uFEFF/, '')); } catch { return null; } };
 const unescaped = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-/** What a launcher left in the folder of a game: { on, id, name, exe, args, cwd } */
+/** What a launcher left in the folder of a game: { on, id, name, exe, args, cwd, store ("family!app", when Windows only starts it as an app) } */
 async function platform(dir, told) {
   const inDir = (d, p) => (typeof p === 'string' && p ? path.resolve(d, p) : ''), there = async (p) => (p && below(dir, p) && ((await stat(p)) || { isFile: () => false }).isFile() ? p : '');
   for (const { d } of told.filter((t) => t.epic)) {
@@ -127,6 +128,7 @@ async function platform(dir, told) {
       if (t) return { on: 'xbox', id: title ? String(parseInt(title[1], 16)) : '', name: name && !/^ms-resource:/i.test(name[1]) ? unescaped(name[1]) : '' };
     }
   }
+  for (const { d, file } of told.filter((t) => appx.FILE.test(t.file || ''))) { const a = await appx.read(d, file); if (a) return { on: 'store', name: a.name, exe: a.exe, store: a.store }; }
   return {};
 }
 
@@ -170,7 +172,7 @@ async function inspect(games, onProgress) {
     if (got.top === 'gone') return { gone: true, exes: [], marks: false, looks: [0] };
     const told = await platform(dir, got.told), ranked = rankExes(dir, got.programs, 30), same = like ? ranked.find((p) => low(path.basename(p)) === low(like)) : '', main = exe || same || told.exe || ranked[0] || '';
     const start = exe ? {} : { args: told.args, cwd: told.cwd };
-    const out = { exe: main, ...(same ? { found: true } : {}), exes: [...new Set([main, ...ranked].filter(Boolean).map((p) => low(path.basename(p))))], marks: got.marks, on: told.on, id: told.id, name: told.name, ...start };
+    const out = { exe: main, ...(same ? { found: true } : {}), exes: [...new Set([main, ...ranked].filter(Boolean).map((p) => low(path.basename(p))))], marks: got.marks, on: told.on, id: told.id, name: told.name, ...(told.store ? { store: told.store } : {}), ...start };
     if (told.on !== 'epic') out.emu = await emulator(dir, got.emus, main);
     const now = await check(main ? [main] : [], main ? (out.emu && out.emu.dir ? [path.join(out.emu.dir, 'steam_settings')] : []) : [dir]);
     out.looks = looks(now.files[0], now.dirs[0]);
