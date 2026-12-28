@@ -1,11 +1,11 @@
 Lodestar for Windows 10 and 11.
 
-**New in 3.5.0**
+**New in 3.6.0**
 
-- **Series looks better and finds games faster:** search all 18 series at once, with bigger covers. The series you play come first.
-- **What to play next:** Series suggests the next game in a series you play.
-- **Controller in Series:** move around, play, see details and switch series. It ignores the controller while you're in a game.
-- **Add to Steam from Series:** a button in a game's details opens it on the Add to Steam page.
+- **Much deeper Library filters:** play time, release year, size, Steam tags, studios, series and more. Leave things out, set your own ranges, or start from an idea like "Loved, never played". Most of them work in big picture mode, too.
+- **Sort by popularity or size,** and turn any order around. You can also change the filters of a saved collection.
+- **Lighter on your PC:** tested with 800 games, Lodestar went from about 485 MB to 150 MB of memory in the tray. Animations pause while another program is in front.
+- **Ko-fi button:** if you like Lodestar, you can leave a tip from inside the app. It stays free, with no ads.
 
 **What Lodestar does**
 
@@ -17,4 +17,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.5.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.6.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
