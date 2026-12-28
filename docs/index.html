@@ -191,7 +191,8 @@ footer p{max-width:62em}
 <script src="galaxy.js"></script>
 <script>
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
-Galaxy.setMotion(!still.matches); Galaxy.enable(true); still.addEventListener('change', () => Galaxy.setMotion(!still.matches));
+const sky = window.Galaxy || { enable() {}, setMotion() {} };   // the page works without it, too
+sky.setMotion(!still.matches); sky.enable(true); still.addEventListener('change', () => sky.setMotion(!still.matches));
 
 // Picking a look changes the picture and this page
 const pics = document.querySelector('.pics'), first = pics.querySelector('img');
@@ -201,7 +202,7 @@ document.querySelector('.looks').addEventListener('change', async (e) => {
   if (!img) { img = first.cloneNode(); img.className = ''; img.dataset.pic = look; img.src = `img/library-${look}.webp`; pics.append(img); }
   try { await img.decode(); } catch { /* the page changes all the same */ }
   if (want !== look) return;
-  pics.querySelectorAll('img').forEach((i) => i.classList.toggle('on', i === img)); root.dataset.look = look; Galaxy.enable(look === 'galaxy');
+  pics.querySelectorAll('img').forEach((i) => i.classList.toggle('on', i === img)); root.dataset.look = look; sky.enable(look === 'galaxy');
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg');
 });
 
