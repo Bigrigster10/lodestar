@@ -172,7 +172,8 @@ let started = 0;
   ok(none.ok && none.data.achievements.length === 0, 'one it can never answer for, because it has no achievements, simply has none');
 
   // ---- what leaves this PC
-  ok(asked.every((u) => u.hostname === 'api.steampowered.com'), 'only Steam is asked');
+  const LIST = 'https://raw.githubusercontent.com/Bigrigster10/lodestar/data/lengths.json';   // the same file for everybody, without a word about your games
+  ok(asked.every((u) => u.hostname === 'api.steampowered.com' || u.href === LIST), 'only Steam is asked: ' + [...new Set(asked.map((u) => u.hostname))].join(', '));
   ok(asksFor(/GetItems/).length > 0 && asksFor(/GetItems/).every((u) => !String(u).includes(KEY) && !String(u).includes(sid(ME))), 'the store is asked about games only, without your key or account');
   const files = fs.readdirSync(data).filter((f) => /\.json$/.test(f) && f !== 'conn-steam.json').map((f) => fs.readFileSync(path.join(data, f), 'utf8')).join('\n');
   ok(!/Keep This Quiet|Private Matter/.test(files) && !asksFor(/GetItems/).some((u) => JSON.parse(u.searchParams.get('input_json')).ids.some((x) => x.appid === 42)), 'the name of a private game is nowhere to be found');

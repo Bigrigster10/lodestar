@@ -3407,6 +3407,11 @@ const facts = storeFacts({
   file: () => path.join(app.getPath('userData'), 'steam-facts.json'), gap: Number(process.env.AM_STEAMART_MS) || 1500,
   may: () => lookups() || !!loadConn('steam'), ask: (endpoint, params) => steamGet(endpoint, params), changed: () => tellWindow('library'),
 });
+// How long games take (see disk/lengths.js)
+const lengths = require('./disk/lengths')({
+  file: () => path.join(app.getPath('userData'), 'game-lengths.json'), may: () => lookups(),
+  get: async (url) => { const { status, text } = await http(url, 'the list of game lengths'); return status === 200 ? parse(text) : null; }, changed: () => tellWindow('library'),
+});
 handle('game-facts', (key) => { const e = lib()[key]; return e ? facts.more(pictureId(e)) || msStore.more(familyFor(key)) : null; });
 // The same for apps from Microsoft's store, which Steam often doesn't have (see disk/msstore.js)
 const msStore = require('./disk/msstore')({
@@ -3424,13 +3429,13 @@ function pictureId(e) {
 }
 /** What the window gets of a game: the entry, with the cover it should have now, and `pic`: the rest of its pictures. */
 function shown(e) {
-  const pick = !!(settings.artOverride || {})[e.key], own = steamArt(e.key) || {}, id = pictureId(e), s = pick ? {} : originals.of(id), family = familyFor(e.key), about = facts.of(id) || msStore.of(family);
+  const pick = !!(settings.artOverride || {})[e.key], own = steamArt(e.key) || {}, id = pictureId(e), s = pick ? {} : originals.of(id), family = familyFor(e.key), about = facts.of(id) || msStore.of(family), long = lengths.of(id);
   const m = mc()[artKeyOf(e.key, artAppId(e.source, e.gid, e.appId), e.name)], found = m && !m.miss ? m : {};
   const web = pick || m && m.official || !NAMED.has(e.source) || normName(found.name) === normName(cleanTerm(e.name)) ? !pick && msStore.art(family) || found : {};   // the first result of a search can be another game
   const thumb = own.thumb || s.thumb || (/^(epic|gog)$/.test(e.source) && !pick && e.thumb) || web.thumb || e.thumb || null;
   const pic = { cover: own.cover || s.cover || (thumb === web.thumb ? web.cover : null), hero: own.hero || s.hero || web.hero, logo: own.logo || s.logo, icon: own.icon || s.icon, wide: s.wide, release: web.official && web.release };
   for (const k of Object.keys(pic)) if (!pic[k]) delete pic[k];
-  return { ...e, thumb, ...(Object.keys(pic).length ? { pic } : {}), ...(about ? { about } : {}) };
+  return { ...e, thumb, ...(Object.keys(pic).length ? { pic } : {}), ...(about ? { about } : {}), ...(long ? { long } : {}) };
 }
 // Which Steam games are installed on this PC, and for how long you played each (in minutes). Read again when the window asks, at most once a minute.
 let steamHere = { here: [], time: {} }, hereAt = 0;

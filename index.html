@@ -1002,6 +1002,14 @@ button.lun:hover,button.lun:focus-visible{background:color-mix(in srgb,var(--tex
 .lfacts dl{margin:12px 0 0;display:grid;gap:10px}
 .lfacts dt{color:var(--dim);font-size:11.5px}
 .lfacts dd{margin:1px 0 0;font-size:13px}
+.llong{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.llong h3{margin:0;font-size:13px}
+.lfacts .llong dl{display:grid;gap:5px;margin-top:8px}
+.llong dl div{display:flex;justify-content:space-between;gap:16px}
+.lfacts .llong dt{font-size:12.5px}
+.lfacts .llong dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.llong p{margin:9px 0 0;color:var(--dim);font-size:11.5px}
+.llong a{color:inherit;text-decoration:underline}
 .lacts{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 @media (max-width:1180px){.lfacts dl,.lacts{display:flex;flex-flow:row wrap;gap:8px 28px}}
 @media (max-width:1000px){#libv{grid-template-columns:216px minmax(0,1fr);--lpad:20px}}
@@ -4312,7 +4320,7 @@ const lAll = () => { const hid = (L.f.hid || []).length > 0; return lEvery().fil
 function lGames(all = lAll()) {
   const q = L.q.trim().toLowerCase(), part = (g) => (g.total ? g.earned / g.total : -1), col = L.col && lCol(L.col), inCol = col && lIn(col);
   const list = all.filter((g) => (!q || g.name.toLowerCase().includes(q)) && (L.show !== 'pc' || lPc(g)) && (L.show !== 'ach' || g.total || g.earned) && (!inCol || inCol(g)) && (lFits(g, L.f) || (g.sys && !lPicked().length && (q || (col && !col.f)))));
-  const f = { done: part, time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0, pop: lVotes, size: (g) => lSize(g) || 0 }[L.sort] || ((g) => g.last || 0), way = L.rev ? -1 : 1;
+  const f = { done: part, time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0, pop: lVotes, size: (g) => lSize(g) || 0, long: (g) => lStory(g) ? 1 / lStory(g) : 0 }[L.sort] || ((g) => g.last || 0), way = L.rev ? -1 : 1;
   if (L.sort === 'name') return list.sort((a, b) => way * lName(a, b));
   const m = new Map(list.map((g) => [g, f(g)])), none = L.sort === 'done' ? -1 : 0;   // what isn't known is last, whichever way round
   return list.sort((a, b) => { const x = m.get(a), y = m.get(b); return (x === none) - (y === none) || way * (y - x) || lName(a, b); });
@@ -4552,7 +4560,7 @@ function lHome(every, all, fav) {
     for (const c of lCols()) { const l = every.filter(lIn(c)).sort(lName); shelf('col:' + c.id, esc(c.name), l.slice(0, 20).map((g) => lCard(g)).join('') || '<p class="lnone">Nothing in here yet. Right-click a game to add it.</p>', `<button class="llink" data-col="${esc(c.id)}">Show all ${l.length}</button>`); }
   } else { if (L.panel) list.push(['flt', Filters.side(every)]); list.unshift(['panel', Filters.top()]); }
   list.push(['bar', `<div class="lshead"><h2>${esc(lShown())} <small>(${all.length})</small></h2>${calm ? '' : `<button class="lact small" data-f="spin2">${icon('dice')}<span>Pick one of these</span></button>`}
-      <label class="lsort">Sort by <select id="lsortsel" data-f="sort"><option value="recent">Recent activity</option><option value="name">Name</option><option value="time">Play time</option><option value="done">Achievements</option><option value="score">Reviews</option><option value="new">Release date</option><option value="pop">Popularity</option><option value="size">Size on disk</option></select></label><button class="lact small lrev" data-f="rev" aria-pressed="${!!L.rev}" title="Turn the order around" aria-label="Turn the order around">${icon('chev-left')}</button>
+      <label class="lsort">Sort by <select id="lsortsel" data-f="sort"><option value="recent">Recent activity</option><option value="name">Name</option><option value="time">Play time</option><option value="done">Achievements</option><option value="score">Reviews</option><option value="new">Release date</option><option value="pop">Popularity</option><option value="size">Size on disk</option>${L.sort === 'long' || every.some(lStory) ? '<option value="long">Length</option>' : ''}</select></label><button class="lact small lrev" data-f="rev" aria-pressed="${!!L.rev}" title="Turn the order around" aria-label="Turn the order around">${icon('chev-left')}</button>
       <label class="lsort lsize">Cover size <input id="lsizer" type="range" min="110" max="260" step="10"></label></div>`]);
   list.push(['all', `<div class="lgrid">${all.map((g) => lCard(g)).join('') || `<div class="lnone">${L.col && !lPicked().length ? 'Nothing in here yet. Right-click a game to add it to this collection.' : 'No games match. Try taking a filter away.'}</div>`}</div>`]);
   lSections('lhome', list, lWire);
@@ -4834,6 +4842,11 @@ function lAch(g, a, id) {
   const m = lModal('lach1', a.name, `${lX}<div class="lun${a.earned ? '' : ' todo'}">${a.icon ? `<img src="${esc(a.icon)}" alt="">` : `<span class="lunico">${icon(a.earned ? 'trophy' : 'lock')}</span>`}<span><h2>${esc(a.name)}</h2><p>${esc(aDesc(id, a) || 'The game gives no description for this one.')}</p><p class="meta">${esc(how)}</p></span></div>${a.earned ? '' : `<div class="row"><button class="pick inline" id="lguide">Find a guide</button></div>`}`);
   if (m.querySelector('#lguide')) m.querySelector('#lguide').onclick = () => guideFor(g.name, a);
 }
+/** How long a game takes, on its page. */
+function lTakes(g, secs) {
+  const t = lLong(g); if (!t) return '';
+  return `<div class="llong"><h3>How long it takes</h3><dl>${['Story', 'Story and extras', 'Everything'].map((n, i) => (t[i] ? `<div><dt>${n}</dt><dd>${lSpan(t[i])}</dd></div>` : '')).join('')}</dl><p>${secs >= 3600 ? `You've played ${lSpan(Math.round(secs / 60))}. ` : ''}Data from <a href="https://www.igdb.com/">IGDB.com</a></p></div>`;
+}
 function lPage(g) {
   const play = lPlay(g), secs = lTime(g), pct = g.total ? Math.floor((g.earned / g.total) * 100) : 0, a = lArt(g), id = lSteamId(g), here = lPc(g), l = lLocal(g), ab = lAbout(g) || {}, more = L.more.get(g.key) || {}, mst = Badges.of(g), placed = lPlaced(g);
   const list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0));
@@ -4860,12 +4873,13 @@ function lPage(g) {
       ${next.length ? `<h3>${got.length ? 'Up next' : 'Good ones to start with'}</h3><div class="lrecent">${next.map(one).join('')}</div>` : ''}`
       : `<p class="meta">${Array.isArray(g.achievements) && !list.length ? 'This game has no achievements.' : "Lodestar hasn't read this game's achievements yet. Open it in Achievements to see them."}</p>`}</section>`}${g.sys ? '' : Album.strip(g)}${g.copies ? lCopies(g) : ''}</div>
       <div class="lbox lfacts"><h2>Details</h2><dl>${fact('From', esc(srcOf(g)))}${g.sys ? fact('Runs with', romRuns(more)) : fact('On this PC', here ? 'Installed' : placed ? "Not where it was" : 'Not installed')}${fact('Play time', `${secs >= 60 ? esc(dur(secs)) : 'None yet'} <button class="llink" id="lhrs" aria-label="Change play time">Change</button>`)}${fact('Mastery', mst.next ? `${mst.tier ? esc(mst.name) + '. ' : ''}Next: ${esc(mst.next)}` : esc(mst.name))}${fact('Reviews', lScore(g) ? `${more.label ? esc(more.label) + ', ' : ''}${ab.votes.toLocaleString()} players` : '')}${fact('Released', g.sys ? g.year : when ? new Date(when * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '')}${fact('Made by', esc(more.dev || ''))}${fact('Published by', more.pub && more.pub !== more.dev ? esc(more.pub) : '')}${fact('Save backups', L.saves.get(g.key) ? `<button class="llink" id="lsav">${esc(L.saves.get(g.key))}</button>` : '')}${fact('Players', esc(more.players || ''))}${fact('How to play', g.sys ? '' : esc((ab.can || []).map((c) => LCAN[c]).join(', ')))}</dl>
-        <div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${placed ? `<button class="llink" id="lmove">${l ? 'Change location' : 'Show Lodestar where it is'}</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}${g.sys ? `<button class="llink" id="lromf">Show the file</button>${more.manual ? '<button class="llink" id="lman">Open the manual</button>' : ''}` : '<button class="llink" id="lart">Change artwork</button>'}</div></div>
+        ${lTakes(g, secs)}<div class="lacts">${l ? `<button class="llink" id="lfolder">Open folder</button>` : ''}${placed ? `<button class="llink" id="lmove">${l ? 'Change location' : 'Show Lodestar where it is'}</button>` : ''}${id ? `<button class="llink" id="lstore">Store page</button>` : ''}${g.sys ? `<button class="llink" id="lromf">Show the file</button>${more.manual ? '<button class="llink" id="lman">Open the manual</button>' : ''}` : '<button class="llink" id="lart">Change artwork</button>'}</div></div>
     </div>${like.length > 2 ? `<div class="lshelf lalike"><div class="lshead"><h2>More like this in your library</h2><span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${like.map((x) => lCard(x)).join('')}</div></div>` : ''}`);
   lMore(g); lSaveFact(g);
   if (!drawn) return;
   const say = (t) => { $('lmsg').textContent = t; };
   lWire($('lpage'), 'page');
+  const igdb = $('lpage').querySelector('.llong a'); if (igdb) igdb.onclick = (e) => { e.preventDefault(); window.api.openExternal('https://www.igdb.com/'); };
   $('lpage').querySelectorAll('[data-ach]').forEach((b) => b.onclick = () => lAch(g, list.find((x) => String(x.id) === b.dataset.ach), id));
   $('lpage').querySelectorAll('[data-shot]').forEach((b) => b.onclick = () => lShot(g, shots, Number(b.dataset.shot)));
   $('lmoreb').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(); lMenu(g, r.right - 240, r.bottom + 6, e.currentTarget); };

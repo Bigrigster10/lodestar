@@ -16,6 +16,7 @@ To find artwork and achievements, Lodestar does contact other services. This pag
 | Microsoft's store and its image server | Which Microsoft Store games are in your folders, and the names of a few Forza and Halo games in the Series tab | Their pictures and descriptions, also for games that aren't sold any more |
 | SteamGridDB, if you connected it | Names and Steam numbers of games in the Series tab | Covers that Steam doesn't have |
 | GitHub (the libretro thumbnails project) | Names of older games, in the Series tab | Box art |
+| GitHub (Lodestar's own list of game lengths) | Nothing about you or your games: the whole list is fetched | How long games take, about once a week. The times are from IGDB.com, which isn't contacted |
 | Steam, GOG, Epic Games, Microsoft (Xbox and Game Pass), itch.io and CheapShark | Your country, for prices; what you search for in the Store tab; the Steam numbers and names of games you open there or keep on the wishlist; and a few genre names, such as "RPG", for suggestions | While you use the Store tab: games, pictures and prices. The home menu asks Steam for its special offers every few hours, to show three of them |
 | GitHub (the Ludusavi project) | Lodestar's version number | Only if you use save backups: a list of where games keep their saves, at most once every two weeks |
 

@@ -92,6 +92,8 @@ Good to know:
   and ways to play can match all or any of your choices. **Find a filter** searches through all of them, and the row
   at the top has a few ideas to start from.
 - **Sort by** also knows popularity and size on disk, and the arrow next to it turns the order around.
+- **How long games take** is on a game's page: the story, the story with extras, and everything. **Length** is also a filter, and
+  you can sort by it. Not every game has times. The data is from [IGDB.com](https://www.igdb.com/).
 - **Collections:** right-click a game to add it to one. **Save as collection** keeps a set of filters, and that
   collection fills itself. **Change its filters** adjusts it later.
 - **Quick search:** Ctrl+K, from anywhere. Initials work, too (gtav). Enter opens a game, Ctrl+Enter plays it.

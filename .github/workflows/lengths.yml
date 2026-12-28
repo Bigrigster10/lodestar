@@ -1,0 +1,44 @@
+# Once a week: how long games take, from IGDB.com, as one file on the "data" branch. Lodestar reads that file (disk/lengths.js).
+# It only runs when the repository has the variable GAME_LENGTHS set to "on", and the secrets IGDB_ID and IGDB_SECRET.
+name: Game lengths
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: lengths
+
+jobs:
+  make:
+    if: vars.GAME_LENGTHS == 'on' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Ask IGDB
+        run: mkdir out && node tools/lengths.js out/lengths.json
+        env:
+          IGDB_ID: ${{ secrets.IGDB_ID }}
+          IGDB_SECRET: ${{ secrets.IGDB_SECRET }}
+      # The branch only ever has the newest list, so the repository doesn't grow.
+      - name: Put the list on the data branch
+        working-directory: out
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo 'How long games take, for [Lodestar](https://github.com/Bigrigster10/lodestar). The data is from [IGDB.com](https://www.igdb.com/). Made once a week.' > README.md
+          git init -q -b data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Game lengths from IGDB.com'
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" data

@@ -5,15 +5,20 @@ const LMOODS = new Set(['Indie', 'Casual', 'Open World', 'Story Rich', 'Sandbox'
 const LCAN = { single: 'Single-player', multi: 'Multiplayer', coop: 'Co-op', couch: 'Same couch', pad: 'Controller support', vr: 'VR' };
 const lSize = (g) => { const b = Space.bytes(g); return b ? b / 2 ** 30 : null; };
 const lYear = (g) => { const at = (lAbout(g) || {}).released; return g.year || (at > 0 ? new Date(at * 1000).getUTCFullYear() : null); };
+/** How long a game takes: [story, story and extras, everything] in minutes, 0 for what isn't known. */
+const lLong = (g) => g.long || g.keys.map((k) => (libEntry(k) || {}).long).find(Boolean) || null;
+const lStory = (g) => { const [a, b] = lLong(g) || []; return (a || b) / 60 || null; };
+const lSpan = (m) => (m < 60 ? `${m} min` : `${m < 585 ? Math.round(m / 30) / 2 : Math.round(m / 60)} h`);
 const lVotes = (g) => (lAbout(g) || {}).votes || 0;
 /** What can be counted, for a range and for the choices made from one. null: not known, so it's in no range. */
-const LNUM = { time: { of: (g) => lTime(g) / 3600, unit: 'hours' }, ach: { of: (g) => (g.total ? (g.earned / g.total) * 100 : null), unit: '%', max: 100 }, score: { of: (g) => lScore(g) || null, unit: '%', max: 100 }, year: { of: lYear, unit: '', max: 2100 }, size: { of: lSize, unit: 'GB' } };
+const LNUM = { time: { of: (g) => lTime(g) / 3600, unit: 'hours' }, ach: { of: (g) => (g.total ? (g.earned / g.total) * 100 : null), unit: '%', max: 100 }, score: { of: (g) => lScore(g) || null, unit: '%', max: 100 }, year: { of: lYear, unit: '', max: 2100 }, size: { of: lSize, unit: 'GB' }, long: { of: (g) => lStory(g), unit: 'hours' } };
 const lWithin = (group, from, to) => (g) => { const n = LNUM[group].of(g); return n !== null && n >= from && n < to; };
 const lAgo = (days) => (g) => g.last > 0 && Date.now() / 1000 - g.last <= days * 86400;
 const LGROUPS = [
   { id: 'state', name: 'Progress', opts: [['new', 'Never played', (g) => lNew(g)], ['on', 'In progress', (g) => !lNew(g) && !lDone(g)], ['close', 'Almost finished', (g) => lClose(g)], ['done', 'All achievements', (g) => lDone(g)]] },
   { id: 'here', name: 'On this PC', opts: [['yes', 'Installed', (g) => lPc(g)], ['no', 'Not installed', (g) => !lPc(g)]] },
   { id: 'time', name: 'Play time', opts: [['h2', 'Under 2 hours', (g) => lTime(g) >= 60 && lTime(g) < 7200], ['h10', '2 to 10 hours', lWithin('time', 2, 10)], ['h50', '10 to 50 hours', lWithin('time', 10, 50)], ['h100', '50 to 100 hours', lWithin('time', 50, 100)], ['more', '100 hours and up', lWithin('time', 100, Infinity)]] },
+  { id: 'long', name: 'Length', opts: [['s', 'Short, under 5 hours', lWithin('long', 0, 5)], ['m', 'Medium, 5 to 15 hours', lWithin('long', 5, 15)], ['l', 'Long, 15 to 40 hours', lWithin('long', 15, 40)], ['xl', 'Huge, 40 hours and up', lWithin('long', 40, Infinity)]] },
   { id: 'last', name: 'Last played', opts: [['week', 'This past week', lAgo(7)], ['month', 'This past month', lAgo(30)], ['half', 'This past half year', lAgo(182)], ['year', 'This past year', lAgo(365)], ['old', 'Over a year ago', (g) => g.last > 0 && !lAgo(365)(g)]] },
   { id: 'play', name: 'How to play', opts: Object.entries(LCAN).map(([k, n]) => [k, n, (g) => ((lAbout(g) || {}).can || []).includes(k)]) },
   { id: 'tag', name: 'Genre', set: (t) => LGENRES.has(t) }, { id: 'tag', key: 'mood', name: 'Mood and theme', set: (t) => LMOODS.has(t) }, { id: 'tag', key: 'more', name: 'More tags', set: (t) => !LGENRES.has(t) && !LMOODS.has(t) },
@@ -35,7 +40,7 @@ function lRange(group, v) {
   const m = /^r:([\d.]*):([\d.]*)$/.exec(v), n = LNUM[group]; if (!m || !n) return null;
   const from = m[1] === '' ? null : Number(m[1]), to = m[2] === '' ? null : Number(m[2]), u = n.unit === '%' ? '%' : n.unit ? ' ' + n.unit : '';
   const name = from !== null && to !== null ? (from === to ? `${from}${u}` : `${from} to ${to}${u}`) : from !== null ? `${from}${u} and up` : `Up to ${to}${u}`;
-  return [v, group === 'ach' ? name + ' unlocked' : group === 'score' ? name + ' liked it' : group === 'year' ? 'Released ' + name.toLowerCase() : name, (g) => { const x = n.of(g); return x !== null && (from === null || x >= from) && (to === null || (group === 'year' ? x <= to : x <= to + 1e-9)); }];
+  return [v, group === 'ach' ? name + ' unlocked' : group === 'score' ? name + ' liked it' : group === 'year' ? 'Released ' + name.toLowerCase() : group === 'long' ? name + ' to finish' : name, (g) => { const x = n.of(g); return x !== null && (from === null || x >= from) && (to === null || (group === 'year' ? x <= to : x <= to + 1e-9)); }];
 }
 /** A choice as [id, name, test], or null when there's no such thing (any more). */
 function lOpt(group, v) {
@@ -61,7 +66,7 @@ const lPicked = () => Object.entries(L.f).filter(([group]) => group !== 'any' &&
 const Filters = (() => {
   const OPEN = ['state', 'here', 'time', 'play', 'tag'], IDEAS = [
     ['Loved, never played', { state: ['new'], score: ['90'] }], ['Ready to start', { state: ['new'], here: ['yes'] }], ['Hidden gems', { score: ['gem'] }], ['Forgotten', { last: ['old'], state: ['!done'] }],
-    ['Barely tried', { time: ['h2'], score: ['80'] }], ['Short on space', { size: ['l', 'xl'], last: ['!month'] }], ['Play together', { play: ['coop', 'couch'] }], ['So close', { state: ['close'] }]];
+    ['Barely tried', { time: ['h2'], score: ['80'] }], ['Short and loved', { long: ['s'], score: ['80'], state: ['new'] }], ['Short on space', { size: ['l', 'xl'], last: ['!month'] }], ['Play together', { play: ['coop', 'couch'] }], ['So close', { state: ['close'] }]];
   let open = null, q = '', all = new Set(), games = [];
   const id = (x) => x.key || x.id, opened = () => { if (!open) { try { open = new Set(JSON.parse(localStorage.getItem('libOpen'))); } catch { open = null; } if (!open || !open.size) open = new Set(OPEN); } return open; };
   const kept = () => localStorage.setItem('libOpen', JSON.stringify([...opened(), '-']));   // "-": all of them closed is a choice, too

@@ -12,7 +12,7 @@
 (() => {
   'use strict';
   const TABS = [['home', 'Home'], ['you', 'For you'], ['lib', 'Library'], ['browse', 'Browse'], ['sys', 'Consoles'], ['store', 'Store'], ['find', 'Search']];
-  const SORTS = [['recent', 'Recent activity'], ['name', 'Name'], ['time', 'Play time'], ['done', 'Achievements'], ['score', 'Reviews'], ['new', 'Release date']];
+  const SORTS = [['recent', 'Recent activity'], ['name', 'Name'], ['time', 'Play time'], ['done', 'Achievements'], ['score', 'Reviews'], ['new', 'Release date'], ['long', 'Length']];
   const SHOWS = [['all', 'All games', () => true], ['pc', 'Installed', (g) => lPc(g)], ['favs', 'Favorites', (g) => lIsFav(g)], ['new', 'Never played', (g) => lNew(g)], ['on', 'In progress', (g) => !lNew(g) && !lDone(g)], ['close', 'Almost finished', (g) => lClose(g)], ['done', 'All achievements', (g) => lDone(g)]];
   let root = null, on = false, ready = false, tab = 'home', stack = [], overs = [], cur = null, was = null, by = 'keys', padKind = 'xbox', clock = 0;
   const q = (s, el = root) => el.querySelector(s), qa = (s, el = root) => [...el.querySelectorAll(s)];
@@ -236,7 +236,7 @@
   }
   function sorted(l, how) {
     if (how === 'name') return l.sort(lName);
-    const f = { done: (g) => (g.total ? g.earned / g.total : -1), time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0 }[how] || ((g) => g.last || 0), m = new Map(l.map((g) => [g, f(g)]));
+    const f = { done: (g) => (g.total ? g.earned / g.total : -1), time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0, long: (g) => lStory(g) ? 1 / lStory(g) : 0 }[how] || ((g) => g.last || 0), m = new Map(l.map((g) => [g, f(g)]));
     return l.sort((x, y) => m.get(y) - m.get(x) || lName(x, y));
   }
   const listName = (a) => (a.sys ? sysName(a.sys) : a.col ? (lCol(a.col) || {}).name || '' : a.night ? Night.title(a.night) : '');
@@ -255,7 +255,7 @@
   }
   const cols = (n) => Math.max(4, Math.round(n * (innerWidth / remPx()) / 100));   // more next to each other on a very wide screen
   const newList = (a = {}) => ({ show: 'all', sort: SORTS.some((s) => s[0] === store('bigSort')) ? store('bigSort') : 'recent', can: [], tags: [], from: [], score: 0, f: {}, ...a });
-  const DEEP = ['time', 'last', 'ach', 'year', 'size', 'mine'], deep = (a) => Object.entries(a.f || {}).flatMap(([g, l]) => l.map((v) => lOpt(g, v)[1]));   // the ones the normal Library has beside its games
+  const DEEP = ['time', 'long', 'last', 'ach', 'year', 'size', 'mine'], deep = (a) => Object.entries(a.f || {}).flatMap(([g, l]) => l.map((v) => lOpt(g, v)[1]));   // the ones the normal Library has beside its games
 
   /* Search: what starts with it comes first */
   function hits(scr) {
@@ -272,7 +272,7 @@
   function gameHtml({ key }) {
     const g = find(key); if (!g) return '';
     const a = lArt(g), more = L.more.get(g.key) || {}, ab = lAbout(g) || {}, shots = g.sys ? g.media.shots.map((u) => ({ small: u, big: u })) : more.shots || [], vid = g.sys && g.media.video, play = lPlay(g), like = lAlike(g, 16).filter((x) => !lHid(x));
-    const list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0)), next = list.filter((x) => !x.earned && !x.hidden).sort((x, y) => (y.rarity || 0) - (x.rarity || 0));
+    const long = lLong(g), list = Array.isArray(g.achievements) ? g.achievements : [], got = list.filter((x) => x.earned).sort((x, y) => (y.time || 0) - (x.time || 0)), next = list.filter((x) => !x.earned && !x.hidden).sort((x, y) => (y.rarity || 0) - (x.rarity || 0));
     const ach = (x, i) => `<button class="bf bach${x.earned ? '' : ' todo'}" tabindex="-1" data-act="ach" data-id="a/${i}">${x.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : `<span class="lunico">${icon(x.earned ? 'trophy' : 'lock')}</span>`}<span><b>${esc(x.name)}</b><small>${esc(aDesc(lSteamId(g), x))}</small><em>${x.earned ? (x.time ? esc(ago(x.time)) : 'Unlocked') : x.rarity ? `${Number(x.rarity).toFixed(x.rarity < 10 ? 1 : 0)}% of players have it` : 'Locked'}</em></span></button>`;
     needTexts(lSteamId(g), list, changed);
     const btn = (act, name, ic, main) => `<button class="bf bbtn${main ? ' main' : ''}" tabindex="-1" data-act="${act}" data-id="b/${act}" data-k="${esc(g.key)}">${ic ? icon(ic) : ''}<span>${esc(name)}</span></button>`;
@@ -280,7 +280,7 @@
         ${g.total ? `<i class="bprog"><i style="width:${Math.round((g.earned / g.total) * 100)}%"></i></i>` : ''}</div>
         <div data-lane="acts" class="bacts">${play ? btn('play', lVerb(g), 'play', true) : ''}${btn('fav', lIsFav(g) ? 'Favorite' : 'Add to favorites', lIsFav(g) ? 'star-fill' : 'star')}${btn('opts', 'Options', 'dots')}</div>
         ${play ? '' : `<p class="bnote">Lodestar can't start this one from here. It's on ${esc(srcOf(g))}.</p>`}
-        ${more.text ? `<div data-lane="text"><button class="bf btext" tabindex="-1" data-act="text" data-id="t/t"><span>${esc(more.text)}</span></button></div>` : ''}<p class="bfacts">${metaHtml([lTags(g).slice(0, 4).join(', '), more.dev ? 'By ' + more.dev : '', more.players ? `${more.players} players` : '', (ab.can || []).filter((c) => /^(coop|couch|pad)$/.test(c) && !g.sys).map((c) => LCAN[c]).join(', ')].filter(Boolean))}</p></section>
+        ${more.text ? `<div data-lane="text"><button class="bf btext" tabindex="-1" data-act="text" data-id="t/t"><span>${esc(more.text)}</span></button></div>` : ''}<p class="bfacts">${metaHtml([lTags(g).slice(0, 4).join(', '), more.dev ? 'By ' + more.dev : '', more.players ? `${more.players} players` : '', (ab.can || []).filter((c) => /^(coop|couch|pad)$/.test(c) && !g.sys).map((c) => LCAN[c]).join(', ')].filter(Boolean))}</p>${long ? `<p class="bfacts">${metaHtml(['Story', 'Story and extras', 'Everything'].map((n, i) => (long[i] ? `${n}: ${lSpan(long[i])}` : '')).filter(Boolean).concat('Data from IGDB.com'))}</p>` : ''}</section>
       ${vid || shots.length ? shelf('shots', 'Pictures', (vid ? `<button class="bf bshot" tabindex="-1" data-act="shot" data-n="0" data-id="p/v" aria-label="Video"><video src="${esc(vid)}" muted loop playsinline preload="metadata"></video><em>${icon('play')}</em></button>` : '') + shots.slice(0, 16).map((s, i) => `<button class="bf bshot" tabindex="-1" data-act="shot" data-n="${i + (vid ? 1 : 0)}" data-id="p/${i}" aria-label="Picture ${i + 1}"><img src="${esc(s.small)}" alt="" loading="lazy" decoding="async"></button>`).join('')) : ''}
       ${list.length ? shelf('achs', `Achievements, ${g.earned} of ${g.total}`, [...got.slice(0, 12), ...next.slice(0, 24)].map(ach).join('')) : ''}
       ${g.copies ? shelf('copies', 'Your copies', g.copies.map((c, i) => tile('copy', 'copy/' + i, srcOf(c), [gameSays(c), lPc(c) ? 'on this PC' : ''].filter(Boolean).join(', '), '', `data-n="${i}"`)).join('')) : ''}
@@ -410,7 +410,7 @@
     shopbuy: (el) => { window.api.openExternal(el.dataset.u); note('Opened in your browser'); },
     async shopmore() { const scr = top(), a = scr.args; if (a.busy) return; a.busy = true; try { const r = await Shop.list(a.kind, a.tag, a.page + 1), had = new Set(a.items.map((x) => x.id)), next = r.items.find((x) => !had.has(x.id)); a.page++; a.more = r.more; a.items = [...a.items, ...r.items.filter((x) => !had.has(x.id))]; if (next && scr === top() && !over()) { unlight(); redraw(scr); foc(byId(scr, 'l/' + next.id), true); } } catch (e) { note(e.message); } a.busy = false; },
     shopshot: (el) => { const l = top().args.r ? top().args.r.item.shots : Shop.get(top().args.id).shots; let n = Number(el.dataset.n); const show = () => { o.el.innerHTML = `<img src="${esc(l[n])}" alt=""><p>${n + 1} of ${l.length}</p>`; }, o = layer('view', 'Pictures', '', { key(d) { const to = n + (d === 'right' ? 1 : d === 'left' ? -1 : 0); if (to === n) return true; if (!l[to]) tone('no'); else { tone('move'); n = to; show(); const b = byId(top(), 's/' + n); if (b) was = b; } return true; } }); show(); },
-    sort: () => { const a = top().args; sheet('Sort by', () => SORTS.filter(([k]) => !a.sys || !/^(done|score)$/.test(k)).map(([k, n]) => ({ name: n, on: a.sort === k, fn: () => { store('bigSort', k); set({ sort: k }); } }))); },
+    sort: () => { const a = top().args; sheet('Sort by', () => SORTS.filter(([k]) => (!a.sys || !/^(done|score)$/.test(k)) && (k !== 'long' || a.sort === k || listOf(a).some(lStory))).map(([k, n]) => ({ name: n, on: a.sort === k, fn: () => { store('bigSort', k); set({ sort: k }); } }))); },
     filter: () => filters(), item: (el) => over().pick(Number(el.dataset.n)), close: () => over().close(),
   };
   function press(el = cur) { if (!el || !ACTS[el.dataset.act]) return; if (!/^(type|rub|wipe)$/.test(el.dataset.act)) tone('ok'); else tone('move'); ACTS[el.dataset.act](el); hints(); }
