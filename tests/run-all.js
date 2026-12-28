@@ -66,7 +66,7 @@ if (!only || only === 'ui') {
     for (const f of ['icon.png', 'overlay.html', 'jump.html', 'adder.js', 'adder.css', 'big.js', 'big.css', 'store.js', 'store.css', 'year.js', 'year.css', 'addroms.js', 'addroms.css', 'night.js', 'night.css', 'connect.js', 'connect.css', 'badges.js', 'badges.css', 'plan.js', 'album.js', 'space.js', 'extras.css', 'galaxy.js']) fs.copyFileSync(path.join(ROOT, f), path.join(site, f));
     fs.cpSync(path.join(ROOT, 'fonts'), path.join(site, 'fonts'), { recursive: true });
     for (const f of fs.readdirSync(path.join(__dirname, 'ui', 'site-assets'))) fs.copyFileSync(path.join(__dirname, 'ui', 'site-assets', f), path.join(site, f));
-    for (const t of ['func2', 't7', 't8', 't9', 't10', 't11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21', 't22', 't23', 't24', 't25', 't26', 't27', 't28', 't29', 't30', 't31', 't32', 't33', 't34', 't35', 't36', 't37', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45']) run('ui/' + t, path.join(__dirname, 'ui', t + '.js'), [], out);
+    for (const t of ['func2', 't7', 't8', 't9', 't10', 't11', 't12', 't13', 't14', 't15', 't16', 't17', 't18', 't19', 't20', 't21', 't22', 't23', 't24', 't25', 't26', 't27', 't28', 't29', 't30', 't31', 't32', 't33', 't34', 't35', 't36', 't37', 't38', 't39', 't40', 't41', 't42', 't43', 't44', 't45', 't46', 't47']) run('ui/' + t, path.join(__dirname, 'ui', t + '.js'), [], out);
     console.log('  (UI screenshots are in tests/ui/out)');
   }
 }
