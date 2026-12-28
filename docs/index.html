@@ -176,7 +176,7 @@ footer p{max-width:62em}
 
   <section id="questions" class="wrap faq">
     <h2>Questions</h2>
-    <details><summary>Is it really free?</summary><p>Yes. There are no ads, no account and no paid version. The code is open under the MIT license.</p></details>
+    <details><summary>Is it really free?</summary><p>Yes. There are no ads, no account and no paid version. The code is open under the MIT license. If you like it, you can <a href="https://ko-fi.com/righismith">leave a tip on Ko-fi</a>. It doesn't unlock anything.</p></details>
     <details><summary>Why does Windows warn me about it?</summary><p>Signing an app costs money or needs an application, and Lodestar isn't signed yet. The setup file is built by GitHub straight from the public code, so anyone can check what's in it.</p></details>
     <details><summary>What does it send over the internet?</summary><p>Game names and numbers, to look up artwork, achievements and prices. If you connect a platform, Lodestar asks it about your account. Your folders, files and history stay on your PC. The <a href="https://github.com/Bigrigster10/lodestar/blob/main/PRIVACY.md">privacy policy</a> lists every service.</p></details>
     <details><summary>Does it change my files?</summary><p>Only when you tell it to, like when you add games to Steam, add ROMs or bring back a save. Before it adds anything to Steam, it makes a copy of Steam's list, and you can undo the last add.</p></details>
@@ -185,13 +185,11 @@ footer p{max-width:62em}
   </section>
 </main>
 <footer class="wrap">
-  <nav aria-label="More"><a id="kofi" hidden>Support Lodestar on Ko-fi</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/GUIDE.md">Guide</a><a href="https://github.com/Bigrigster10/lodestar/releases">What's new</a><a href="https://github.com/Bigrigster10/lodestar/issues">Report a problem</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/LICENSE">License</a></nav>
+  <nav aria-label="More"><a href="https://ko-fi.com/righismith">Support Lodestar on Ko-fi</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/GUIDE.md">Guide</a><a href="https://github.com/Bigrigster10/lodestar/releases">What's new</a><a href="https://github.com/Bigrigster10/lodestar/issues">Report a problem</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/Bigrigster10/lodestar/blob/main/LICENSE">License</a></nav>
   <p>The games in the pictures are made up. Lodestar isn't made or endorsed by Valve or any of the other platforms and companies named here. Their names belong to them.</p>
 </footer>
 <script src="galaxy.js"></script>
 <script>
-const KOFI = '';   // the Ko-fi address goes here, then the link in the footer shows up
-if (KOFI) { const k = document.getElementById('kofi'); k.href = KOFI; k.hidden = false; }
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)');
 Galaxy.setMotion(!still.matches); Galaxy.enable(true); still.addEventListener('change', () => Galaxy.setMotion(!still.matches));
 
