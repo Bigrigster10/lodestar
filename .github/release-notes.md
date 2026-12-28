@@ -1,10 +1,11 @@
 Lodestar for Windows 10 and 11.
 
-**New in 3.4.0**
+**New in 3.5.0**
 
-- **Add ROMs:** drop game files, folders or archives on the Library, say which console they're for, and Lodestar puts them in the right ES-DE folder. You see what happens with each one first. Discs of one game stay together, nothing gets overwritten, and you can undo it.
-- **"Playing" goes away right after you quit a game.** Programs a game leaves running in the background no longer count.
-- **Azimuth:** its Forza games each get their own card, start directly, and show as playable in Series.
+- **Series looks better and finds games faster:** search all 18 series at once, with bigger covers. The series you play come first.
+- **What to play next:** Series suggests the next game in a series you play.
+- **Controller in Series:** move around, play, see details and switch series. It ignores the controller while you're in a game.
+- **Add to Steam from Series:** a button in a game's details opens it on the Add to Steam page.
 
 **What Lodestar does**
 
@@ -16,4 +17,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.4.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.5.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
