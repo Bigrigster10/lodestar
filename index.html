@@ -3646,7 +3646,7 @@ function showView(v, opts = {}) {
   else if (v === 'settings') renderSettings(opts.section);
   else if (v === 'lib') renderLib();
   else if (v === 'store') Shop.show();
-  else if (v === 'series' && !$('seriesv').firstChild) $('seriesv').innerHTML = '<iframe src="vault/ui/index.html" title="Series"></iframe>';   // The Vault, loaded the first time
+  else if (v === 'series' && !$('seriesv').firstChild) $('seriesv').innerHTML = '<iframe src="vault/ui/index.html" title="Series" allow="gamepad *"></iframe>';   // The Vault, loaded the first time
   else if (v === 'adder') { mountAdder(); if (window.AdderUI) AdderUI.show(); }
   if (v !== 'adder' && was && !RM) { pane.classList.remove('enter'); void pane.offsetWidth; pane.classList.add('enter'); }
   barSolid();
@@ -4910,10 +4910,18 @@ function feedSeries() {
 
 /* ---------- keys, drops, tray ---------- */
 const KEYGO = (k) => ({ 1: 'adder', 2: 'ach', 3: 'lib', 4: 'series', 5: 'store', 0: 'hub', ',': V.cur === 'settings' ? V.back : 'settings' })[k];
+// "Add to Steam" in the Series page: the same as dropping those programs on Add to Steam. It may still be starting.
+async function seriesToSteam(paths) {
+  if (!paths.length) return;
+  go('adder');
+  for (let i = 0; i < 60 && !(window.AdderUI && AdderUI.state()); i++) await new Promise((r) => setTimeout(r, 250));
+  if (V.cur === 'adder' && window.AdderUI) AdderUI.drop(paths);
+}
 // Keys pressed in the Series page stay in there, so it passes on the ones that are Lodestar's.
 addEventListener('message', (e) => {
   const f = $('seriesv').firstChild;
   if (f && e.source === f.contentWindow && e.data && e.data.lodestarHello) { feedSeries(); return; }   // it has just started: tell it the look
+  if (f && e.source === f.contentWindow && e.data && Array.isArray(e.data.lodestarSteam)) { seriesToSteam(e.data.lodestarSteam.filter((x) => typeof x === 'string' && /\.exe$/i.test(x))); return; }
   const to = f && e.source === f.contentWindow && e.data && typeof e.data.lodestarKey === 'string' && KEYGO(e.data.lodestarKey);
   if (to && V.cur === 'series') go(to);
 });

@@ -7,7 +7,7 @@ if (/\/vault\/ui\/index\.html$/i.test(location.pathname)) {
     state: v('state'), pickFolder: v('pick-folder'), pickFile: v('pick-file'), updateConfig: v('update-config'), detectEmulators: v('detect-emulators'),
     scan: v('scan'), assign: v('assign'), addManual: v('add-manual'), removeVersion: v('remove-version'), launch: v('launch'),
     commandPreview: v('command-preview'), openExternal: v('open-external'), setTitleBar: v('title-bar'), showInFolder: v('show-in-folder'),
-    art: v('art'), fileUrl: (p) => pathToFileURL(p).href, onScanProgress: (fn) => ipcRenderer.on('vault:scan-progress', (_e, n) => fn(n)),
+    steamProgram: v('steam-program'), art: v('art'), fileUrl: (p) => pathToFileURL(p).href, onScanProgress: (fn) => ipcRenderer.on('vault:scan-progress', (_e, n) => fn(n)),
   });
 } else {
 // Theme, animations and start screen come along with the window, so the first picture is right without asking.

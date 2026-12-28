@@ -9,7 +9,7 @@ const launcher = require('./src/launcher');
 
 const bare = (t) => t.replace(/\s*\([^)]*\)\s*$/, '');   // "Doom (1993)"
 
-module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, steamDir, start, cover }) {
+module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, steamDir, start, cover, program }) {
   const dir = path.join(app.getPath('userData'), 'vault'), have = require('./have')(path.join(dir, 'have.json')), hidden = (p) => !!(config.overrides[p] && config.overrides[p].ignore), configFile = path.join(dir, 'config.json'), libraryFile = path.join(dir, 'library.json');
   const readJson = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
   const writeJson = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(d, null, 2)); };
@@ -20,12 +20,14 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
   let steamAsked = null;
   const steam = async () => { if (!config.steamPath && !steamAsked) steamAsked = Promise.resolve(steamDir()).then((d) => { if (d && !config.steamPath) config.steamPath = d; }, () => {}); await steamAsked; };
 
+  /** A program Steam could start as well: not one from another store, and nothing for an emulator */
+  const canAdd = (v) => { if (v.platform !== 'pc' || v.steam || v.xbox || v.hostedBy || v.app) return false; if (!v.lode) return /\.exe$/i.test(v.path); const p = have.playOf(v.path); return !!p && p.type === 'local' && !/steam|epic|xbox/i.test(v.lode.from); };
   function versions() {
     const manual = config.manual.map((m) => ({ ...m, manual: true })), apps = [], hosted = [], found = have.join(library.matched, hidden);
     for (const s of SERIES) for (const a of (s.apps || [])) { const exe = config.emulators[a.emu]; if (exe && fs.existsSync(exe)) apps.push({ path: exe, gameId: `${s.id}/${a.gameId}`, platform: 'pc', label: a.label, app: true }); }
     for (const v of found) { const g = GAME_BY_ID[v.gameId]; for (const h of (g && g.hosts) || []) hosted.push({ ...v, gameId: `${g.series}/${h}`, label: v.steam || (v.lode && /steam/i.test(v.lode.from)) ? `Steam (${g.title})` : g.title, hostedBy: v.gameId }); }
     const all = [...found, ...hosted, ...manual, ...apps];
-    return all.map((v) => ({ ...v, status: v.lode ? { ok: true } : launcher.checkVersion(v, config, all) }));
+    return all.map((v) => ({ ...v, steamable: canAdd(v), status: v.lode ? { ok: true } : launcher.checkVersion(v, config, all) }));
   }
   /** The games you have but didn't install, also the ones inside of a collection you have */
   function owned() {
@@ -94,6 +96,15 @@ module.exports = function registerVault({ app, ipcMain, dialog, shell, getWin, s
     else r = await launcher.launch(v, config, versions(), (url) => shell.openExternal(url));
     if (r.ok) { config.lastPlayed[v.gameId] = new Date().toISOString(); config.preferred[v.gameId] = v.path; saveConfig(); }
     return { ...r, state: await state() };
+  });
+  on('steam-program', async (list) => {
+    const paths = [], no = [];
+    for (const asked of (Array.isArray(list) ? list : []).slice(0, 20)) {
+      const v = known(asked); if (!v || !v.steamable) continue;
+      let exe = null; try { exe = v.lode ? await program(have.playOf(v.path).root) : v.path; } catch { /* its drive doesn't answer */ }
+      if (exe) paths.push(exe); else no.push(GAME_BY_ID[v.gameId].title);
+    }
+    return { paths, problem: no.length ? `${no.join(', ')} can't be added: ${no.length === 1 ? 'it needs' : 'they need'} another program to start.` : paths.length ? '' : "There's nothing to add to Steam here." };
   });
   on('command-preview', (asked) => {
     const v = known(asked); if (!v) return '';

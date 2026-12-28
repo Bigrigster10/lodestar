@@ -35,6 +35,12 @@ const g = (keys, name, o = {}) => ({ keys: [].concat(keys), name, from: 'Steam',
   r = await launch({ path: own('fh/fh6')[0].path, gameId: 'fh/fh6', platform: 'pc' }); ok(r.ok && S.app().opened.pop() === 'steam://rungameid/2483190', 'and Install asks Steam');
   r = await launch({ path: 'lodestar:local:C:\\Windows', gameId: 'fh/fh4', platform: 'pc' }); ok(!r.ok, 'nothing else can be started');
 
+  // Add to Steam
+  const prog = (l) => call('vault:steam-program', l); await get();
+  ok(v('fh/fh4')[0].steamable && !v('fh/fh5')[0].steamable && !v('mk/mk2')[0].steamable, 'a game from a folder can be added to Steam, one of Steam or an emulator needs no such thing');
+  r = await prog([{ path: fh4.path, gameId: 'fh/fh4', platform: 'pc' }]); ok(r.paths.length === 1 && /ForzaHorizon4\.exe$/i.test(r.paths[0]), 'Lodestar knows its program ' + JSON.stringify(r.paths.map((x) => path.basename(x))));
+  r = await prog([{ path: 'lodestar:local:C:\\Windows', gameId: 'fh/fh4', platform: 'pc' }, null, { path: v('mk/mk2')[0].path, gameId: 'mk/mk2', platform: 'snes' }]); ok(!r.paths.length && r.problem, 'and tells nobody about anything else: ' + r.problem);
+
   // next to its own scan
   S.w(path.join(S.steamDir, 'steamapps', 'appmanifest_1551360.acf'), '"AppState"\n{\n"appid" "1551360"\n"name" "Forza Horizon 5"\n}'); await call('vault:update-config', { folders: [S.D('Games')] });
   await call('vault:scan'); await get(); ok(v('fh/fh5').length === 1 && v('fh/fh5')[0].steam && v('fh/fh4').length === 1 && !v('fh/fh4')[0].lode, 'what a scan finds as well is there once: ' + R.versions.map((x) => x.gameId).join());

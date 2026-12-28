@@ -3628,7 +3628,7 @@ function seriesCover(g) {
   const now = give(); if (now !== undefined) return now;
   return (seriesLine = seriesLine.then(job, job));
 }
-const series = require('./vault/host.js')({ app, ipcMain, dialog, shell, getWin: () => win, steamDir: () => require('./adder/steam').findSteam(), start: (p) => { if (!p) throw new Error("Lodestar doesn't know this game any more."); return p.type === 'rom' ? roms.play(p.id) : playGame(p); }, cover: seriesCover });
+const series = require('./vault/host.js')({ app, ipcMain, dialog, shell, getWin: () => win, steamDir: () => require('./adder/steam').findSteam(), start: (p) => { if (!p) throw new Error("Lodestar doesn't know this game any more."); return p.type === 'rom' ? roms.play(p.id) : playGame(p); }, cover: seriesCover, program: programOf });
 handle('series-have', (list) => series.take(list));
 const adder = registerAdder({
   ipcMain, app, dialog, shell, getWin: () => win, getKey: sgdbKey, isWatched,
@@ -3743,6 +3743,14 @@ async function playGame(spec, repick) {
   return true;
 }
 handle('play', playGame);
+/** The program that starts a game from a folder by itself, or null when it needs a launcher or something else */
+async function programOf(root) {
+  const at = gameRoot(root); if (!at) return null; await reach(at);
+  const good = (e) => (e && /\.exe$/i.test(e) && !isAzimuth(e) && isFile(e) ? e : null), own = settings.exes[at]; if (own) { await reach(own); if (isFile(own)) return good(own); }
+  const f = foundFor(at); if (f && (f.store || f.run || f.args)) return null;
+  if (f && f.exe) { await reach(f.exe); if (isFile(f.exe)) return good(f.exe); }
+  return good(bestExe(at));
+}
 // Emulated games, from ES-DE's folder (see disk/roms.js). What you play there and in which emulator is kept in Lodestar's settings.
 const romNotes = Object.assign(() => { const s = settings.roms = settings.roms || {}; s.play = s.play || {}; s.emu = s.emu || {}; return s; }, { save: () => saveSettings() });
 const roms = romList({ file: () => path.join(app.getPath('userData'), 'esde-games.json'), home: process.env.USERPROFILE || os.homedir(), picked: () => romNotes().dir || '', es: () => settings.prefs.esde !== false, sw: () => settings.prefs.switchGames !== false,

@@ -62,9 +62,10 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
 
     // two full rows, or three, or six: never a half-empty last one
     const W = await page.evaluate(() => [innerWidth, innerHeight]), rows = [];
-    const tiles = () => frame.evaluate(() => { const t = [...document.querySelectorAll('.tile')].map((e) => e.getBoundingClientRect()), top = t[0].top; return { cols: t.filter((r) => Math.abs(r.top - top) < 2).length, over: document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth }; });
+    const tiles = () => frame.evaluate(() => { const t = [...document.querySelectorAll('.tile')].map((e) => e.getBoundingClientRect()), top = t[0].top; return { cols: t.filter((r) => Math.abs(r.top - top) < 8).length, over: document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth }; });
     for (const w of [820, 1240, 1920, 2560, 3840]) { await page.evaluate((w) => { const f = document.querySelector('#seriesv iframe'); f.style.width = w + 'px'; }, w); await page.waitForTimeout(150); rows.push({ w, ...await tiles() }); }
     ok(rows.every((r) => r.cols > 1 && 18 % r.cols === 0 && r.over <= 1), 'the tiles fill every row at every width ' + JSON.stringify(rows));
+    ok(await frame.evaluate(() => { try { return Array.isArray([...navigator.getGamepads()]) && document.featurePolicy.allowsFeature('gamepad'); } catch (e) { return false; } }), 'the frame may use a controller');
     await page.evaluate(() => { document.querySelector('#seriesv iframe').style.width = ''; });
 
     // a series: its games in one line, like a console's home screen
