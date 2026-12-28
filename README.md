@@ -2,7 +2,7 @@
 
 Lodestar is a free Windows app for people whose games are spread over too many launchers. It adds your PC games to Steam with real artwork, tracks your achievements on every platform, and shows all your games in one library.
 
-![Lodestar's home menu, with cards for its tools](docs/home.png)
+![Lodestar's library, with the game you played last in a big picture](docs/img/library.webp)
 
 **[Download the newest version](https://github.com/Bigrigster10/lodestar/releases/latest)**
 
@@ -11,12 +11,12 @@ Lodestar is a free Windows app for people whose games are spread over too many l
 ### Add games to Steam
 Choose a folder of games. Lodestar finds each one, gets its cover, banner, background, logo and icon from SteamGridDB, and adds it to Steam as a non-Steam game. If it isn't sure which game something is, it asks you. It backs up Steam's game list before every change, and you can undo the last add.
 
-![Three games found in a folder, ready to add to Steam](docs/add-to-steam.png)
+![Twelve games found in a folder, ready to add to Steam](docs/img/add-to-steam.webp)
 
 ### Track achievements
 See your progress from Steam, GOG, Epic, Xbox, PlayStation, RetroAchievements, emulators and the games on your PC in one place. New unlocks pop up over your game while you play.
 
-![A game's page with its unlocked and locked achievements and how rare each one is](docs/achievements.png)
+![A game's page with its unlocked and locked achievements and how rare each one is](docs/img/achievements.webp)
 
 ### See every game in one library
 The Library lists your games from every platform, with covers, Play buttons and your progress. It also finds games already installed on your PC. Series shows which games you have from 18 big game series.
