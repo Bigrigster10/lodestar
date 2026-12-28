@@ -129,9 +129,11 @@
 .lrev[aria-pressed=true] svg{transform:rotate(90deg)}
 @media (max-width:1000px){#lhome.fopen{display:block}#lhome.fopen>.lsec-flt{position:static;margin-bottom:22px}.fside{margin:0;max-height:44vh}}
 
-/* tips */
-#tipb svg{color:var(--gold2);width:17px;height:17px;transition:transform .2s}
-#tipb:hover svg{transform:scale(1.15)}
-.tipstrip>svg{flex:none;width:24px;height:24px;color:var(--gold2)}
-.tipgo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.tipgo svg{width:15px;height:15px}
+/* tips: Ko-fi's button as people know it, the same in every theme */
+.kofi{flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 17px 8px 13px;border:0;border-radius:99px;background:#ff5e5b;color:#fff;font:700 13.5px/1.2 var(--body);white-space:nowrap;transition:background .15s,transform .15s}
+.kofi:hover{background:#ff4744;transform:translateY(-1px)}
+.kofi svg{flex:none;width:21px;height:21px}
+.cnstrip .kofi span{flex:none}
+#tipb{align-self:center;margin-right:8px;padding:5px 13px 5px 10px;font-size:12.5px;-webkit-app-region:no-drag}
+#tipb svg{width:18px;height:18px}
+@media (max-width:1000px){#tipb{padding:5px 9px}#tipb span{display:none}}

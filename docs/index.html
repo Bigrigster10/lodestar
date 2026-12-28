@@ -50,12 +50,11 @@ h1{font-size:clamp(42px,7.4vw,92px);line-height:1;font-weight:700;letter-spacing
 .get small{font-size:15px;color:var(--dim)}
 .hero p.about{margin:16px 0 0;font-size:15px}
 .hero p.thanks{margin:18px 0 0;padding:14px 18px;font-size:16px;width:fit-content;color:var(--text);background:var(--panel);border:1px solid var(--acc);border-radius:var(--round)}
-.heart{vertical-align:-4px;margin-right:10px;transition:transform .25s}
-a:hover>.heart{transform:scale(1.2)}
-.btn.tip{background:var(--panel);color:var(--text);box-shadow:inset 0 0 0 2px var(--acc)}
-.tip .heart{color:var(--acc)}
-header nav a.tip{color:var(--text);font-weight:600;padding:8px 16px;border-radius:var(--round);box-shadow:inset 0 0 0 1px var(--acc)}
-header nav .heart{width:16px;height:16px;margin-right:7px;vertical-align:-2px}
+.kofi,.btn.kofi{background:#ff5e5b;color:#fff;border-radius:99px;box-shadow:none}
+.kofi:hover,.btn.kofi:hover{background:#ff4744;color:#fff}
+.cup{vertical-align:-6px;margin-right:10px}
+header nav a.kofi{color:#fff;font-weight:700;padding:7px 16px 7px 12px}
+header nav .cup{width:20px;height:20px;margin-right:7px;vertical-align:-5px}
 .give{display:flex;align-items:center;justify-content:space-between;gap:28px 60px;flex-wrap:wrap;padding:clamp(28px,4.5vw,56px);border:1px solid var(--acc);border-radius:calc(var(--round)*1.6);background:var(--panel)}
 .give>div{flex:1 1 380px}
 .give p{margin-top:12px;max-width:36em;color:var(--dim)}
@@ -120,13 +119,13 @@ footer p{max-width:62em}
 <canvas id="sky-static" aria-hidden="true"></canvas><canvas id="sky-live" aria-hidden="true"></canvas>
 <header class="wrap">
   <a class="brand" href="#top"><img src="img/icon.png" width="34" height="34" alt="">Lodestar</a>
-  <nav aria-label="Page"><a href="#does">What it does</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://github.com/Bigrigster10/lodestar">GitHub</a><a class="tip" href="https://ko-fi.com/righismith"><svg class="heart" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21C5.6 16.2 2 12.7 2 8.4 2 5.4 4.4 3 7.4 3c1.8 0 3.5.8 4.6 2.2C13.1 3.8 14.8 3 16.6 3 19.6 3 22 5.4 22 8.4c0 4.3-3.6 7.8-10 12.6z"/></svg>Support</a></nav>
+  <nav aria-label="Page"><a href="#does">What it does</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://github.com/Bigrigster10/lodestar">GitHub</a><a class="kofi" href="https://ko-fi.com/righismith"><svg class="cup" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M2 5.5h15.2c3 0 4.8 1.9 4.8 4.5s-2 4.5-4.8 4.5h-.4c-.5 2.6-2.4 4-5 4H7c-3 0-5-2-5-5z"/><path fill="#ff5e5b" d="M17 8v4h.6c1.2 0 2-.8 2-2s-.8-2-2-2zM9.5 15.2C6.9 13.2 5.5 11.9 5.5 10.2c0-1.2.9-2.1 2.1-2.1.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1 1.2 0 2.1.9 2.1 2.1 0 1.7-1.4 3-4 5z"/></svg>Ko-fi</a></nav>
 </header>
 <main id="top">
   <div class="wrap hero">
     <h1>Every game you own, in one place</h1>
     <p>Lodestar is a free Windows app. It shows your games from Steam, Epic, GOG, Xbox, emulators and your own folders in one library, and tracks your achievements.</p>
-    <div class="get"><a class="btn" data-get href="https://github.com/Bigrigster10/lodestar/releases/latest">Download for Windows</a><a class="btn tip" href="https://ko-fi.com/righismith"><svg class="heart" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21C5.6 16.2 2 12.7 2 8.4 2 5.4 4.4 3 7.4 3c1.8 0 3.5.8 4.6 2.2C13.1 3.8 14.8 3 16.6 3 19.6 3 22 5.4 22 8.4c0 4.3-3.6 7.8-10 12.6z"/></svg>Support me on Ko-fi</a></div>
+    <div class="get"><a class="btn" data-get href="https://github.com/Bigrigster10/lodestar/releases/latest">Download for Windows</a><a class="btn kofi" href="https://ko-fi.com/righismith"><svg class="cup" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M2 5.5h15.2c3 0 4.8 1.9 4.8 4.5s-2 4.5-4.8 4.5h-.4c-.5 2.6-2.4 4-5 4H7c-3 0-5-2-5-5z"/><path fill="#ff5e5b" d="M17 8v4h.6c1.2 0 2-.8 2-2s-.8-2-2-2zM9.5 15.2C6.9 13.2 5.5 11.9 5.5 10.2c0-1.2.9-2.1 2.1-2.1.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1 1.2 0 2.1.9 2.1 2.1 0 1.7-1.4 3-4 5z"/></svg>Support me on Ko-fi</a></div>
     <p class="about"><span data-about>For 64-bit Windows 10 and 11</span></p>
     <p class="thanks" role="status" hidden>Thanks for downloading! Lodestar is free. If you end up liking it, <a href="https://ko-fi.com/righismith">leave a tip on Ko-fi</a>.</p>
   </div>
@@ -180,7 +179,7 @@ footer p{max-width:62em}
 
   <section id="support" class="wrap"><div class="give">
     <div><h2>Like Lodestar? Leave a tip</h2><p>It's free, with no ads and nothing locked away. Tips are how you can say thanks and help me keep adding to it.</p></div>
-    <a class="btn" href="https://ko-fi.com/righismith"><svg class="heart" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21C5.6 16.2 2 12.7 2 8.4 2 5.4 4.4 3 7.4 3c1.8 0 3.5.8 4.6 2.2C13.1 3.8 14.8 3 16.6 3 19.6 3 22 5.4 22 8.4c0 4.3-3.6 7.8-10 12.6z"/></svg>Tip me on Ko-fi</a>
+    <a class="btn kofi" href="https://ko-fi.com/righismith"><svg class="cup" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M2 5.5h15.2c3 0 4.8 1.9 4.8 4.5s-2 4.5-4.8 4.5h-.4c-.5 2.6-2.4 4-5 4H7c-3 0-5-2-5-5z"/><path fill="#ff5e5b" d="M17 8v4h.6c1.2 0 2-.8 2-2s-.8-2-2-2zM9.5 15.2C6.9 13.2 5.5 11.9 5.5 10.2c0-1.2.9-2.1 2.1-2.1.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1 1.2 0 2.1.9 2.1 2.1 0 1.7-1.4 3-4 5z"/></svg>Support me on Ko-fi</a>
   </div></section>
 
   <section id="install" class="wrap setup">
