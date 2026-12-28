@@ -176,7 +176,7 @@ body[data-theme="hub"] .topbar { height: 76px; padding: 0 40px; }
 .meter { width: 120px; height: 4px; background: color-mix(in srgb, var(--text) 18%, transparent); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--accent); }
 .recent { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
-.recent .card-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent .card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* ---------- Series wordmarks ---------- */
 .wordmark { font-family: var(--display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); font-style: var(--display-style);
@@ -225,7 +225,7 @@ kbd { font: 600 11px var(--ui); border: 1px solid var(--line-2); border-bottom-w
 
 /* ---------- Cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 22px 18px; }
-.card { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 8px; border-radius: var(--card-r); color: var(--text); }
+.card { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 8px; border-radius: var(--card-r); color: var(--text); }
 .poster { position: relative; aspect-ratio: 2 / 3; border-radius: var(--card-r); overflow: hidden; background: var(--panel); border: 1px solid var(--line); transition: transform .15s ease-out, border-color .15s, box-shadow .15s; }
 .card:hover .poster, .card:focus-visible .poster { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--accent) 55%, transparent); }
 [data-theme="gta"] .card:hover .poster { border: 2px solid #fff; box-shadow: 6px 6px 0 var(--accent); }

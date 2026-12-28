@@ -60,6 +60,12 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
     ok(await frame.waitForFunction(() => { const a = document.querySelector('.card[data-game="fh/fh5"] .ach'); return a && a.classList.contains('full') && getComputedStyle(a).filter === 'none' && getComputedStyle(a.parentNode).filter === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false), 'a finished game gets a gold bar, in color even when the game is not on this PC');
     await page.evaluate(() => { S.lib.games = []; feedSeries(); }); await frame.evaluate(() => go('hub'));
 
+    // The covers have their size, in the engine Lodestar runs on: a browser's can lay out a button in another way
+    const sizes = () => frame.evaluate(() => [...document.querySelectorAll('#main .card')].slice(0, 12).map((c) => { const r = c.getBoundingClientRect(), p = c.querySelector('.poster').getBoundingClientRect(), t = c.querySelector('.card-title').getBoundingClientRect(); return p.width > 90 && Math.abs(p.width - r.width) < 2 && Math.abs(p.height / p.width - 1.5) < 0.03 && t.width <= r.width + 1; }));
+    const good = async (n) => { await page.waitForTimeout(150); const l = await sizes(); ok(l.length && l.every(Boolean), `covers and names fit on ${n}: ${l.filter(Boolean).length} of ${l.length}`); };
+    await frame.evaluate(() => { const k = Object.keys(GAMES), at = (n) => new Date(Date.now() - n * 864e5).toISOString(); S.config.lastPlayed = { 'fh/fh4': at(1), 'fm/fm7': at(2), [k.find((x) => GAMES[x].title.length > 38)]: at(3) }; renderHub(); }); await good('the start page');
+    await frame.evaluate(() => { find = 'forza'; renderHub(); }); await good('the search'); await frame.evaluate(() => { find = ''; look = 'grid'; go('series', 'fh'); }); await good('the grid'); await frame.evaluate(() => { look = 'line'; go('hub'); });
+
     // two full rows, or three, or six: never a half-empty last one
     const W = await page.evaluate(() => [innerWidth, innerHeight]), rows = [];
     const tiles = () => frame.evaluate(() => { const t = [...document.querySelectorAll('.tile')].map((e) => e.getBoundingClientRect()), top = t[0].top; return { cols: t.filter((r) => Math.abs(r.top - top) < 8).length, over: document.querySelector('#main').scrollWidth - document.querySelector('#main').clientWidth }; });
