@@ -85,10 +85,15 @@ Good to know:
   leave it out.
 - **What should I play?** picks a game at random: from everything, or only from games you've never played, have
   installed or have started. With filters on, **Pick one of these** chooses from what you see.
-- **Filters:** progress, installed or not, how it's played, reviews, where it is, genre and mood. Each one shows
-  how many games it leaves.
+- **Filters** open beside your games: progress, play time, last played, how it's played, genres and every other tag,
+  reviews (also hidden gems), achievements, release year, size on disk, your plan, favorites and notes, where it is,
+  who made it, and its series. Each one shows how many games it leaves. The small minus (or a right-click) leaves
+  those games out instead. For play time, achievements, reviews, years and sizes you can type your own range. Genres
+  and ways to play can match all or any of your choices. **Find a filter** searches through all of them, and the row
+  at the top has a few ideas to start from.
+- **Sort by** also knows popularity and size on disk, and the arrow next to it turns the order around.
 - **Collections:** right-click a game to add it to one. **Save as collection** keeps a set of filters, and that
-  collection fills itself.
+  collection fills itself. **Change its filters** adjusts it later.
 - **Quick search:** Ctrl+K, from anywhere. Initials work, too (gtav). Enter opens a game, Ctrl+Enter plays it.
 - **Your stats:** hours, most played games and genres, and where your games are.
 - **A game's page** has its description, screenshots, reviews and similar games you own.

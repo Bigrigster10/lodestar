@@ -1072,9 +1072,7 @@ button.lun:hover,button.lun:focus-visible{background:color-mix(in srgb,var(--tex
 .lbackbtn2:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
 .lbackbtn2 svg{width:13px;height:13px}
 .lptop .llink,.lshead .llink{padding:6px}
-.lfgroup{display:grid;grid-template-columns:130px 1fr;align-items:baseline;gap:4px 12px;margin-top:14px}
-.lfgroup h3{margin:0;font:600 13px var(--body);color:var(--dim)}
-.lfgroup>div,.ltags{display:flex;flex-wrap:wrap;gap:6px}
+.ltags{display:flex;flex-wrap:wrap;gap:6px}
 .lchip{padding:5px 11px;border:1px solid transparent;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-size:12.5px;line-height:1.35}
 .lchip small{margin-left:2px;color:var(--dim);font-size:11.5px}
 .lchip:hover{background:color-mix(in srgb,var(--text) 16%,transparent)}
@@ -1184,7 +1182,6 @@ button.lun:hover,button.lun:focus-visible{background:color-mix(in srgb,var(--tex
 .lmenu button:hover,.lmenu button:focus{background:color-mix(in srgb,var(--text) 11%,transparent)}
 .lmenu svg{width:14px;height:14px;color:var(--gold2)}
 .lmenu hr{margin:5px 8px;border:0;border-top:1px solid var(--line)}
-@media (max-width:1000px){.lfgroup{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.lslide{transition:none}.lslide.on>img,.ldots i::before{animation:none!important}.lpic::after{display:none}}
 [data-theme=steam] .lside{background:linear-gradient(180deg,#24282f,#1e2127);border-right:1px solid #000}
 [data-theme=steam] .lsrow input,[data-theme=steam] .lsrow select{background:#2b3038;border-color:#1a1d22;border-radius:2px}
@@ -1593,6 +1590,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
     <symbol id="i-star-fill" viewBox="0 0 24 24"><path fill="currentColor" d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5l-5.5 2.9 1-6.3L3 9.7l6.2-.9L12 3Z"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
     <symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C5.6 16.2 2 12.7 2 8.4 2 5.4 4.4 3 7.4 3c1.8 0 3.5.8 4.6 2.2C13.1 3.8 14.8 3 16.6 3 19.6 3 22 5.4 22 8.4c0 4.3-3.6 7.8-10 12.600z"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></g></symbol>
     <symbol id="i-lodestar" viewBox="5 5 54 54"><path fill="url(#tg)" d="M32 5c1 12.5 3.6 18.4 6.1 20.9S46.5 31 59 32c-12.5 1-18.4 3.6-20.9 6.1S33 46.5 32 59c-1-12.5-3.6-18.4-6.1-20.9S17.5 33 5 32c12.5-1 18.4-3.6 20.9-6.1S31 17.5 32 5z"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2.2 2.5h8.2A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
@@ -1612,6 +1610,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
   <div class="ab-drag"></div>
   <div id="ab-acct"></div>
   <button id="updpill" type="button" title="A new version of Lodestar is out" hidden><i aria-hidden="true"></i>New version</button>
+  <button class="ab-ico" id="tipb" type="button" title="Support Lodestar on Ko-fi" aria-label="Support Lodestar on Ko-fi"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-heart"/></svg></button>
   <button class="ab-ico" id="bigb" type="button" title="Big picture mode, for a controller or a TV (F11)" aria-label="Big picture mode"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-tv"/></svg></button>
   <button class="ab-ico" id="gear" type="button" title="Settings (Ctrl+,)" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
 </header>
@@ -1659,6 +1658,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="plan.js"></script>
 <script src="album.js"></script>
 <script src="space.js"></script>
+<script src="filters.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3922,7 +3922,7 @@ function renderHubAch() {
 }
 
 /* ---------- settings ---------- */
-const SET_SECTIONS = [['set-look', 'Appearance'], ['set-start', 'Start and window'], ['set-adder', 'Add to Steam'], ['set-art', 'SteamGridDB'], ['set-alerts', 'Achievement alerts'], ['set-sound', 'Sounds'], ['set-steam', 'Your library'], ['set-saves', 'Save backups'], ['set-data', 'Your data'], ['set-about', 'Updates']];
+const SET_SECTIONS = [['set-look', 'Appearance'], ['set-start', 'Start and window'], ['set-adder', 'Add to Steam'], ['set-art', 'SteamGridDB'], ['set-alerts', 'Achievement alerts'], ['set-sound', 'Sounds'], ['set-steam', 'Your library'], ['set-saves', 'Save backups'], ['set-data', 'Your data'], ['set-about', 'Updates'], ['set-tip', 'Support Lodestar']];
 function scrollToSection(id, instant) {
   const el = $(id);
   if (el) el.scrollIntoView({ behavior: instant || RM ? 'auto' : 'smooth', block: 'start' });
@@ -4004,6 +4004,9 @@ function renderSettings(section) {
           <div class="srow"><div><b>Report a problem</b><small>Shows a report of what Lodestar found and what went wrong, for you to copy and send</small></div><div class="row"><button class="pick alt inline" id="s_report">Show report</button></div></div>
         </section>
         <section class="sgroup" id="set-about"><h2>Updates</h2>${updHtml(ver)}</section>
+        <section class="sgroup" id="set-tip"><h2>Support Lodestar</h2>
+          <div class="srow"><div><b>Leave a tip</b><small>Lodestar is free, with no ads and nothing locked away. If you like it, a tip helps to keep it going. Opens Ko-fi in your browser.</small></div><button class="pick inline tipgo" data-tip>${icon('heart')} Tip on Ko-fi</button></div>
+        </section>
       </div>
     </div>
   </div>`;
@@ -4186,6 +4189,18 @@ function setUpd(u) {
   if (sec) { sec.innerHTML = '<h2>Updates</h2>' + updHtml((S.appInfo && S.appInfo.version) || ''); wireUpd(); }
   if (S.upd && S.upd.latest && updToldFor !== S.upd.latest) { updToldFor = S.upd.latest; toastMsg(`Lodestar ${S.upd.latest} is out. Find it in Settings, Updates.`); }
 }
+/* Tips: a heart at the top, a line in Settings, and one friendly question in the Library after you've used it on a few days. It never comes back after that. */
+const Tip = (() => {
+  const DAYS = 5; let showing = false;
+  const open = () => window.api.openExternal('https://ko-fi.com/righismith');
+  function strip() {
+    const t = S.prefs.tip || {}, day = new Date().toDateString();
+    if (!t.done && t.day !== day) { const n = (t.n || 0) + 1, now = n >= DAYS && lEvery().length > 9; showing = now; setTimeout(() => setPref({ tip: now ? { done: true } : { n, day } })); S.prefs.tip = now ? { done: true } : { n, day }; }
+    return showing ? `<div class="cnstrip tipstrip">${icon('heart')}<span><b>Enjoying Lodestar?</b><small>It's free, with no ads. If you'd like to say thanks, you can leave a tip. This won't come up again.</small></span><button class="pick inline" data-tip>Tip on Ko-fi</button><button class="cnx" data-tipno aria-label="No thanks" title="No thanks">×</button></div>` : '';
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-tip],[data-tipno],#tipb'); if (!b) return; if (!('tipno' in b.dataset)) open(); if (b.closest('.tipstrip')) { showing = false; renderLib(); } });
+  return { strip };
+})();
 $('updpill').onclick = () => go('settings', { section: 'set-about' });
 if (window.api.updateState) call(window.api.updateState()).then(setUpd, () => {});
 
@@ -4202,7 +4217,7 @@ function toastMsg(text) {
 
 
 /* ---------- the Library tab: every game on the left; on the right the home page with its shelves, a page per game, filters and collections ---------- */
-const L = { sel: null, q: '', show: 'all', sort: localStorage.getItem('libSort') || 'recent', size: Number(localStorage.getItem('libSize')) || 160, top: 0, html: {}, f: {}, col: null, panel: false, allTags: false, more: new Map(), saves: new Map(), page: 'home', slide: 0, still: false,
+const L = { sel: null, q: '', show: 'all', sort: localStorage.getItem('libSort') || 'recent', rev: !!localStorage.getItem('libRev'), edit: null, size: Number(localStorage.getItem('libSize')) || 160, top: 0, html: {}, f: {}, col: null, panel: false, allTags: false, more: new Map(), saves: new Map(), page: 'home', slide: 0, still: false,
   fold: new Set(JSON.parse(localStorage.getItem('libFold') || '[]')) };
 let lHereMemo = null;
 const lHere = () => { const h = S.lib.here || []; if (!lHereMemo || lHereMemo.h !== h) lHereMemo = { h, set: new Set(h) }; return lHereMemo.set; };   // the Steam games installed on this PC
@@ -4263,31 +4278,6 @@ function lArt(g) {
   return a;
 }
 
-/* Filters. Within a group one match is enough; genres narrow each other down. */
-const LGENRES = new Set(['Action', 'Adventure', 'RPG', 'Strategy', 'Simulation', 'Racing', 'Sports', 'Shooter', 'FPS', 'Horror', 'Platformer', 'Puzzle', 'Fighting', 'Survival', 'Roguelike', 'Roguelite', 'Metroidvania', 'Souls-like', 'Stealth', 'Hack and Slash', 'Tower Defense', 'City Builder', 'Management', 'Turn-Based Strategy', 'Card Game', 'Visual Novel', 'Battle Royale', 'MMORPG', 'Rhythm', 'Party Game', 'Walking Simulator', 'Driving']);
-const LMOODS = new Set(['Indie', 'Casual', 'Open World', 'Story Rich', 'Sandbox', 'Building', 'Anime', 'Sci-fi', 'Fantasy', 'Zombies', 'Retro', 'Pixel Graphics', 'Relaxing', 'Funny', 'Difficult', 'Atmospheric', 'Cyberpunk', 'Space', 'Medieval', 'Post-apocalyptic', 'Exploration', 'Psychological Horror', 'Family Friendly', 'Classic', 'Free to Play']);
-const LCAN = { single: 'Single-player', multi: 'Multiplayer', coop: 'Co-op', couch: 'Same couch', pad: 'Controller support', vr: 'VR' };
-const LGROUPS = [
-  { id: 'state', name: 'Progress', opts: [['new', 'Never played', lNew], ['on', 'In progress', (g) => !lNew(g) && !lDone(g)], ['close', 'Almost finished', lClose], ['done', 'All achievements', lDone]] },
-  { id: 'plan', name: 'Your plan', opts: Object.entries(Plan.STATES).map(([k, n]) => [k, n, (g) => { const x = Plan.of(g); return !!x && x.s === k; }]) },
-  { id: 'here', name: 'On this PC', opts: [['yes', 'Installed', lPc], ['no', 'Not installed', (g) => !lPc(g)]] },
-  { id: 'play', name: 'How to play', opts: Object.entries(LCAN).map(([k, n]) => [k, n, (g) => ((lAbout(g) || {}).can || []).includes(k)]) },
-  { id: 'score', name: 'Reviews', opts: [['90', 'Loved, 90% and up', (g) => lScore(g) >= 90], ['80', 'Liked, 80% and up', (g) => lScore(g) >= 80]] },
-  { id: 'from', name: 'Where it is', opts: ['steam', 'family', 'epic', 'gog', 'xbox', 'psn', 'ra', 'local', 'emu', 'rom'].map((s) => [s, s === 'family' ? 'Steam family' : SRC[s] || s, (g) => (s === 'family' ? !!g.family : (g.source === s && !(s === 'steam' && g.family)) || (g.also || []).includes(s))]) },
-  { id: 'sys', name: 'Console', get opts() { return S.roms.systems.map((s) => [s.id, sysName(s.id), (g) => g.sys === s.id]).sort((a, b) => a[1].localeCompare(b[1])); } },
-];
-const lScore = (g) => { const a = lAbout(g); return a && a.votes >= 50 ? a.score || 0 : 0; };
-const lOpt = (group, v) => { const o = (LGROUPS.find((x) => x.id === group) || { opts: [] }).opts.find((x) => x[0] === v); return o || null; };
-const lWantsRoms = (f, skip) => !!f && (skip === 'sys' || skip === 'from' || !!(f.sys || []).length || (f.from || []).includes('rom'));
-function lFits(g, f, skip) {
-  if (g.sys && !lWantsRoms(f, skip)) return false;   // there can be thousands of them, so they only join in when you ask for them
-  for (const [group, vals] of Object.entries(f || {})) {
-    if (!vals.length || group === skip || group === 'hid') continue;
-    if (group === 'tag') { const t = lTags(g); if (!vals.every((v) => t.includes(v))) return false; } else if (!vals.some((v) => { const o = lOpt(group, v); return o && o[2](g); })) return false;
-  }
-  return true;
-}
-const lPicked = () => Object.entries(L.f).flatMap(([group, vals]) => vals.map((v) => ({ group, v, name: group === 'tag' ? v : group === 'hid' ? 'Hidden games' : (lOpt(group, v) || [])[1] || v })));
 const lCols = () => S.prefs.collections || [];
 const lCol = (id) => lCols().find((c) => c.id === id);
 const lIn = (c) => { if (c.f) return (g) => lFits(g, c.f); const s = new Set(c.keys || []); return (g) => g.keys.some((k) => s.has(k)); };
@@ -4296,8 +4286,10 @@ const lAll = () => { const hid = (L.f.hid || []).length > 0; return lEvery().fil
 function lGames(all = lAll()) {
   const q = L.q.trim().toLowerCase(), part = (g) => (g.total ? g.earned / g.total : -1), col = L.col && lCol(L.col), inCol = col && lIn(col);
   const list = all.filter((g) => (!q || g.name.toLowerCase().includes(q)) && (L.show !== 'pc' || lPc(g)) && (L.show !== 'ach' || g.total || g.earned) && (!inCol || inCol(g)) && (lFits(g, L.f) || (g.sys && !lPicked().length && (q || (col && !col.f)))));
-  const by = (f) => { const m = new Map(list.map((g) => [g, f(g)])); return (a, b) => m.get(b) - m.get(a) || lName(a, b); };
-  return list.sort(L.sort === 'name' ? lName : by(L.sort === 'done' ? part : L.sort === 'time' ? lTime : L.sort === 'score' ? lScore : L.sort === 'new' ? (g) => (lAbout(g) || {}).released || 0 : (g) => g.last || 0));
+  const f = { done: part, time: lTime, score: lScore, new: (g) => (lAbout(g) || {}).released || 0, pop: lVotes, size: (g) => lSize(g) || 0 }[L.sort] || ((g) => g.last || 0), way = L.rev ? -1 : 1;
+  if (L.sort === 'name') return list.sort((a, b) => way * lName(a, b));
+  const m = new Map(list.map((g) => [g, f(g)])), none = L.sort === 'done' ? -1 : 0;   // what isn't known is last, whichever way round
+  return list.sort((a, b) => { const x = m.get(a), y = m.get(b); return (x === none) - (y === none) || way * (y - x) || lName(a, b); });
 }
 
 /* Recommendations: what you play and finish says which genres you like, the rarer ones more than the common ones. Nothing leaves the PC for it. */
@@ -4371,7 +4363,7 @@ function lSections(id, list, wire) {
   L.html[id] = now;
   if (focus && !box.contains(document.activeElement)) { const el = box.querySelector(`[data-f="${CSS.escape(focus)}"]`); if (el) el.focus({ preventScroll: true }); }
 }
-const lOneSys = () => { const p = lPicked(); return p.length === 1 && p[0].group === 'sys' && !L.col ? p[0].v : null; };
+const lOneSys = () => { const p = lPicked(); return p.length === 1 && p[0].group === 'sys' && p[0].v[0] !== '!' && !L.col ? p[0].v : null; };
 const lShown = () => (lOneSys() ? sysName(lOneSys()) : L.col && lCol(L.col) ? lCol(L.col).name : L.show === 'pc' ? 'On this PC' : L.show === 'ach' ? 'With achievements' : 'All games');
 const lCalm = () => !L.q.trim() && L.show === 'all' && !L.col && !L.panel && !lPicked().length;   // nothing searched or filtered: the home page
 function renderLib() {
@@ -4399,7 +4391,7 @@ function lOpen(key) {
   if (on && !$('lgames').contains(document.activeElement)) on.scrollIntoView({ block: 'nearest' });
 }
 /** Shows a selection: { f: filters, col: a collection, panel }. Without anything it's the home page again. */
-function lBrowse({ f = {}, col = null, panel = false } = {}) { L.f = f; L.col = col; L.panel = panel; L.sel = null; L.top = 0; renderLib(); $('lmain').scrollTo({ top: 0, behavior: 'instant' }); }
+function lBrowse({ f = {}, col = null, panel = false } = {}) { L.f = f; L.col = col; L.panel = panel; L.edit = null; L.sel = null; L.top = 0; renderLib(); $('lmain').scrollTo({ top: 0, behavior: 'instant' }); }
 const lSys = () => [...S.roms.systems].sort((a, b) => sysName(a.id).localeCompare(sysName(b.id), undefined, { numeric: true }));
 const lFind1 = (key) => lEvery().find((g) => g.key === key || g.keys.includes(key));
 async function lLaunch(g, other) {
@@ -4499,7 +4491,7 @@ function lHome(every, all, fav) {
   const calm = lCalm(), list = [], used = new Set();
   const shelf = (id, title, cards, note = '') => list.push([id, `<div class="lshelf ${id.split(':')[0]}"><div class="lshead"><h2>${title}</h2>${note}<span class="larrows"><button data-go="-1" aria-label="Scroll back" disabled>${icon('chev-left')}</button><button data-go="1" aria-label="Scroll on">${icon('chev-left')}</button></span></div><div class="lrowcards">${cards}</div></div>`]);
   if (calm) list.push(['tabs', `<div class="ltabs" role="group" aria-label="Library pages">${[['home', 'Home'], ['you', 'For you'], ['browse', 'Browse'], ['plan', 'Plan'], ['shots', 'Screenshots'], ['space', 'Storage']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${L.page === k}" class="${L.page === k ? 'on' : ''}">${n}</button>`).join('')}</div>`]);
-  const strip = calm && Connect.strip(); if (strip) list.push(['cn', strip]);
+  const strip = calm && Connect.strip(); if (strip) list.push(['cn', strip]); const tip = calm && !strip && L.page === 'home' && Tip.strip(); if (tip) list.push(['tip', tip]);
   if (calm && L.page !== 'home') {
     if (L.page === 'plan') Plan.page(list);
     else if (L.page === 'shots') Album.page(list);
@@ -4532,13 +4524,14 @@ function lHome(every, all, fav) {
     const top = every.filter((g) => lNew(g) && !used.has(g.key) && lScore(g) >= 90 && lAbout(g).votes >= 1000).sort((a, b) => lScore(b) - lScore(a) || lAbout(b).votes - lAbout(a).votes).slice(0, 16);
     if (top.length > 2) shelf('top', "Loved by players, not played by you", top.map((g) => lCard(g, `${lScore(g)}% liked it`)).join(''));
     for (const c of lCols()) { const l = every.filter(lIn(c)).sort(lName); shelf('col:' + c.id, esc(c.name), l.slice(0, 20).map((g) => lCard(g)).join('') || '<p class="lnone">Nothing in here yet. Right-click a game to add it.</p>', `<button class="llink" data-col="${esc(c.id)}">Show all ${l.length}</button>`); }
-  } else list.push(['panel', lPanel(every, all)]);
+  } else { if (L.panel) list.push(['flt', Filters.side(every)]); list.unshift(['panel', Filters.top()]); }
   list.push(['bar', `<div class="lshead"><h2>${esc(lShown())} <small>(${all.length})</small></h2>${calm ? '' : `<button class="lact small" data-f="spin2">${icon('dice')}<span>Pick one of these</span></button>`}
-      <label class="lsort">Sort by <select id="lsortsel" data-f="sort"><option value="recent">Recent activity</option><option value="name">Name</option><option value="time">Play time</option><option value="done">Achievements</option><option value="score">Reviews</option><option value="new">Release date</option></select></label>
+      <label class="lsort">Sort by <select id="lsortsel" data-f="sort"><option value="recent">Recent activity</option><option value="name">Name</option><option value="time">Play time</option><option value="done">Achievements</option><option value="score">Reviews</option><option value="new">Release date</option><option value="pop">Popularity</option><option value="size">Size on disk</option></select></label><button class="lact small lrev" data-f="rev" aria-pressed="${!!L.rev}" title="Turn the order around" aria-label="Turn the order around">${icon('chev-left')}</button>
       <label class="lsort lsize">Cover size <input id="lsizer" type="range" min="110" max="260" step="10"></label></div>`]);
   list.push(['all', `<div class="lgrid">${all.map((g) => lCard(g)).join('') || `<div class="lnone">${L.col && !lPicked().length ? 'Nothing in here yet. Right-click a game to add it to this collection.' : 'No games match. Try taking a filter away.'}</div>`}</div>`]);
   lSections('lhome', list, lWire);
   $('lhome').style.setProperty('--cw', L.size + 'px');
+  $('lhome').classList.toggle('fopen', L.panel && !calm); if (L.sort === 'size') Space.want();
   $('lsortsel').value = L.sort; $('lsizer').value = L.size;
 }
 /** A console: three of its covers, fanned out. */
@@ -4561,9 +4554,10 @@ function lWire(el, name) {
   }
   on('spin', () => lSpin()); on('night', () => Night.open()); on('spin2', () => lSpin(lGames())); on('stats', lStats); on('badges', () => Badges.open()); on('wishall', () => Shop.goWish());
   el.querySelectorAll('[data-buywish]').forEach((b) => b.onclick = () => Shop.open(b.dataset.buywish)); on('find', lFindAny); on('filters', () => lBrowse({ panel: true }));
-  if (name === 'panel') lWirePanel(el);
+  if (name === 'panel') Filters.wireTop(el); if (name === 'flt') Filters.wire(el);
   const sort = el.querySelector('#lsortsel'), size = el.querySelector('#lsizer');
   if (sort) sort.onchange = (e) => { L.sort = e.target.value; localStorage.setItem('libSort', L.sort); renderLib(); };
+  on('rev', () => { L.rev = !L.rev; localStorage.setItem('libRev', L.rev ? 1 : ''); renderLib(); });
   if (size) { size.oninput = (e) => { L.size = Number(e.target.value); $('lhome').style.setProperty('--cw', L.size + 'px'); }; size.onchange = () => localStorage.setItem('libSize', L.size); }
   el.querySelectorAll('.lrowcards').forEach((s) => {
     const [back, fwd] = s.parentNode.querySelectorAll('.larrows button');
@@ -4571,30 +4565,6 @@ function lWire(el, name) {
     for (const b of [back, fwd]) b.onclick = () => s.scrollBy({ left: Number(b.dataset.go) * s.clientWidth * 0.8, behavior: RM ? 'instant' : 'smooth' });
     s.addEventListener('scroll', fit, { passive: true }); fit(); new ResizeObserver(fit).observe(s);
   });
-}
-
-/* The filters: every choice says how many games it leaves. */
-function lPanel(every, all) {
-  const col = L.col && lCol(L.col), base = col ? every.filter(lIn(col)) : every, has = (g, v) => (L.f[g] || []).includes(v), picked = lPicked();
-  const chip = (group, v, name, n) => (n || has(group, v) ? `<button class="lchip${has(group, v) ? ' on' : ''}" data-f="${esc(group + ':' + v)}" aria-pressed="${has(group, v)}">${esc(name)} <small>${n}</small></button>` : '');
-  const groups = !L.panel ? '' : LGROUPS.map((x) => { const l = base.filter((g) => lFits(g, L.f, x.id)), h = x.opts.map(([v, n, t]) => chip(x.id, v, n, l.filter(t).length)).join(''); return h ? `<div class="lfgroup"><h3>${x.name}</h3><div>${h}</div></div>` : ''; }).join('') + (() => {
-    const l = base.filter((g) => lFits(g, L.f)), n = new Map(); for (const g of l) for (const t of lTags(g)) n.set(t, (n.get(t) || 0) + 1);
-    const row = (title, set) => { const t = [...n].filter(([k]) => set.has(k) || (title === 'Genre' && has('tag', k) && !LMOODS.has(k))).sort((a, b) => has('tag', b[0]) - has('tag', a[0]) || b[1] - a[1]), some = L.allTags ? t : t.slice(0, 14); return t.length ? `<div class="lfgroup"><h3>${title}</h3><div>${some.map(([k, c]) => chip('tag', k, k, c)).join('')}${t.length > 14 ? `<button class="llink" data-f="tags:${title}">${L.allTags ? 'Show fewer' : `${t.length - 14} more`}</button>` : ''}</div></div>` : ''; };
-    return row('Genre', LGENRES) + row('Mood and theme', LMOODS);
-  })() + ((S.prefs.hiddenGames || []).length || has('hid', 'yes') ? `<div class="lfgroup"><h3>Hidden</h3><div><button class="lchip${has('hid', 'yes') ? ' on' : ''}" data-f="hid:yes" aria-pressed="${has('hid', 'yes')}">Games you hid</button></div></div>` : '');
-  return `<div class="lpanel"><div class="lptop"><button class="lbackbtn2" data-f="home">${icon('chev-left')}<span>Library</span></button><button class="lact small${L.panel ? ' on' : ''}" data-f="panel" aria-expanded="${L.panel}">${icon('filter')}<span>${L.panel ? 'Hide filters' : 'Filters'}</span></button>
-    ${picked.map((p) => `<button class="lchip on" data-x="${esc(p.group + ':' + p.v)}" aria-label="Remove ${esc(p.name)}">${esc(p.name)} <b>×</b></button>`).join('')}${picked.length ? '<button class="llink" data-f="clear">Clear filters</button>' : ''}<span class="lgap"></span>
-    ${picked.length && !(L.f.hid || []).length && !col ? `<button class="llink" data-f="save">Save as collection</button>` : ''}${col ? `<button class="llink" data-f="ren">Rename</button><button class="llink" data-f="del">Delete collection</button>` : ''}</div>
-    ${col && col.f ? '<p class="meta">This collection fills itself: every game that fits is in it.</p>' : ''}${groups}</div>`;
-}
-function lToggle(group, v) { const now = new Set(L.f[group] || []); if (!now.delete(v)) now.add(v); L.f = { ...L.f, [group]: [...now] }; renderLib(); }
-function lWirePanel(el) {
-  const col = L.col && lCol(L.col), split = (s) => [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)];
-  el.onclick = async (e) => {
-    const b = e.target.closest('[data-f],[data-x]'); if (!b) return;
-    const f = b.dataset.f || b.dataset.x;
-    if (f === 'home') { L.q = $('lsearch').value = ''; L.show = $('lshow').value = 'all'; lBrowse(); } else if (f === 'panel') { L.panel = !L.panel; renderLib(); } else if (f === 'clear') { L.f = {}; renderLib(); } else if (f === 'save') lNewCol({ f: L.f }); else if (f === 'ren') { const n = await lAsk('Rename collection', col.name, 'Rename'); if (n) lSaveCols(lCols().map((c) => (c.id === col.id ? { ...c, name: n } : c))); } else if (f === 'del') { const at = lCols(); lSaveCols(at.filter((c) => c.id !== col.id)); lBrowse(); toastMsg(`Deleted the collection ${col.name}. Its games are still in your library`); } else if (f.startsWith('tags:')) { L.allTags = !L.allTags; renderLib(); } else lToggle(...split(f));
-  };
 }
 
 /* Windows on top: they keep the focus inside, and give it back when they close. */

@@ -62,7 +62,7 @@ module.exports = ({ file, ask, may, changed, gap = 1500 }) => {
     /** For the lists: { tags, can, score, votes, released, series, party: ways to play together, most: [players, on one screen, online] }, or null. Never waits. */
     of(id) {
       const g = get(id);
-      return g && { tags: g.t.map((t) => known().tags[t]).filter(Boolean), can: g.c, score: g.r, votes: g.n, released: g.d, series: g.f, ...((g.p || []).length ? { party: g.p } : {}), ...(g.m ? { most: g.m } : {}) };
+      return g && { tags: g.t.map((t) => known().tags[t]).filter(Boolean), can: g.c, score: g.r, votes: g.n, released: g.d, series: g.f, dev: g.dev, pub: g.pub, ...((g.p || []).length ? { party: g.p } : {}), ...(g.m ? { most: g.m } : {}) };
     },
     /** For a game's page: the rest. */
     more(id) {

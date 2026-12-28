@@ -4,7 +4,7 @@ const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) process.exit
 (async () => {
   const b = await launch(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }), errs = [], $ = (f, a) => p.evaluate(f, a), rest = () => p.waitForTimeout(150);
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(site('index.html')); await p.waitForTimeout(1200);
+  await p.addInitScript(() => localStorage.setItem('libOpen', JSON.stringify(['state', 'here', 'time', 'play', 'tag', 'mood', 'from', 'sys']))); await p.goto(site('index.html')); await p.waitForTimeout(1200);
   await $(() => {
     const px = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', now = Date.now() / 1000, more = {};
     const mk = (id, name, tags, o = {}) => ({ key: 'steam:' + id, source: 'steam', gid: String(id), appId: String(id), name, total: 10, earned: 0, achievements: null, last: 0, thumb: px, pic: { hero: px }, about: { tags, can: ['single'], score: 90, votes: 5000, released: 1e9 + id, series: o.series }, ...o });

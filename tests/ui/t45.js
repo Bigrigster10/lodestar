@@ -13,7 +13,7 @@ const state = { config: { folders: [], emulators: {}, platforms: {}, overrides: 
   p.on('pageerror', (e) => errs.push(e.message)); const pic = async (n) => { if (process.env.SAVE_PICS) { await rest(500); await p.screenshot({ path: path.join(process.env.SAVE_PICS, n + '.png') }); } };
   const pretend = (a) => { window.__st = a.st; window.__ran = []; window.__asked = []; window.vault = { state: async () => JSON.parse(JSON.stringify(window.__st)), launch: async (v) => { window.__ran.push(v.path); return { ok: true, state: window.__st }; }, art: async (k) => { window.__asked.push(k); return k === 'fh/fh1' ? { cover: a.c, thumb: a.c } : null; }, fileUrl: (x) => x, onScanProgress() {}, setTitleBar() {} }; };
   await p.addInitScript(`(${pretend})(${JSON.stringify({ st: state, c: draw('FH1', 20) })})`);
-  await p.goto(pathToFileURL(path.join(__dirname, '..', '..', 'vault', 'ui', 'index.html')).href);
+  await p.goto(pathToFileURL(path.join(__dirname, '..', '..', 'vault', 'ui', 'index.html')).href, { waitUntil: 'domcontentloaded' });
   await $(async () => { setState(await vault.state()); render(); }); await rest();
   const t = (s) => p.locator(s).first().textContent().catch(() => '');
   ok(/You have 4, 2 of them on this PC/.test(await t('.hub-head p')) && !await p.locator('.welcome').count(), 'the start page counts what you have: ' + await t('.hub-head p'));

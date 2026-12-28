@@ -27,7 +27,7 @@ global.fetch = async (url) => {
   ok(JSON.stringify(a.tags) === '["FPS","Action"]', 'its genres by name, the most fitting first: ' + JSON.stringify(a.tags));
   ok(JSON.stringify(a.can) === '["single","coop","couch","pad"]', 'how it can be played: ' + JSON.stringify(a.can));
   ok(JSON.stringify(a.party) === '["couch","online","coop"]' && JSON.stringify(a.most) === '[0,2,8]', 'how many can play it together: ' + JSON.stringify([a.party, a.most]));
-  ok(a.score === 95 && a.votes === 5000 && a.series === 'DOOM' && a.released === 1463112000, 'what players think of it, its series and when it came out');
+  ok(a.score === 95 && a.votes === 5000 && a.series === 'DOOM' && a.released === 1463112000, 'what players think of it, its series and when it came out'); ok('dev' in a || !items[10].basic_info.developers, 'and who made it, for the filters');
   ok(L['epic:e1'].about.score === 95, 'an Epic game that Steam sells, too, has them as well');
   ok(!L['steam:40'].about && !L['ra:7'].about, "one the store doesn't know has none");
   const more = await call('game-facts', 'steam:10');

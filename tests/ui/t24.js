@@ -6,7 +6,7 @@ const PICS = process.env.ROM_PICS;   // where to put pictures of it, for looking
   const b = await launch(), p = await b.newPage({ viewport: { width: 1440, height: 900 } }), errs = [], $ = (f, a) => p.evaluate(f, a), rest = () => p.waitForTimeout(180);
   const pic = async (n) => { if (PICS) { await p.waitForTimeout(500); await p.screenshot({ path: `${PICS}/r-${n}.png` }); } };
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto(site('index.html')); await p.waitForTimeout(1200);
+  await p.addInitScript(() => localStorage.setItem('libOpen', JSON.stringify(['state', 'here', 'time', 'play', 'tag', 'mood', 'from', 'sys']))); await p.goto(site('index.html')); await p.waitForTimeout(1200);
   await require('./shelf')(p);
   const names = (s) => $((s) => [...document.querySelectorAll(s + ' .lcard')].map((c) => c.getAttribute('aria-label').split(',')[0]), s), grid = () => names('#lhome .lgrid');
 

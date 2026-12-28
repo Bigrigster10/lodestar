@@ -1450,7 +1450,7 @@ handle('prov-game', async (id, gid) => {
 handle('prov-disconnect', (id) => { try { fs.unlinkSync(connFile(id)); } catch {} if (id === 'steam') forgetSteam(); prune((e) => e.source === id); if (id === 'epic') { epicPcSig = ''; epicPc(); } return true; });
 handle('open-external', (url) => {
   if (shopList.linkOk(url) || /^https:\/\/store\.steampowered\.com\/app\/\d+\/$/.test(url) || /^https:\/\/(steamcommunity\.com|retroachievements\.org|www\.gog\.com|www\.steamgriddb\.com)\//.test(url) || /^https:\/\/www\.google\.com\/search\?q=/.test(url)
-    || /^https:\/\/github\.com\/Bigrigster10\/lodestar\/blob\/main\/PRIVACY\.md$/.test(url) || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
+    || /^https:\/\/github\.com\/Bigrigster10\/lodestar\/blob\/main\/PRIVACY\.md$/.test(url) || url === 'https://ko-fi.com/righismith' || /^https:\/\/(xbl\.io|ca\.account\.sony\.com|www\.playstation\.com|store\.epicgames\.com|www\.epicgames\.com)\//.test(url)) shell.openExternal(url);
   return true;
 });
 
@@ -3148,7 +3148,7 @@ handle('comm-set-url', (u) => {
 });
 
 /* ---------- Preferences, test popup, custom sound ---------- */
-const PREF_KEYS = ['plan', 'gameNotes', 'achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'switchGames', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
+const PREF_KEYS = ['tip', 'plan', 'gameNotes', 'achReveal', 'sndWin', 'sndBig', 'sndVid', 'hours', 'badges', 'wishSale', 'connectSeen', 'connectHush', 'party', 'oneEach', 'splitGames', 'wishes', 'esde', 'switchGames', 'collections', 'libSkip', 'epicPc', 'foundGames', 'localShow', 'startIn', 'discordStatus', 'theme', 'themeAccents', 'homeSort', 'homePlat', 'homeStatus', 'accent', 'compact', 'motion', 'notifyStyle', 'sound', 'volume', 'overlayPos', 'favs', 'hiddenGames', 'sidebarSort', 'showHidden', 'chase', 'mergeSteam', 'libPage'];
 handle('prefs-get', () => ({ ...settings.prefs, firstConnect: !settings.prefs.connectSeen && !Object.keys(providers).some((id) => loadConn(id)), lookups: lookups(), notify: settings.notify, closeToTray: settings.closeToTray, startup: settings.startup }));
 /* ---------- your wishlist: what Steam has on it, and a word when something on it is on sale ---------- */
 handle('steam-wishes', async () => {

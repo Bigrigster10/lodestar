@@ -232,7 +232,7 @@
   function listOf(a) {
     const col = a.col && lCol(a.col), test = (SHOWS.find((s) => s[0] === a.show) || SHOWS[0])[2], inn = col && lIn(col);
     const l = (a.sys ? romGames().filter((g) => g.sys === a.sys && !lHid(g)) : inn ? every().filter(inn) : every().filter((g) => a.night || !g.sys));
-    return l.filter((g) => test(g) && a.tags.every((t) => lTags(g).includes(t)) && a.can.every((c) => ((lAbout(g) || {}).can || []).includes(c)) && (!a.score || lScore(g) >= a.score) && (!a.from.length || a.from.some((f) => lOpt('from', f)[2](g))) && (!a.night || Night.fits(g, a.night)));
+    return l.filter((g) => test(g) && a.tags.every((t) => lTags(g).includes(t)) && a.can.every((c) => ((lAbout(g) || {}).can || []).includes(c)) && lFits(g, a.f, '', true) && (!a.score || lScore(g) >= a.score) && (!a.from.length || a.from.some((f) => lOpt('from', f)[2](g))) && (!a.night || Night.fits(g, a.night)));
   }
   function sorted(l, how) {
     if (how === 'name') return l.sort(lName);
@@ -241,8 +241,8 @@
   }
   const listName = (a) => (a.sys ? sysName(a.sys) : a.col ? (lCol(a.col) || {}).name || '' : a.night ? Night.title(a.night) : '');
   function listHtml(a) {
-    const chip = (act, name, val, lit) => `<button class="bf bchip${lit ? ' lit' : ''}" tabindex="-1" data-act="${act}" data-id="c/${act}">${name ? `<small>${name}</small>` : ''}<b>${esc(val)}</b></button>`, n = a.tags.length + a.can.length + a.from.length + !!a.score, quick = SHOWS.filter(([k]) => !a.sys || /^(all|favs|new)$/.test(k));
-    return `<div class="binfo side"></div><div class="bchips"><h2>${esc(listName(a))}<span class="bcount"></span></h2><div data-lane="chips">${a.night ? chip('night', 'Players', Night.say(a.night), true) : ''}${chip('sort', 'Sort', SORTS.find((s) => s[0] === a.sort)[1])}${chip('filter', 'Filter', n ? [...a.can.map((c) => LCAN[c]), ...a.tags, ...(a.score ? [`${a.score}% and up`] : []), ...a.from.map((f) => lOpt('from', f)[1])].join(', ') : 'None', n)}</div></div>
+    const chip = (act, name, val, lit) => `<button class="bf bchip${lit ? ' lit' : ''}" tabindex="-1" data-act="${act}" data-id="c/${act}">${name ? `<small>${name}</small>` : ''}<b>${esc(val)}</b></button>`, n = a.tags.length + a.can.length + a.from.length + !!a.score + deep(a).length, quick = SHOWS.filter(([k]) => !a.sys || /^(all|favs|new)$/.test(k));
+    return `<div class="binfo side"></div><div class="bchips"><h2>${esc(listName(a))}<span class="bcount"></span></h2><div data-lane="chips">${a.night ? chip('night', 'Players', Night.say(a.night), true) : ''}${chip('sort', 'Sort', SORTS.find((s) => s[0] === a.sort)[1])}${chip('filter', 'Filter', n ? [...a.can.map((c) => LCAN[c]), ...a.tags, ...(a.score ? [`${a.score}% and up`] : []), ...a.from.map((f) => lOpt('from', f)[1]), ...deep(a)].join(', ') : 'None', n)}</div></div>
       <div class="bquick" data-lane="quick">${quick.map(([k, name]) => `<button class="bf bchip${a.show === k ? ' lit' : ''}" tabindex="-1" data-act="quick" data-show="${k}" data-id="q/${k}" aria-pressed="${a.show === k}"><b>${name}</b></button>`).join('')}</div>
       <div class="bscroll bunder blow"><div class="bgrid" data-lane="grid"></div></div>`;
   }
@@ -254,7 +254,8 @@
     scr.grid = new Grid(scr, host, l, { cols: cols(8), tall: !a.sys || TALL.has(a.sys) });
   }
   const cols = (n) => Math.max(4, Math.round(n * (innerWidth / remPx()) / 100));   // more next to each other on a very wide screen
-  const newList = (a = {}) => ({ show: 'all', sort: SORTS.some((s) => s[0] === store('bigSort')) ? store('bigSort') : 'recent', can: [], tags: [], from: [], score: 0, ...a });
+  const newList = (a = {}) => ({ show: 'all', sort: SORTS.some((s) => s[0] === store('bigSort')) ? store('bigSort') : 'recent', can: [], tags: [], from: [], score: 0, f: {}, ...a });
+  const DEEP = ['time', 'last', 'ach', 'year', 'size', 'mine'], deep = (a) => Object.entries(a.f || {}).flatMap(([g, l]) => l.map((v) => lOpt(g, v)[1]));   // the ones the normal Library has beside its games
 
   /* Search: what starts with it comes first */
   function hits(scr) {
@@ -439,6 +440,7 @@
     sheet('How many of you?', () => Night.COUNTS.map(([n, name]) => ({ name: name + ' players', note: String(Night.list({ ...plain(), n }, every()).sure.length), on: (had || Night.now()).n === n, fn: () => sheet('Where?', () => Object.entries(Night.WHERE).map(([k, w]) => ({ name: w.name, note: String(Night.list({ ...plain(), n, where: k }, every()).sure.length), on: (had || Night.now()).where === k, fn: () => { const x = plain({ n, where: k }); if (had) set({ night: x }); else push('lib', newList({ night: x })); } }))) })));
   }
   function filters() {
+    Space.want();
     sheet('Filter', () => {
       const a = top().args, l = listOf(a), n = new Map(); for (const g of listOf(a)) for (const t of lTags(g)) n.set(t, (n.get(t) || 0) + 1);
       const flip = (k, v) => () => set({ [k]: a[k].includes(v) ? a[k].filter((x) => x !== v) : [...a[k], v] });
@@ -446,8 +448,10 @@
       const from = a.sys ? [] : LGROUPS.find((x) => x.id === 'from').opts.filter((o) => o[0] !== 'rom').map((o) => [o[0], o[1], l.filter(o[2]).length]).filter((x) => x[2] || a.from.includes(x[0]));
       const moods = [...n].filter(([t]) => LMOODS.has(t) && !a.tags.includes(t)).sort((x, y) => y[1] - x[1]).slice(0, 16);
       const tags = [...n].filter(([t]) => LGENRES.has(t) || a.tags.includes(t)).sort((x, y) => a.tags.includes(y[0]) - a.tags.includes(x[0]) || y[1] - x[1]).slice(0, 24); for (const t of a.tags) if (!tags.some((x) => x[0] === t)) tags.unshift([t, 0]);
-      return [...(a.tags.length + a.can.length + a.from.length + a.score ? [{ name: 'Clear all', fn: () => set({ tags: [], can: [], from: [], score: 0 }) }, ...(a.sys || a.col ? [] : [{ name: 'Save as a collection', fn: () => ask('Name this collection', 'Save', (name) => { lSaveCols([...lCols(), { id: 'c' + Date.now().toString(36), name, f: { ...(a.tags.length ? { tag: a.tags } : {}), ...(a.can.length ? { play: a.can } : {}), ...(a.score ? { score: [String(a.score)] } : {}), ...(a.from.length ? { from: a.from } : {}) } }]); note(`${name} is under Browse now`); changed(); }) }])] : []), ...[[90, 'Loved, 90% and up'], [80, 'Liked, 80% and up']].filter((x) => a.score === x[0] || l.some((g) => lScore(g) >= x[0])).flatMap(([v, name], i) => [...(i ? [] : [{ head: true, name: 'Reviews' }]), { name, note: String(l.filter((g) => lScore(g) >= v).length), on: a.score === v, stay: true, fn: () => set({ score: a.score === v ? 0 : v }) }]),
-        ...(from.length ? [{ head: true, name: 'Where it is' }] : []), ...from.map(([k, name, c]) => ({ name, note: String(c), on: a.from.includes(k), stay: true, fn: flip('from', k) })), ...(can.length ? [{ head: true, name: 'How to play' }] : []), ...can.map(([k, name, c]) => ({ name, note: String(c), on: a.can.includes(k), stay: true, fn: flip('can', k) })), ...(tags.length ? [{ head: true, name: 'Genre' }] : []), ...tags.map(([t, c]) => ({ name: t, note: String(c), on: a.tags.includes(t), stay: true, fn: flip('tags', t) })), ...(moods.length ? [{ head: true, name: 'Mood' }] : []), ...moods.map(([t, c]) => ({ name: t, note: String(c), on: false, stay: true, fn: flip('tags', t) })), ...(can.length + tags.length ? [] : [{ name: 'Nothing to filter by here', fn() {} }])];
+      return [...(a.tags.length + a.can.length + a.from.length + a.score + deep(a).length ? [{ name: 'Clear all', fn: () => set({ tags: [], can: [], from: [], score: 0, f: {} }) }, ...(a.sys || a.col ? [] : [{ name: 'Save as a collection', fn: () => ask('Name this collection', 'Save', (name) => { lSaveCols([...lCols(), { id: 'c' + Date.now().toString(36), name, f: { ...(a.tags.length ? { tag: a.tags } : {}), ...(a.can.length ? { play: a.can } : {}), ...(a.score ? { score: [String(a.score)] } : {}), ...(a.from.length ? { from: a.from } : {}), ...a.f } }]); note(`${name} is under Browse now`); changed(); }) }])] : []), ...[[90, 'Loved, 90% and up'], [80, 'Liked, 80% and up']].filter((x) => a.score === x[0] || l.some((g) => lScore(g) >= x[0])).flatMap(([v, name], i) => [...(i ? [] : [{ head: true, name: 'Reviews' }]), { name, note: String(l.filter((g) => lScore(g) >= v).length), on: a.score === v, stay: true, fn: () => set({ score: a.score === v ? 0 : v }) }]),
+        ...(from.length ? [{ head: true, name: 'Where it is' }] : []), ...from.map(([k, name, c]) => ({ name, note: String(c), on: a.from.includes(k), stay: true, fn: flip('from', k) })), ...(can.length ? [{ head: true, name: 'How to play' }] : []), ...can.map(([k, name, c]) => ({ name, note: String(c), on: a.can.includes(k), stay: true, fn: flip('can', k) })), ...(tags.length ? [{ head: true, name: 'Genre' }] : []), ...tags.map(([t, c]) => ({ name: t, note: String(c), on: a.tags.includes(t), stay: true, fn: flip('tags', t) })), ...(moods.length ? [{ head: true, name: 'Mood' }] : []), ...moods.map(([t, c]) => ({ name: t, note: String(c), on: false, stay: true, fn: flip('tags', t) })),
+        ...LGROUPS.filter((x) => DEEP.includes(x.id)).flatMap((x) => { const mine = a.f[x.id] || [], base = mine.length ? listOf({ ...a, f: { ...a.f, [x.id]: [] } }) : l, o = x.opts.map(([v, name, t]) => [v, name, base.filter(t).length]).filter((y) => y[2] || mine.includes(y[0])); return o.length ? [{ head: true, name: x.name }, ...o.map(([v, name, c]) => ({ name, note: String(c), on: mine.includes(v), stay: true, fn: () => { const now = mine.includes(v) ? mine.filter((y) => y !== v) : [...mine, v], f = { ...a.f, [x.id]: now }; if (!now.length) delete f[x.id]; set({ f }); } }))] : []; }),
+        ...(can.length + tags.length ? [] : [{ name: 'Nothing to filter by here', fn() {} }])];
     });
   }
   /** Asks for a name. The letters are there for a controller; a keyboard just types. */

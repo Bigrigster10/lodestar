@@ -17,7 +17,7 @@ const state = { config: { folders: [], emulators: {}, platforms: {}, overrides: 
     navigator.getGamepads = () => [window.__pad]; document.hasFocus = () => window.__front;
   };
   await p.addInitScript(`(${pretend})(${JSON.stringify(state)})`);
-  await p.goto(pathToFileURL(path.join(__dirname, '..', '..', 'vault', 'ui', 'index.html')).href); await $(async () => { setState(await vault.state()); render(); addEventListener('message', (e) => { if (e.data.lodestarSteam) window.__sent.push(e.data); }); }); await rest();
+  await p.goto(pathToFileURL(path.join(__dirname, '..', '..', 'vault', 'ui', 'index.html')).href, { waitUntil: 'domcontentloaded' }); await $(async () => { setState(await vault.state()); render(); addEventListener('message', (e) => { if (e.data.lodestarSteam) window.__sent.push(e.data); }); }); await rest();
   const t = (s) => p.locator(s).first().textContent().catch(() => ''), focus = () => $(() => { const a = document.activeElement; return a.dataset.game || a.dataset.series || a.dataset.filter || a.dataset.act || a.id || a.tagName; });
 
   // the start page

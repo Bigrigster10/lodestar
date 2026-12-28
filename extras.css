@@ -86,3 +86,52 @@
 .sprow em{flex:none;width:96px;text-align:right;font-style:normal;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
 .sprow .lact{flex:none;width:112px;justify-content:center}
 @media (max-width:1000px){.plrow{flex-wrap:wrap}.pltxt{flex:1 1 110px}.plgo{margin-left:auto}.algrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+
+/* the filters: beside the games, so you see what each one does */
+#lhome.fopen{display:grid;grid-template-columns:minmax(0,1fr) 288px;grid-template-rows:auto auto 1fr;column-gap:26px;align-items:start}
+#lhome.fopen>.lsec-panel{grid-column:1/-1}
+#lhome.fopen>.lsec-flt{grid-column:2;grid-row:2/4;position:sticky;top:14px}
+#lhome.fopen>.lsec-bar,#lhome.fopen>.lsec-all{grid-column:1;min-width:0}
+.fside{margin:0;max-height:calc(100vh - 170px);overflow:auto;padding:0 14px 18px;border:1px solid var(--line);border-radius:var(--r2);background:color-mix(in srgb,var(--text) 4%,transparent);scrollbar-width:thin}
+.ffind{position:sticky;top:0;z-index:1;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--line2);border-radius:var(--r3);background:var(--inputbg);color:var(--text);font:13px var(--body)}
+.ffind{margin-top:14px;background:color-mix(in srgb,var(--text) 7%,var(--ink))}
+.fside .lfgroup{display:block;margin:0;border-top:1px solid var(--line)}
+.fside .lfgroup:first-child{border-top:0;margin-top:6px}
+.fside .lfgroup h3{margin:0}
+.fside .lfgroup h3 button{display:flex;align-items:center;gap:8px;width:100%;padding:12px 2px;border:0;background:none;color:var(--text);font:600 13.5px var(--body);text-align:left}
+.fside .lfgroup h3 span{flex:1}
+.fside .lfgroup h3 svg{width:11px;height:11px;color:var(--dim);transform:rotate(180deg);transition:transform .15s}
+.fside .lfgroup.open h3 svg{transform:rotate(-90deg)}
+.fside .lfgroup h3 em{min-width:18px;padding:1px 6px;border-radius:99px;background:var(--gold2);color:var(--onacc,#1a1203);font:600 11.5px/1.5 var(--body);text-align:center}
+.fside .lfgroup>.fbody{display:grid;gap:10px;padding:2px 0 14px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{position:relative;display:inline-flex;max-width:100%}
+.fchip .lchip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:30px}
+.fchip.solo .lchip{padding-right:11px}
+.fchip .fno{position:absolute;right:3px;top:50%;width:21px;height:21px;margin-top:-10.5px;padding:0;border:0;border-radius:50%;background:none;color:var(--dim);font:600 14px/1 var(--body);opacity:.55}
+.fchip:hover .fno,.fno:focus-visible{opacity:1}
+.fchip .fno:hover{background:color-mix(in srgb,var(--text) 20%,transparent);color:var(--text)}
+.fchip.on .lchip{background:color-mix(in srgb,var(--gold2) 28%,transparent);border-color:var(--gold2)}
+.fchip.on small{color:inherit}
+.fchip.not .lchip,.lptop .lchip.not{border-style:dashed;border-color:var(--dim);color:var(--dim);background:none}
+.fchip.not .lchip{text-decoration:line-through}
+.fchip.not small{display:inline-block;text-decoration:none}
+.feach{display:flex;gap:2px;width:fit-content;padding:2px;border-radius:99px;background:color-mix(in srgb,var(--text) 8%,transparent)}
+.feach button{padding:4px 11px;border:0;border-radius:99px;background:none;color:var(--dim);font:12px var(--body)}
+.feach button[aria-pressed=true]{background:color-mix(in srgb,var(--text) 16%,transparent);color:var(--text)}
+.frange{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12.5px}
+.frange input{width:62px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--line2);border-radius:var(--r4);background:var(--inputbg);color:var(--text);font:12.5px var(--body);appearance:textfield}
+.frange input::-webkit-inner-spin-button{display:none}
+.frange .lact{margin-left:auto}
+.fnone{margin:16px 2px 4px;color:var(--dim);font-size:13px}
+.fideas{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px;color:var(--dim);font-size:13px}
+.lrev svg{transform:rotate(-90deg)}
+.lrev[aria-pressed=true] svg{transform:rotate(90deg)}
+@media (max-width:1000px){#lhome.fopen{display:block}#lhome.fopen>.lsec-flt{position:static;margin-bottom:22px}.fside{margin:0;max-height:44vh}}
+
+/* tips */
+#tipb svg{color:var(--gold2);width:17px;height:17px;transition:transform .2s}
+#tipb:hover svg{transform:scale(1.15)}
+.tipstrip>svg{flex:none;width:24px;height:24px;color:var(--gold2)}
+.tipgo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tipgo svg{width:15px;height:15px}

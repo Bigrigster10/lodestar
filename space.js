@@ -1,8 +1,8 @@
 /* Storage: how much room your games take, on which drive, and which of the big ones you don't play. */
 (() => {
-  let d = null, busy = null, drive = '', old = '';
+  let d = null, busy = null, drive = '', old = '', by = new Map();
   const GB = 2 ** 30, size = (b) => (b >= 1024 * GB ? `${(b / GB / 1024).toFixed(1)} TB` : b >= GB ? `${(b / GB).toFixed(b < 100 * GB ? 1 : 0)} GB` : `${Math.max(1, Math.round(b / 2 ** 20))} MB`);
-  function look() { return busy = busy || call(window.api.space()).then((x) => { d = x; if (V.cur === 'lib' && L.page === 'space') renderLib(); }).catch(() => { d = d || { games: [], drives: [] }; }).finally(() => { busy = null; }); }
+  function look() { return busy = busy || call(window.api.space()).then((x) => { d = x; by = new Map(x.games.filter((y) => y.bytes).map((y) => [y.key, y.bytes])); if (V.cur === 'lib' && (L.page === 'space' || L.panel || L.sort === 'size')) renderLib(); }).catch(() => { d = d || { games: [], drives: [] }; }).finally(() => { busy = null; }); }
   const OLD = { '': ['All', () => true], year: ['Not played for a year', (g) => !!g && !lNew(g) && Date.now() / 1000 - (g.last || 0) > 365 * 86400], never: ['Never played', (g) => !!g && lNew(g)] };
   function page(out) {
     if (!d) { look(); out.push(['space', loading('Looking at your games…')]); return; }
@@ -27,5 +27,7 @@
   /** Word from the program while it measures: how far it is, or null when it's done. */
   let soon = 0;
   function news(b) { if (!d) return; d.busy = b; if (b) { const m = $('spmeasure'); if (m) { m.disabled = true; m.textContent = `Measuring, ${b.done} of ${b.total}`; } return; } clearTimeout(soon); soon = setTimeout(look, 50); }
-  window.Space = { look, page, wire, news }; window.onSpace = news;
+  /** A game's size, as far as it's known. */
+  const bytes = (g) => { let n = 0; for (const k of g.keys || [g.key]) n = Math.max(n, by.get(k) || 0); return n || null; }, want = () => { if (!d) look(); };
+  window.Space = { bytes, want, look, page, wire, news }; window.onSpace = news;
 })();

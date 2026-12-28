@@ -160,7 +160,8 @@ const call = async (n, ...a) => { const r = await H[n](...a); if (r && r.ok === 
   ok(sp.copied && clipImg && fs.existsSync(saveTo), 'share image saved + copied');
   // guide link allowed, others not
   await call('open-external', 'https://www.google.com/search?q=x'); ok(electron._opened === 'https://www.google.com/search?q=x', 'guide search opens');
-  electron._opened = null; await call('open-external', 'https://evil.com/'); ok(electron._opened === null, 'other links blocked');
+  electron._opened = null; await call('open-external', 'https://ko-fi.com/righismith'); ok(electron._opened === 'https://ko-fi.com/righismith', 'the tip page opens'); electron._opened = null; await call('open-external', 'https://ko-fi.com/someoneelse'); ok(electron._opened === null, 'only that one'); await call('prefs-set', { tip: { done: true } }); ok((await call('prefs-get')).tip.done === true, 'it remembers that it asked');
+  await call('open-external', 'https://evil.com/'); ok(electron._opened === null, 'other links blocked');
   // disconnect prunes library
   await call('prov-disconnect', 'ra'); L = await call('library'); ok(!L.games.some((e) => e.source === 'ra'), 'disconnecting a source removes it from the library');
   await call('set-dirs', []); await sleep(50); L = await call('library'); ok(!L.games.some((e) => e.source === 'local'), 'removing folders removes local games');
