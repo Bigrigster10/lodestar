@@ -75,6 +75,7 @@
     five.forEach(([g, k], i) => { const Y = 626 + i * 92; box(64, Y, 54, 78, 9, () => { x.fillStyle = `hsl(${hue(g.name)} 40% 28%)`; x.fillRect(64, Y, 54, 78); if (covers[i]) fill(covers[i], 64, Y, 54, 78); }); text(g.name, 142, Y + 50, '600 34px Chakra, sans-serif', '#fff', 700); if (k) text(c.time ? `${n(k / 3600)} h` : n(k), W - 64, Y + 50, '600 34px Chakra, sans-serif', '#b6bde0', 200, 'right'); });
     const r = c.rare[0]; if (r) { const ic = await get(r.a.icon), Y = 1112; x.fillStyle = 'rgba(20,24,52,.86)'; x.beginPath(); x.roundRect(64, Y, W - 128, 124, 22); x.fill(); box(84, Y + 20, 84, 84, 14, () => { x.fillStyle = '#1d2142'; x.fillRect(84, Y + 20, 84, 84); if (ic) fill(ic, 84, Y + 20, 84, 84); else text('★', 126, Y + 80, '700 48px Chakra, sans-serif', g2, 99, 'center'); }); text(`Rarest: ${r.a.name}`, 192, Y + 56, '600 32px Chakra, sans-serif', '#fff', W - 280); text(`${r.a.rarity}% of players have it. ${r.g.name}`, 192, Y + 94, '500 24px Manrope, sans-serif', '#b6bde0', W - 280); }
     let logo = null; try { logo = await img(await call(window.api.iconData())); } catch { /* without it */ } if (logo) x.drawImage(logo, 64, 1268, 44, 44); text('Made with Lodestar', logo ? 122 : 64, 1300, '600 26px Chakra, sans-serif', g2);
+    const site = String((S.appInfo && S.appInfo.site) || '').replace(/^https?:\/\/|\/$/g, ''); if (site) text(site, W - 64, 1300, '500 24px Manrope, sans-serif', '#b6bde0', 560, 'right');
     return cv.toDataURL('image/png');
   }
 

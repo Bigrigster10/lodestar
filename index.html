@@ -3596,7 +3596,7 @@ async function shareImage(g, pct) {
   try { logo = await img(await call(window.api.iconData())); } catch {}
   if (logo) x.drawImage(logo, 36, H - 46, 38, 38);
   x.fillStyle = g2; x.font = '700 20px Chakra, sans-serif'; x.fillText('Made with Lodestar', logo ? 86 : 40, H - 20);
-  const site = (S.appInfo && S.appInfo.site || '').replace(/^https?:\/\//, '');
+  const site = (S.appInfo && S.appInfo.site || '').replace(/^https?:\/\/|\/$/g, '');
   x.fillStyle = '#a39bc2'; x.font = '500 18px Manrope, sans-serif'; x.textAlign = 'right';
   x.fillText(site ? `Track yours free at ${site}` : new Date().toLocaleDateString([], { dateStyle: 'long' }), W - 40, H - 21);
   return c.toDataURL('image/png');

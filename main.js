@@ -3218,7 +3218,9 @@ handle('shop-front', (taste) => shops.front(Array.isArray(taste) ? taste : []));
 handle('shop-list', (kind, tag, page) => shops.list(String(kind), String(tag || ''), page));
 handle('shop-find', (q) => shops.search(String(q || '')));
 handle('shop-game', (id, known) => shops.game(String(id || ''), known && typeof known === 'object' ? known : null));
-handle('app-info', () => ({ site: commUrl(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
+/** Where to get Lodestar, for the pictures people share: its own page on GitHub. */
+const homePage = () => { const [who, what] = String(UPD.repo || '').split('/'); return who && what ? `https://${who.toLowerCase()}.github.io/${what}` : ''; };
+handle('app-info', () => ({ site: commUrl() || homePage(), discord: !!dcAppId(), version: app.getVersion ? app.getVersion() : '', updates: !!UPD.repo }));
 
 /* ---------- new versions: ask the GitHub project for its newest release now and then ---------- */
 // One public request with nothing about you in it, and none by itself while lookups are off. Lodestar only says so; the download is yours to start, on GitHub's own page.
