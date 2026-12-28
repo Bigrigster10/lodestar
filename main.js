@@ -21,6 +21,8 @@ app.setName(APP_NAME);
 // Lodestar never records video. Chromium still tries the graphics card's encoder when a video starts, and with some NVIDIA
 // drivers that crashes the graphics process, which after three times turns acceleration off for the whole app.
 app.commandLine.appendSwitch('disable-accelerated-video-encode');
+// The page may tidy up its memory when you pause (Rest in index.html). By itself it lets 200 MB and more pile up.
+app.commandLine.appendSwitch('js-flags', '--expose-gc');
 // LODESTAR_DATA_DIR runs Lodestar on a separate data folder (tests and demos); nothing is copied into it.
 const DATA_OVERRIDE = process.env.LODESTAR_DATA_DIR ? path.resolve(process.env.LODESTAR_DATA_DIR) : '';
 app.setPath('userData', DATA_OVERRIDE || path.join(app.getPath('appData'), APP_NAME));
@@ -1507,7 +1509,8 @@ let win = null, tray = null, quitting = false;
 const live = new Set();   // keeps Notification objects alive until closed
 
 function showWindow() {
-  if (!win) createWindow();
+  clearTimeout(restTimer);
+  if (!win) { createWindow(false, true); return; }   // it shows itself, with something to see in it
   if (win.isMinimized()) win.restore();
   win.show(); win.focus();
 }
@@ -1531,7 +1534,7 @@ function notifyUnlocks(game, list) {
 }
 
 /* ---------- popup over your game (a small always-on-top window) ---------- */
-let overlay = null, ovTimer = null;
+let overlay = null, ovTimer = null, ovRest = null;
 const SOUND = path.join(__dirname, 'chime.wav');
 function overlayWin() {
   if (overlay && !overlay.isDestroyed()) return overlay;
@@ -1568,9 +1571,10 @@ function popUp(game, list, soundFile) {
     w.showInactive(); w.setAlwaysOnTop(true, 'screen-saver');
   };
   if (w.webContents.isLoading()) w.webContents.once('did-finish-load', send); else send();
-  clearTimeout(ovTimer);
-  ovTimer = setTimeout(() => { if (!w.isDestroyed()) w.hide(); }, 7000 + items.length * 400);
+  clearTimeout(ovTimer); clearTimeout(ovRest);
+  ovTimer = setTimeout(() => { if (!w.isDestroyed()) w.hide(); ovRest = setTimeout(() => { if (!w.isDestroyed()) tryOn(w, 'destroy'); }, 60000); if (ovRest.unref) ovRest.unref(); }, 7000 + items.length * 400);   // loaded, it takes 40 MB
 }
+const tellFront = (yes) => { if (win && !win.isDestroyed()) win.webContents.send('front', yes); };
 const tellWindow = (source, data) => { if (win && !win.isDestroyed()) win.webContents.send('changed', { source, data }); };
 
 // The window's own title bar is hidden; Lodestar draws its top bar in the page and Windows draws the
@@ -1584,23 +1588,46 @@ const chrome = () => {
 };
 const tryOn = (o, m, ...a) => { try { if (o && typeof o[m] === 'function') return o[m](...a); } catch {} return undefined; };
 
-function createWindow() {
-  const hidden = process.argv.includes('--hidden'), c = chrome();
+/* ---------- light on the PC ---------- */
+// The page is most of what Lodestar takes up. After a few minutes in the tray it's closed; the tracking doesn't need it.
+// Opening Lodestar makes a new one: the same page, place and size.
+let restTimer = null, resting = false, wake = null;
+const tidy = () => { try { require('v8').setFlagsFromString('--expose-gc'); require('vm').runInNewContext('gc')(); } catch {} };
+function restSoon() {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(async () => {
+    const w = win, away = () => w && w === win && !w.isDestroyed() && !w.isVisible() && settings.closeToTray && !quitting;
+    if (!away()) return;
+    const at = await Promise.resolve(tryOn(w.webContents, 'executeJavaScript', 'window.mayRest ? window.mayRest() : false')).catch(() => false);
+    if (!away()) return;
+    if (!at) return restSoon();   // something unfinished in it
+    wake = { view: /^[a-z]+$/.test(at.view || '') ? at.view : '', bounds: tryOn(w, 'getNormalBounds'), max: !!tryOn(w, 'isMaximized') };
+    bigWanted = false;
+    resting = true; try { w.destroy(); } finally { resting = false; }
+    setTimeout(tidy, 1000);
+  }, Number(process.env.AM_WIN_REST_MS) || 180000);
+  if (restTimer.unref) restTimer.unref();
+}
+
+function createWindow(hidden = process.argv.includes('--hidden'), front = false) {
+  const c = chrome(), was = wake || {}; wake = null;
   win = new BrowserWindow({
-    width: 1240, height: 800, minWidth: 820, minHeight: 560, show: false, title: 'Lodestar',
+    width: 1240, height: 800, ...was.bounds, minWidth: 820, minHeight: 560, show: false, title: 'Lodestar',
     backgroundColor: c.bg, icon: ICON,
     paintWhenInitiallyHidden: !hidden,   // started with Windows, it waits in the tray with its page asleep: no stars drawn for nobody
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: c.symbol, height: CHROME_H },
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegrationInSubFrames: true, additionalArguments: ['--look=' + encodeURIComponent(JSON.stringify(firstLook()))] },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegrationInSubFrames: true, additionalArguments: ['--look=' + encodeURIComponent(JSON.stringify(firstLook())), ...(was.view ? ['--wake=' + was.view] : [])] },
   });
   tryOn(win, 'removeMenu');   // no hidden menu bar popping up on Alt
-  tryOn(win, 'on', 'focus', () => tryOn(win, 'flashFrame', false));
+  tryOn(win, 'on', 'focus', () => { tryOn(win, 'flashFrame', false); tellFront(true); });
+  tryOn(win, 'on', 'blur', () => tellFront(false));
+  tryOn(win, 'on', 'hide', restSoon); if (hidden) restSoon();
   const wc = win.webContents;
   // The window opens with its first screen already drawn. Don't wait for 'ready-to-show' here: whether a hidden window
   // draws on its own is luck (it took 0.8 to over 5 s in the built app), but it always draws for a page capture.
   // On a busy PC it opens after 1.5 s regardless, in the theme's background color.
   let shown = hidden;
-  const reveal = () => { if (shown || !win || win.isDestroyed()) return; shown = true; win.show(); };
+  const reveal = () => { if (shown || !win || win.isDestroyed()) return; shown = true; if (was.max) tryOn(win, 'maximize'); win.show(); if (front) tryOn(win, 'focus'); };
   tryOn(win, 'once', 'show', () => { shown = true; });
   if (!hidden) {
     tryOn(wc, 'once', 'dom-ready', () => Promise.resolve(tryOn(wc, 'capturePage', { x: 0, y: 0, width: 4, height: 4 })).then(reveal, reveal));
@@ -1621,7 +1648,7 @@ function createWindow() {
       toast('Still running', 'Lodestar keeps tracking your achievements from the tray. Right-click the tray icon to quit.');
     }
   });
-  win.on('closed', () => { win = null; if (!settings.closeToTray && !quitting) { quitting = true; app.quit(); } });
+  win.on('closed', () => { win = null; if (!resting && !settings.closeToTray && !quitting) { quitting = true; app.quit(); } });
 }
 
 // Windows shows Lodestar's notifications with its name and icon only when a Start menu shortcut carries its

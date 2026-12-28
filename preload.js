@@ -10,11 +10,13 @@ if (/\/vault\/ui\/index\.html$/i.test(location.pathname)) {
     steamProgram: v('steam-program'), art: v('art'), fileUrl: (p) => pathToFileURL(p).href, onScanProgress: (fn) => ipcRenderer.on('vault:scan-progress', (_e, n) => fn(n)),
   });
 } else {
+// Which page Lodestar was on before its window went to rest in the tray.
+const wake = (process.argv.find((a) => a.startsWith('--wake=')) || '').slice(7);
 // Theme, animations and start screen come along with the window, so the first picture is right without asking.
 let look = null;
 try { look = JSON.parse(decodeURIComponent(process.argv.find((a) => a.startsWith('--look=')).slice(7))); } catch {}
 contextBridge.exposeInMainWorld('api', {
-  look,
+  look, wake,
   pickFolder: inv('pick-folder'),
   scan: inv('scan'),
   seen: inv('seen'),
@@ -93,6 +95,7 @@ contextBridge.exposeInMainWorld('api', {
   onChanged: (cb) => ipcRenderer.on('changed', (_e, d) => cb(d)),
   // Window: theme colors for the window buttons, tray shortcuts, dropped files.
   setChrome: inv('win-chrome'), winBig: inv('win-big'),
+  onFront: (cb) => ipcRenderer.on('front', (_e, yes) => cb(yes)),
   onNav: (cb) => ipcRenderer.on('nav', (_e, v) => cb(v)),
   pathForFile: (file) => { try { return webUtils.getPathForFile(file) || ''; } catch { return ''; } },
   // Steam games adder (adder/ipc.js). Every call answers { ok, data } or { ok: false, error }.

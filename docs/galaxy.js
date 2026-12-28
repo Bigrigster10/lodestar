@@ -20,7 +20,7 @@
   let warpStart = -1;
   const WARP_MS = 1500;
   let mouseX = 0, mouseY = 0, px = 0, py = 0;
-  let raf = 0, last = 0, running = false;
+  let raf = 0, last = 0, running = false, resting = false;
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -328,7 +328,7 @@
     drawLive(now);
   }
   function start() {
-    if (running || !enabled || !motion || document.hidden || !ctx) return;
+    if (running || resting || !enabled || !motion || document.hidden || !ctx) return;
     running = true;
     last = performance.now();
     nextMeteor = last + 1200;
@@ -384,6 +384,8 @@
       start();
       return true;
     },
+    /** Another program is in front: the sky stands still until you're back. */
+    rest(on) { resting = !!on; if (resting) stop(); else start(); },
     get enabled() { return enabled; },
     get meteors() { return meteors.length; },
   };

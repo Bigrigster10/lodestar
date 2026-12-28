@@ -1974,10 +1974,13 @@ const FX = (() => {
       seed(); draw(false);
       addEventListener('resize', () => { seed(); draw(false); });
       addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth - 0.5; ty = e.clientY / innerHeight - 0.5; });
-      const frame = (tm) => { requestAnimationFrame(frame); if (RM || kind === 'none' || document.hidden || tm - last < 33) return; last = tm; draw(true); };
-      requestAnimationFrame(frame);
+      go();
     }
-    return { set, start };
+    // Only while there's something to move: a loop that does nothing still wakes the PC up 60 times a second.
+    let raf = 0, still = false;
+    const frame = (tm) => { raf = 0; if (still || RM || kind === 'none') return; raf = requestAnimationFrame(frame); if (document.hidden || tm - last < 33) return; last = tm; draw(true); };
+    function go() { if (started && x && !raf) raf = requestAnimationFrame(frame); }
+    return { set: (k, c) => { set(k, c); go(); }, start, go, rest: (yes) => { still = yes; go(); } };
   })();
 
   // Confetti + sparks from a point (the ring) when something unlocks while you watch.
@@ -3609,6 +3612,7 @@ const PANES = { hub: 'hub', adder: 'adder', ach: 'app', lib: 'libv', series: 'se
 const V = { cur: null, back: 'hub', userNav: false, intro: false, sum: null, sumBusy: false, sumAgain: false, adderSig: '', setAdderSig: '', setArtSig: '', scrolled: {}, chromeKey: '' };
 
 function startView() {
+  if (window.api.wake && PANES[window.api.wake]) return window.api.wake;   // back from its rest in the tray
   const p = S.prefs.startIn || 'hub';
   if (p === 'adder') return 'adder';
   if (p === 'achievements') return 'ach';
@@ -4190,6 +4194,28 @@ function setUpd(u) {
   if (S.upd && S.upd.latest && updToldFor !== S.upd.latest) { updToldFor = S.upd.latest; toastMsg(`Lodestar ${S.upd.latest} is out. Find it in Settings, Updates.`); }
 }
 /* Tips: a heart at the top, a line in Settings, and one friendly question in the Library after you've used it on a few days. It never comes back after that. */
+// Light on the PC. The page throws nothing away by itself while there's memory left, so it does when you pause;
+// and what only moves for looks waits while another program is in front.
+const Rest = (() => {
+  let timer = 0, late = 0;
+  const me = {
+    wait: 6000,
+    soon() { clearTimeout(timer); timer = setTimeout(() => { tidy(); timer = setTimeout(again, me.wait / 3); }, me.wait); },   // twice: pictures only go once what showed them is gone
+    front(yes, after = 8000) { clearTimeout(late); if (yes) still(false); else late = setTimeout(() => still(true), after); },
+  };
+  const tidy = () => { if (window.gc) { try { window.gc({ type: 'major', execution: 'async' }); } catch {} } };
+  const again = () => { tidy(); timer = setTimeout(again, me.wait * 20); };   // left open, it piles up again
+  const still = (yes) => { document.documentElement.classList.toggle('still', yes); FX.bg.rest(yes); if (window.Galaxy) Galaxy.rest(yes); if (yes) me.soon(); };
+  for (const e of ['pointerdown', 'keydown', 'wheel', 'scroll']) addEventListener(e, me.soon, { capture: true, passive: true });
+  if (window.api.onFront) window.api.onFront((yes) => me.front(yes));
+  return me;
+})();
+/** Lodestar asks before it closes a page nobody has looked at for a while. False: something in it isn't finished. */
+window.mayRest = () => {
+  const A = window.AdderUI, a = A && A.state();
+  if (S.editing || document.querySelector('.modal') || (A && (A.jobRunning || A.hasLayer())) || (a && a.games && a.games.length)) return false;
+  return { view: (V.cur === 'settings' ? V.back : V.cur) || 'hub' };
+};
 const Tip = (() => {
   const DAYS = 5; let showing = false;
   const open = () => window.api.openExternal('https://ko-fi.com/righismith');
@@ -4473,7 +4499,7 @@ function lSlide(n) {
   box.classList.toggle('still', L.still || RM); const b = box.querySelector('.lstill'); if (b) { b.innerHTML = icon(L.still || RM ? 'play' : 'pause'); b.setAttribute('aria-label', L.still || RM ? 'Change by itself' : 'Stop changing by itself'); b.hidden = RM; }
 }
 setInterval(() => {
-  const box = V.cur === 'lib' && !Big.on && !L.sel && !document.hidden && !L.still && !RM && document.querySelector('#lhome .lspot');
+  const box = V.cur === 'lib' && !Big.on && !L.sel && !document.hidden && !L.still && !RM && !document.documentElement.classList.contains('still') && document.querySelector('#lhome .lspot');
   if (!box) return;
   if (box.matches(':hover,:focus-within') || document.querySelector('.modal') || $('lmain').scrollTop > 300) { L.slideAt = Date.now(); box.classList.add('wait'); return; }
   if (box.classList.contains('wait')) { box.classList.remove('wait'); lSlide(L.slide); }
