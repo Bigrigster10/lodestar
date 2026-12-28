@@ -1,5 +1,9 @@
 Lodestar for Windows 10 and 11.
 
+**New in 3.6.1**
+
+- **Share your year in games:** the year in review picture and the achievement cards now show where to get Lodestar.
+
 **New in 3.6.0**
 
 - **Much deeper Library filters:** play time, release year, size, Steam tags, studios, series and more. Leave things out, set your own ranges, or start from an idea like "Loved, never played". Most of them work in big picture mode, too.
@@ -17,4 +21,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.6.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.6.1.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
