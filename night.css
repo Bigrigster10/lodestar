@@ -9,6 +9,7 @@
 .nnote{color:var(--dim);font-size:13.5px;line-height:1.45;margin:6px 0 0}
 .nrow+.nnote{margin-left:154px}
 .nlast{justify-content:space-between;margin-top:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.nchecks{display:flex;flex-wrap:wrap;gap:10px 24px}
 .ncheck{display:flex;align-items:center;gap:9px;cursor:pointer}
 .ncheck input{width:17px;height:17px;accent-color:var(--gold2)}
 .nlast .pick{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0}

@@ -124,7 +124,7 @@ Finds games for the people you have. Open **Game night** in the Library, with qu
 - **Online:** everyone on their own PC, usually with their own copy.
 - **Online, one copy:** only you need the game. Friends join over the internet with Steam's Remote Play Together.
 
-You can also choose to play together or against each other, show only games on this PC, or let Lodestar pick one.
+You can also choose to play together or against each other, show only games on this PC, leave out emulated games, or let Lodestar pick one.
 
 How many can play comes from the words on a game's Steam page, and not every page says it. Those games are listed under **These might**. If you know, press the people button on a game, or right-click it in the Library and choose **How many can play**.
 

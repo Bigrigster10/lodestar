@@ -8,7 +8,7 @@
   let kept = null;
   /** What was chosen last, with a change. */
   function now(patch) {
-    if (!kept) { try { kept = JSON.parse(localStorage.getItem('night')); } catch { /* the usual, then */ } kept = { n: 4, where: 'couch', how: 'any', pc: false, ...kept }; if (!COUNTS.some((c) => c[0] === kept.n)) kept.n = 4; if (!WHERE[kept.where]) kept.where = 'couch'; if (!HOW[kept.how]) kept.how = 'any'; }
+    if (!kept) { try { kept = JSON.parse(localStorage.getItem('night')); } catch { /* the usual, then */ } kept = { n: 4, where: 'couch', how: 'any', pc: false, roms: true, ...kept }; if (!COUNTS.some((c) => c[0] === kept.n)) kept.n = 4; if (!WHERE[kept.where]) kept.where = 'couch'; if (!HOW[kept.how]) kept.how = 'any'; }
     if (patch) { kept = { ...kept, ...patch }; try { localStorage.setItem('night', JSON.stringify(kept)); } catch { /* not remembered */ } }
     return { ...kept };
   }
@@ -18,10 +18,13 @@
     const mine = yours(g), a = lAbout(g) || {}, [all, here, away] = a.most || [0, 0, 0]; if (mine) return mine;
     const lone = !(a.party || []).includes('online'); return where === 'online' ? Math.max(away, all) || ((a.party || []).includes('mmo') ? 99 : 0) : here || (lone ? all : Math.min(all, 4));
   }
+  /** Is it only for an emulator? */
+  const emulated = (g) => (g.copies || [g]).every((c) => c.sys || c.source === 'ra');
   /** 2: it fits. 1: it might. 0: it doesn't. */
   function fits(g, o) {
     const a = lAbout(g) || {}, ways = a.party || [], mine = yours(g); if (g.gone || mine === 1 || (!ways.length && !mine)) return 0;
     if (o.pc && !lPc(g)) return 0;
+    if (o.roms === false && emulated(g)) return 0;
     if (ways.length ? !ways.includes(o.where) : o.where === 'share') return 0;
     if (o.where === 'share' && !(g.copies || [g]).some((c) => c.source === 'steam')) return 0;
     if (o.how !== 'any' && !ways.includes(o.how)) return 0;
@@ -40,22 +43,22 @@
   function open() {
     more = { sure: PAGE, maybe: PAGE };
     const seg = (name, label, l) => `<div class="nrow"><span id="n-${name}">${label}</span><div class="seg" role="group" aria-labelledby="n-${name}">${l.map(([v, t]) => `<button data-${name}="${v}">${t}</button>`).join('')}</div></div>`;
-    const m = lModal('lnight', 'Game night', `${lX}<h2>Game night</h2>${seg('count', 'How many of you?', COUNTS)}${seg('where', 'Where?', Object.entries(WHERE).map(([k, w]) => [k, w.name]))}<p class="nnote"></p>${seg('how', 'How?', Object.entries(HOW))}<div class="nrow nlast"><label class="ncheck"><input type="checkbox"> Only games on this PC</label><button class="pick inline" data-pick>${icon('dice')} Pick one for us</button></div><div class="nlist"></div>`);
+    const m = lModal('lnight', 'Game night', `${lX}<h2>Game night</h2>${seg('count', 'How many of you?', COUNTS)}${seg('where', 'Where?', Object.entries(WHERE).map(([k, w]) => [k, w.name]))}<p class="nnote"></p>${seg('how', 'How?', Object.entries(HOW))}<div class="nrow nlast"><div class="nchecks"><label class="ncheck"><input type="checkbox" data-only="pc"> Only games on this PC</label>${lAll().some(emulated) ? '<label class="ncheck"><input type="checkbox" data-only="roms"> No emulated games</label>' : ''}</div><button class="pick inline" data-pick>${icon('dice')} Pick one for us</button></div><div class="nlist"></div>`);
     let l = null;
     const draw = () => {
       const o = now(); l = list(o, lAll());
       for (const [k, v] of [['count', o.n], ['where', o.where], ['how', o.how]]) m.querySelectorAll(`[data-${k}]`).forEach((b) => { const on = b.dataset[k] === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-      m.querySelector('.nnote').textContent = WHERE[o.where].note; m.querySelector('input').checked = o.pc; m.querySelector('[data-pick]').disabled = !(l.sure.length || l.maybe.length);
+      m.querySelector('.nnote').textContent = WHERE[o.where].note; m.querySelectorAll('[data-only]').forEach((i) => { i.checked = i.dataset.only === 'pc' ? o.pc : o.roms === false; }); m.querySelector('[data-pick]').disabled = !(l.sure.length || l.maybe.length);
       const part = (k, head, note) => (l[k].length ? `<h3>${head} <small>${l[k].length}</small></h3>${note ? `<p class="nnote">${note}</p>` : ''}<div class="lgrid">${l[k].slice(0, more[k]).map((g) => `<div class="ncard">${lCard(g, upTo(g, o))}<button class="nset" data-set="${esc(g.key)}" aria-label="How many can play ${esc(g.name)}?" title="How many can play it?">${icon('users')}</button></div>`).join('')}</div>${l[k].length > more[k] ? `<button class="llink" data-more="${k}">Show ${Math.min(PAGE, l[k].length - more[k])} more</button>` : ''}` : '');
       m.querySelector('.nlist').innerHTML = part('sure', 'These work') + part('maybe', 'These might', `They can be played with others${o.where === 'online' ? ' online' : ' on one screen'}, but their Steam page doesn't say with how many. If you know, point at a game and press the people button.`)
-        || `<p class="nnone" role="status">${o.pc || o.how !== 'any' ? 'Nothing fits. Try fewer limits, like games that aren\'t installed.' : o.where === 'share' ? 'None of your Steam games fit. Online shows games everyone has their own copy of.' : 'None of your games fit. Try fewer players, or another place.'}</p>`;
+        || `<p class="nnone" role="status">${o.pc || o.roms === false || o.how !== 'any' ? 'Nothing fits. Try fewer limits, like games that aren\'t installed.' : o.where === 'share' ? 'None of your Steam games fit. Online shows games everyone has their own copy of.' : 'None of your games fit. Try fewer players, or another place.'}</p>`;
     };
     m.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset, again = (patch) => { now(patch); more = { sure: PAGE, maybe: PAGE }; draw(); };
       if (d.count) again({ n: Number(d.count) }); else if (d.where) again({ where: d.where }); else if (d.how) again({ how: d.how }); else if (d.more) { more[d.more] += PAGE; draw(); } else if (d.set) { const g = l.sure.concat(l.maybe).find((x) => x.key === d.set); m.close(); await ask(g); open(); }
       else if ('pick' in d) { const from = l.sure.length ? l.sure : l.maybe; m.close(); lSpin(from); } else if (d.k) { m.close(); go('lib'); lOpen(d.k); }
     };
-    m.querySelector('input').onchange = (e) => { now({ pc: e.target.checked }); draw(); };
+    m.querySelectorAll('[data-only]').forEach((i) => i.onchange = () => { now(i.dataset.only === 'pc' ? { pc: i.checked } : { roms: !i.checked }); more = { sure: PAGE, maybe: PAGE }; draw(); });
     draw(); m.querySelector('[data-count].on').focus();
   }
   /** You know better: how many can play it. */
@@ -68,5 +71,5 @@
       (m.querySelector('.lchip.on') || m.querySelector('.lchip')).focus();
     });
   }
-  window.Night = { open, ask, now, fits, list, order, most, say, title, COUNTS, WHERE };
+  window.Night = { open, ask, now, fits, emulated, list, order, most, say, title, COUNTS, WHERE };
 })();
