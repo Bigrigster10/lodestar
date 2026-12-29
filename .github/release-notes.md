@@ -1,5 +1,10 @@
 Lodestar for Windows 10 and 11.
 
+**New in 3.7.0**
+
+- **How long games take:** a game's page now shows the time for the story, the story with extras, and everything. Filter your library by length, or sort by it, to find something short for the weekend. Thousands of games have times, but not all. Data from [IGDB.com](https://www.igdb.com/).
+- **Game night without emulated games:** one checkbox leaves them out, also in big picture mode.
+
 **New in 3.6.2**
 
 - **Microsoft Store (UWP) games in your own folders,** like Forza Motorsport 6: Apex, now show up by themselves, with Microsoft's pictures, description and screenshots. Play starts them as an app. They need to be installed in Windows.
@@ -26,4 +31,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.6.2.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.7.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
