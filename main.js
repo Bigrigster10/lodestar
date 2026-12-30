@@ -10,7 +10,7 @@ const { walkRoots, walkSaves, EMU_INIS } = require('./disk/roots');
 const { finder } = require('./disk/found');
 const { low, placeTest, isShelfName } = require('./disk/homes');
 const { registerAdder } = require('./adder/ipc');
-const { findSteam, accountGames, installedApps } = require('./adder/steam');
+const { findSteam, accountGames, installedApps, steamId64 } = require('./adder/steam');
 const appx = require('./disk/appx'), { appFolder } = require('./disk/lists');
 const steamArtwork = require('./disk/steamart'), storeFacts = require('./disk/storefacts'), romList = require('./disk/roms'), saveKeeper = require('./disk/keeper'), shopList = require('./disk/shops'), jumpBack = require('./disk/jump'), yearList = require('./disk/years');
 const { legacyMotion } = require('./adder/config');
@@ -758,7 +758,7 @@ async function steamLibrary(c) {
 function steamListed(c, all) {
   if ((loadConn('steam') || {}).steamId !== c.steamId) return false;
   let news = false;
-  for (const g of all) if (!keptPrivate(g.id) && (g.kind === 'own' || (g.kind === 'family' && !g.mins))) news = record('steam', g.id, { name: g.name }, { last: g.last, played: g.mins > 0, family: g.kind === 'family' }) || news;
+  for (const g of all) if (!keptPrivate(g.id) && (g.kind === 'own' || (g.kind === 'family' && !g.mins))) news = record('steam', g.id, { name: g.name }, { last: lastHere(g.id, g.last), played: g.mins > 0, family: g.kind === 'family' }) || news;
   return news;
 }
 async function steamGames(c) {
@@ -2756,7 +2756,7 @@ async function steamSync(force) {
         if (!same()) return;
         // Without achievements, it's only worth a mention when it's really yours: 'played' has tools and the like as well.
         if (d.achievements.length || (g.kind !== 'played' && !(lib()[key] || {}).total)) {
-          record('steam', g.id, { ...d, name: g.name || d.name }, { last: g.last, played: true, family: g.kind === 'family' });
+          record('steam', g.id, { ...d, name: g.name || d.name }, { last: lastHere(g.id, g.last), played: true, family: g.kind === 'family' });
           if (!had && g.kind === 'played') newList = true;
         }
       } catch (e) { if (e.kept && g.kind !== 'own') kept.push(g); }
@@ -3025,14 +3025,11 @@ function dcSend(activity) {
   try { dc.sock.write(dcFrame(1, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity: activity || null }, nonce: crypto.randomUUID() })); } catch {}
 }
 // Which game are you playing right now? A running local game first, otherwise the game Steam says is running.
-function steamRunningApp() {
-  if (process.platform !== 'win32') return Promise.resolve(null);
-  return new Promise((res) => execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'RunningAppID'], { windowsHide: true, timeout: 5000 }, (err, out) => {
-    const m = !err && String(out || '').match(/RunningAppID\s+REG_DWORD\s+0x([0-9a-f]+)/i);
-    const id = m ? parseInt(m[1], 16) : 0;
-    res(id > 0 ? String(id) : null);
-  }));
-}
+const steamReg = (key, name) => (process.platform !== 'win32' ? Promise.resolve(0) : new Promise((res) => execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam' + key, '/v', name], { windowsHide: true, timeout: 5000 }, (err, out) => {
+  const m = !err && String(out || '').match(/REG_DWORD\s+0x([0-9a-f]+)/i);
+  res(m ? parseInt(m[1], 16) : 0);
+})));
+const steamRunningApp = async () => { const id = await steamReg('', 'RunningAppID'); return id > 0 ? String(id) : null; };
 async function nowPlaying() {
   const L = lib(), tell = (e) => (e && !keptPrivate(e.appId) ? e : null);   // you marked it as private in Steam: your friends don't hear of it from Lodestar, either
   let best = null;
@@ -3439,19 +3436,35 @@ function shown(e) {
 }
 // Which Steam games are installed on this PC, and for how long you played each (in minutes). Read again when the window asks, at most once a minute.
 let steamHere = { here: [], time: {} }, hereAt = 0;
+/* When you last played each Steam game, as this PC knows it: from Steam's own file, and from watching which game runs (see trackSteam). Steam's
+   website is only asked twice a day. Whichever is newer counts. */
+let steamLast = { who: '', at: new Map() };
+const lastHere = (id, last = 0) => Math.max(last || 0, (steamLast.who === (loadConn('steam') || {}).steamId && steamLast.at.get(String(id))) || 0);
+function playedHere(who, times) {
+  if (!who || who !== (loadConn('steam') || {}).steamId) return;   // you switched accounts in the meantime
+  if (steamLast.who !== who) steamLast = { who, at: new Map() };
+  let news = false;
+  for (const [id, last] of times) {
+    if (last > (steamLast.at.get(id) || 0)) steamLast.at.set(id, last);
+    const e = lib()['steam:' + id];
+    if (e && last > (e.last || 0) && !keptPrivate(id)) news = record('steam', id, {}, { last, played: true }) || news;
+  }
+  if (news) tellWindow('library');
+}
 // The hours you played by year (see disk/years.js)
 const yearNotes = yearList({ file: () => path.join(app.getPath('userData'), 'years.json'), now: () => Date.now(), totals: () => ({
   steam: steamHere.read ? Object.fromEntries(Object.entries(steamHere.time).map(([id, m]) => [id, m * 60])) : null,
   local: Object.fromEntries(Object.entries(settings.playtime).map(([root, p]) => [root, p.secs])), rom: Object.fromEntries(Object.entries(romNotes().play).map(([id, p]) => [id, p.secs])) }) });
 handle('year-hours', (y) => yearNotes.hours(y));
 async function lookHere() {
-  if (Date.now() - hereAt < 6e4) return;
+  if (Date.now() - hereAt < (Number(process.env.AM_HERE_MS) || 6e4)) return;
   hereAt = Date.now();
   try {
     const steam = await steamFolder(), c = loadConn('steam');
     if (!steam) return;
     const acc = c && await accountGames(steam, c.steamId), here = [...(acc ? acc.installed : await installedApps(steam))].sort(), time = Object.fromEntries([...(acc ? acc.played : [])].map(([id, p]) => [id, p.mins]));
     if (JSON.stringify(steamHere) !== JSON.stringify({ here, time })) { steamHere = { here, time }; tellWindow('library'); }
+    if (acc) playedHere(c.steamId, [...acc.played].map(([id, p]) => [id, p.last]));
     steamHere.read = !!acc; yearNotes.note();
   } catch { /* Steam is writing it: next time */ }
 }
@@ -3872,13 +3885,18 @@ handle('saves-dir', async () => {
   return keeper.settle(/lodestar backups$/i.test(d) ? d : path.join(d, 'Lodestar Backups'));
 });
 handle('saves-open', async (key) => { const d = await keeper.folder(key || ''); fs.mkdirSync(d, { recursive: true }); const err = await shell.openPath(d); if (err) throw new Error(err); return true; });
-// Steam says itself which of its games is running. It's only asked when there's something to back up afterwards.
+// Steam says itself which of its games is running. When one starts or closes, you played it just now, and its saves can be backed up.
+/** The account you connected is the one that's signed in to Steam: what runs is yours. */
+const steamIsYou = async (who) => { const id = await steamReg('\\ActiveProcess', 'ActiveUser'); return id > 0 && steamId64(String(id)) === who; };
 let steamWas = null;
 async function trackSteam() {
-  if (!keeper.on()) { steamWas = null; return; }
-  const is = await steamRunningApp();
-  if (steamWas && steamWas !== is && lib()['steam:' + steamWas]) keeper.played('steam:' + steamWas);
+  const who = (loadConn('steam') || {}).steamId;
+  if (!who && !keeper.on()) { steamWas = null; return; }
+  const is = await steamRunningApp(), was = steamWas;
   steamWas = is;
+  if (was === is) return;
+  if (was && keeper.on() && lib()['steam:' + was]) keeper.played('steam:' + was);
+  if (who && await steamIsYou(who)) playedHere(who, [was, is].filter(Boolean).map((id) => [id, Math.floor(Date.now() / 1000)]));
 }
 /* You know better where a game is: you moved it, or Lodestar lost it. Everything it knows about the game moves along. */
 handle('game-place', async (gid) => {

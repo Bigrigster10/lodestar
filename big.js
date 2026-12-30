@@ -339,6 +339,8 @@
 
   /* ---------- choosing ---------- */
   function unlight() { if (cur) cur.classList.remove('on'); cur = null; }
+  /** How far down a section this row is: Browse has many rows under one title, and the screen follows the row. */
+  const rowIn = (sec, lane) => (lane && sec.contains(lane) ? lane.offsetTop - q('[data-lane]', sec).offsetTop : 0);
   function foc(el, quiet) {
     if (!el) return;
     if (cur && cur !== el) { cur.classList.remove('on'); const v = q('video', cur); if (v && cur.matches('.bshot')) v.pause(); }
@@ -350,7 +352,7 @@
     if (inScr) {
       if (scr.grid && scr.grid.host.contains(el)) scr.grid.show(el); else {
         const sc = el.closest('.bscroll'), sec = el.closest('.bsec');
-        if (sc && sec) glide(sc, 'scrollTop', scr.id === 'home' ? sec.offsetTop : sec.classList.contains('bfirst') ? 0 : scr.id === 'sys' ? sec.offsetTop - (sc.clientHeight - sec.offsetHeight) / 2 : sec.offsetTop - sc.clientHeight * 0.3); else if (scr.id === 'lib') glide(q('.bscroll', scr.el), 'scrollTop', 0);
+        if (sc && sec) glide(sc, 'scrollTop', scr.id === 'home' ? sec.offsetTop : sec.classList.contains('bfirst') ? 0 : scr.id === 'sys' ? sec.offsetTop - (sc.clientHeight - sec.offsetHeight) / 2 : sec.offsetTop + rowIn(sec, lane) - sc.clientHeight * 0.3); else if (scr.id === 'lib') glide(q('.bscroll', scr.el), 'scrollTop', 0);
       }
       say(q('.binfo', scr.el)); if (moved && !quiet) scr.moved = true; root.classList.toggle('low', /^(game|shopg)$/.test(scr.id) && !el.closest('.bfirst'));
       if (el.dataset.g) { const x = Shop.get(el.dataset.g); if (x) hero({ shop: x }); } else if (scr.id === 'shopg') { if (el.matches('.bshot')) hero({ shop: { hero: q('img', el).src } }); } else if (scr.id !== 'game') { const g = find(el.dataset.k || el.dataset.hero || ''); if (g) hero(g); }

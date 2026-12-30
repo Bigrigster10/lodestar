@@ -1,5 +1,10 @@
 Lodestar for Windows 10 and 11.
 
+**New in 3.7.1**
+
+- **Browse in big picture mode:** the screen now follows you all the way down the list of genres.
+- **Last played times:** Lodestar now also uses the times Steam saves on your PC, so recent games show the right time.
+
 **New in 3.7.0**
 
 - **How long games take:** a game's page now shows the time for the story, the story with extras, and everything. Filter your library by length, or sort by it, to find something short for the weekend. Thousands of games have times, but not all. Data from [IGDB.com](https://www.igdb.com/).
@@ -31,4 +36,4 @@ Lodestar for Windows 10 and 11.
 - **Game night:** which of your games can you play with the people who are here?
 - **Save backups**, a year in review, and 20 themes.
 
-**To install:** download `Lodestar-Setup-3.7.0.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.
+**To install:** download `Lodestar-Setup-3.7.1.exe` below and open it. Windows may say "Windows protected your PC", because the file isn't signed yet. If you downloaded it from this page, click **More info**, then **Run anyway**.

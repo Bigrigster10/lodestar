@@ -14,8 +14,11 @@ for (const d of [data, path.join(tmp, 'appdata'), path.join(tmp, 'home', 'Docume
 Object.assign(process.env, {
   LODESTAR_DATA_DIR: data, USERPROFILE: path.join(tmp, 'home'), APPDATA: path.join(tmp, 'appdata'), LOCALAPPDATA: path.join(tmp, 'local'), PUBLIC: path.join(tmp, 'public'), PROGRAMDATA: path.join(tmp, 'pd'),
   LODESTAR_STEAM_DIR: steam, LODESTAR_FAKE_STEAM: 'stopped', LODESTAR_LEGACY_ADDER_CONFIG: path.join(tmp, 'none.json'),
-  AM_LOCAL_MS: '999999', AM_EMU_MS: '999999', AM_ONLINE_MS: '999999', AM_PLAY_MS: '999999', AM_FAST_MS: '999999', AM_EMU_FAST_MS: '999999', AM_SYNC_DELAY: '250', AM_SYNC_GAP: '1', AM_SYNC_CHECK_MS: '100', AM_FAMILY_MS: '400', AM_SGDB_GAP: '5',
+  AM_LOCAL_MS: '999999', AM_EMU_MS: '999999', AM_ONLINE_MS: '999999', AM_PLAY_MS: '999999', AM_FAST_MS: '999999', AM_EMU_FAST_MS: '999999', AM_SYNC_DELAY: '250', AM_SYNC_GAP: '1', AM_SYNC_CHECK_MS: '100', AM_FAMILY_MS: '400', AM_SGDB_GAP: '5', AM_HERE_MS: '30', AM_STEAM_RUN_MS: '40',
 });
+// What Windows' registry says about Steam: the game that runs, and who is signed in to Steam
+const cp = require('child_process'), execFile = cp.execFile, reg = { RunningAppID: 0, ActiveUser: 1001 };
+cp.execFile = (exe, args, o, done) => { if (exe !== 'reg') return execFile(exe, args, o, done); const k = args[args.indexOf('/v') + 1]; setTimeout(() => done(k in reg ? null : new Error('none'), `    ${k}    REG_DWORD    0x${(reg[k] || 0).toString(16)}\r\n`), 1); };
 const w = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof c === 'string' ? c : JSON.stringify(c)); };
 
 // ---- the people: you, and three others in your Steam family
@@ -42,7 +45,8 @@ let hold = null, slow = 0, kimFails = false, kimHangs = false, profile = 'open';
 
 // ---- Steam's own files: what you played (minutes), who's in the family, and what's installed on which drive
 const played = { 10: 120, 11: 30, 13: 48, 20: 90, 30: 45, 40: 300, 41: 500, 42: 60, 43: 15, 44: 20, 45: 25, 34: 25, 480: 1000, 31: 0 };
-const appsVdf = (mins) => Object.entries(mins).map(([id, m], i) => `\t\t\t\t\t"${id}"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"${1700000000 + i * 10}"\n${m ? `\t\t\t\t\t\t"Playtime"\t\t"${m}"\n` : ''}\t\t\t\t\t}\n`).join('');
+const lately = {};   // played again since
+const appsVdf = (mins) => Object.entries(mins).map(([id, m], i) => `\t\t\t\t\t"${id}"\n\t\t\t\t\t{\n\t\t\t\t\t\t"LastPlayed"\t\t"${lately[id] || 1700000000 + i * 10}"\n${m ? `\t\t\t\t\t\t"Playtime"\t\t"${m}"\n` : ''}\t\t\t\t\t}\n`).join('');
 const familyVdf = (people) => (people.length ? `\t"FamilyGroup"\n\t{\n\t\t"groupid"\t\t"77"\n\t\t"name"\t\t"The \\"Best\\" Family"\n\t\t"members"\n\t\t{\n${people.map((p, i) => `\t\t\t"${i}"\n\t\t\t{\n\t\t\t\t"accountid"\t\t"${p}"\n\t\t\t\t"role"\t\t"1"\n\t\t\t}\n`).join('')}\t\t}\n\t}\n` : '');
 const account = (id, mins, people) => w(path.join(steam, 'userdata', String(id), 'config', 'localconfig.vdf'),
   `"UserLocalConfigStore"\n{\n\t"friends"\n\t{\n\t\t"PersonaName"\t\t"Someone"\n\t}\n\t"Software"\n\t{\n\t\t"Valve"\n\t\t{\n\t\t\t"Steam"\n\t\t\t{\n\t\t\t\t"apps"\n\t\t\t\t{\n${appsVdf(mins)}\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n${familyVdf(people)}}\n`);
@@ -148,6 +152,16 @@ let started = 0;
   ok(lib[30] && lib[30].earned === 2 && lib[10] && lib[10].earned === 1 && lib[11] && lib[11].earned === 1 && lib[13] && lib[13].earned === 1, 'and so are the one of the private list and your own');
   ok(lib[40] && lib[40].earned === 2 && lib[40].name === 'Old Favourite', "a game you played but don't own (any more) keeps its achievements too");
   ok(lib[43] && lib[43].name === 'Gone From The Store', 'also one the store has forgotten, under its real name: ' + (lib[43] && lib[43].name));
+
+  // ---- when you last played: Steam's file knows it right away, its website is only asked twice a day
+  const lastOf = async (id) => ((await library())[id] || {}).last, now = () => Math.floor(Date.now() / 1000), recent = (t) => Math.abs(now() - t) < 20;
+  lately[10] = 1700009000; account(ME, played, [ME, SAM, HIDDEN, KIM]);
+  ok(await until(async () => await lastOf(10) === 1700009000), "you played one since the last sync: it says so, without waiting for the next one");
+  ok(await lastOf(20) === 1700000030 && (await library())[10].earned === 1, 'the others stay as they were, and so do its achievements');
+  reg.ActiveUser = STRANGER; reg.RunningAppID = 20; await sleep(200); reg.RunningAppID = 0; await sleep(200); ok(await lastOf(20) === 1700000030, 'somebody else on this PC plays one: that is not you');
+  reg.ActiveUser = ME; reg.RunningAppID = 20; ok(await until(async () => recent(await lastOf(20))), 'you start a game: you played it just now');
+  const t1 = await lastOf(20); await sleep(1100); reg.RunningAppID = 0; ok(await until(async () => await lastOf(20) > t1), 'and when you quit, that is when you last played it');
+  const t2 = await lastOf(20), soFar = asked.length; started = Date.now(); await call('steam-sync'); ok(await synced(), 'another sync'); asked.length = soFar; ok(await lastOf(20) === t2 && await lastOf(10) === 1700009000, "Steam's website still says an older time: the newer one stays");
   ok([21, 23, 12].every((i) => lib[i] && lib[i].played === false && !lib[i].earned && !asked.some((u) => /GetPlayerAchievements/.test(u.pathname) && u.searchParams.get('appid') === String(i))) && lib[21].family && !lib[12].family, "games you haven't played are in the library as just that, without asking about each");
   ok(!lib[33] && !lib[42] && !lib[480] && !lib[22], 'private ones, the test app and what cannot be shared are not');
   ok(!lib[41] && !lib[480], "nor are things without achievements and Steam's test app, which other games borrow");
@@ -182,7 +196,8 @@ let started = 0;
   // ---- the next start, with Steam not answering for one of them
   await sleep(1700);   // the library is written a moment later
   const all = asksFor(/GetItems/), facts = all.filter((u) => /include_tag_count/.test(u.searchParams.get('input_json'))).length, items = all.length - facts, at = (await call('library')).steamSyncAt;
-  ok(items <= 2 && facts <= 1, `the store is asked once, not for every list: ${items}, and ${facts} for genres`);
+  const each = all.flatMap((u) => { const j = JSON.parse(u.searchParams.get('input_json')); return j.ids.map((x) => x.appid + JSON.stringify(j.data_request)); });
+  ok(each.length === new Set(each).size && items <= 3 && facts <= 2, `the store is asked once, not for every list: ${items}, and ${facts} for genres`);
   kimFails = true; started = Date.now();
   start(); await sleep(60);
   l = await tab();
@@ -243,13 +258,13 @@ let started = 0;
   ok(!lib[47] && !l[47], 'unless Steam keeps it private by now');
 
   // ---- without Steam on this PC
-  fs.renameSync(steam, steam + ' (gone)'); started = Date.now();
+  await until(() => { try { fs.renameSync(steam, steam + ' (gone)'); return true; } catch { return false; } }); started = Date.now();
   fs.rmSync(path.join(data, 'library.json'), { force: true }); fs.rmSync(path.join(data, 'steam-apps.json'), { force: true });
   start(); await sleep(60);
   l = await tab();
   ok(Object.keys(l).join() === '10,11,12,13' && !Object.values(l).some((g) => g.family), 'without Steam on this PC the tab has your own games: ' + Object.keys(l));
   ok((await call('prov-status', 'steam')).note === '' && asksFor(/GetItems/).length === 0, 'and asks nothing else');
-  fs.renameSync(steam + ' (gone)', steam);
+  await until(() => { try { fs.renameSync(steam + ' (gone)', steam); return true; } catch { return false; } });
 
   // ---- connecting for the first time
   account(ME, played, [ME, SAM, HIDDEN, KIM]);
